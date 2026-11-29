@@ -1,7 +1,46 @@
 import { Resend } from 'resend'
 
 const FROM = process.env.RESEND_FROM_EMAIL ?? 'Hayven <hello@negotiateai.com>'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://gethayven.com'
 function getResend() { return new Resend(process.env.RESEND_API_KEY) }
+
+export async function sendReEngagementEmail(to: string, firstName: string) {
+  return getResend().emails.send({
+    from: FROM,
+    to,
+    subject: `Quick question, ${firstName}`,
+    html: `
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:0 auto;padding:40px 24px;color:#0f172a;">
+  <img src="${APP_URL}/logo-dark.svg" alt="Hayven" style="height:24px;margin-bottom:36px;" />
+
+  <p style="font-size:16px;font-weight:600;margin:0 0 16px;">Hey ${firstName},</p>
+
+  <p style="font-size:15px;line-height:1.7;color:#475569;margin:0 0 16px;">
+    You signed up for Hayven a while back — and then life happened. Totally get it.
+  </p>
+
+  <p style="font-size:15px;line-height:1.7;color:#475569;margin:0 0 24px;">
+    We're trying to understand what fell short. Two minutes of your feedback would genuinely help us build something worth coming back to — and we'd love to know what you actually needed.
+  </p>
+
+  <a href="${APP_URL}/feedback" style="display:inline-block;background:#0f172a;color:#fff;padding:13px 28px;border-radius:9px;font-size:14px;font-weight:600;text-decoration:none;margin-bottom:28px;">
+    Share quick feedback →
+  </a>
+
+  <p style="font-size:14px;line-height:1.7;color:#64748b;margin:0 0 8px;">
+    Or if you want to pick up where you left off — Sarah is still here.
+  </p>
+
+  <a href="${APP_URL}/sarah" style="font-size:14px;color:#0f172a;font-weight:500;text-decoration:underline;">
+    Chat with Sarah →
+  </a>
+
+  <p style="font-size:12px;color:#94a3b8;margin:40px 0 0;line-height:1.6;">
+    Hayven · <a href="${APP_URL}/unsubscribe" style="color:#94a3b8;">Unsubscribe</a>
+  </p>
+</div>`,
+  })
+}
 
 export async function sendCheckinReminder(to: string, firstName: string) {
   return getResend().emails.send({
