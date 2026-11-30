@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
 
   const { data: allUsers, error } = await supabase
     .from('profiles')
-    .select('id, full_name, email, created_at, last_session_at, re_engagement_sent_at, plan')
+    .select('id, email, plan, created_at, last_session_at, re_engagement_sent_at')
 
   const users = (allUsers || []).filter(u =>
     u.plan === 'free' &&
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
   for (const u of users) {
     if (!u.email) { results.push(`skip:no-email:${u.id}`); continue }
     try {
-      const firstName = (u.full_name || u.email).split(/[ @]/)[0]
+      const firstName = (u.email as string).split('@')[0]
       await sendReEngagementEmail(u.email, firstName)
       await supabase
         .from('profiles')
