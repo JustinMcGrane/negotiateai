@@ -25,9 +25,8 @@ export async function GET(req: NextRequest) {
   if (error) return NextResponse.json({ error: (error as any).message }, { status: 500 })
 
   let sent = 0
-  const results: string[] = []
   for (const u of users) {
-    if (!u.email) { results.push(`skip:no-email:${u.id}`); continue }
+    if (!u.email) continue
     try {
       const firstName = (u.email as string).split('@')[0]
       await sendReEngagementEmail(u.email, firstName)
@@ -36,11 +35,8 @@ export async function GET(req: NextRequest) {
         .update({ re_engagement_sent_at: new Date().toISOString() })
         .eq('id', u.id)
       sent++
-      results.push(`sent:${u.email}`)
-    } catch (e: any) {
-      results.push(`error:${u.email}:${e?.message}`)
-    }
+    } catch {}
   }
 
-  return NextResponse.json({ sent, matched: users.length, fourteenDaysAgo, results })
+  return NextResponse.json({ sent })
 }
