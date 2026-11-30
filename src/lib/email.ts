@@ -11,7 +11,12 @@ export async function sendReEngagementEmail(to: string, firstName: string) {
     subject: `Quick question, ${firstName}`,
     html: `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:0 auto;padding:40px 24px;color:#0f172a;">
-  <img src="${APP_URL}/logo-dark.svg" alt="Hayven" style="height:24px;margin-bottom:36px;" />
+  <div style="margin-bottom:36px;">
+    <span style="display:inline-flex;align-items:center;gap:7px;">
+      <span style="display:inline-block;width:26px;height:26px;background:#0f172a;border-radius:6px;vertical-align:middle;"></span>
+      <span style="font-size:16px;font-weight:700;color:#0f172a;letter-spacing:-0.01em;vertical-align:middle;">Hayven</span>
+    </span>
+  </div>
 
   <p style="font-size:16px;font-weight:600;margin:0 0 16px;">Hey ${firstName},</p>
 
@@ -20,7 +25,7 @@ export async function sendReEngagementEmail(to: string, firstName: string) {
   </p>
 
   <p style="font-size:15px;line-height:1.7;color:#475569;margin:0 0 24px;">
-    We're trying to understand what fell short. Two minutes of your feedback would genuinely help us build something worth coming back to — and we'd love to know what you actually needed.
+    Two minutes of your feedback would genuinely help us build something better. We'd love to know what you actually needed.
   </p>
 
   <a href="${APP_URL}/feedback" style="display:inline-block;background:#0f172a;color:#fff;padding:13px 28px;border-radius:9px;font-size:14px;font-weight:600;text-decoration:none;margin-bottom:28px;">
