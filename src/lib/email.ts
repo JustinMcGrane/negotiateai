@@ -11,7 +11,15 @@ export async function sendReEngagementEmail(to: string, firstName: string) {
     subject: `Quick question, ${firstName}`,
     html: `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:0 auto;padding:40px 24px;color:#0f172a;">
-  <img src="${APP_URL}/logo-dark.svg" alt="Hayven" style="height:24px;margin-bottom:36px;" />
+  <div style="margin-bottom:36px;display:flex;align-items:center;gap:8px;">
+    <svg width="28" height="28" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;flex-shrink:0;">
+      <rect width="100" height="100" rx="22" fill="#0d1b3e"/>
+      <rect x="16" y="15" width="19" height="70" rx="3" fill="#ffffff"/>
+      <rect x="65" y="15" width="19" height="70" rx="3" fill="#ffffff"/>
+      <rect x="16" y="41" width="68" height="18" rx="3" fill="#ffffff"/>
+    </svg>
+    <span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:20px;font-weight:900;color:#1c1209;letter-spacing:-0.02em;vertical-align:middle;">Hayven</span>
+  </div>
 
   <p style="font-size:16px;font-weight:600;margin:0 0 16px;">Hey ${firstName},</p>
 
@@ -20,7 +28,7 @@ export async function sendReEngagementEmail(to: string, firstName: string) {
   </p>
 
   <p style="font-size:15px;line-height:1.7;color:#475569;margin:0 0 24px;">
-    We're trying to understand what fell short. Two minutes of your feedback would genuinely help us build something worth coming back to — and we'd love to know what you actually needed.
+    Two minutes of your feedback would genuinely help us build something better. We'd love to know what you actually needed.
   </p>
 
   <a href="${APP_URL}/feedback" style="display:inline-block;background:#0f172a;color:#fff;padding:13px 28px;border-radius:9px;font-size:14px;font-weight:600;text-decoration:none;margin-bottom:28px;">
