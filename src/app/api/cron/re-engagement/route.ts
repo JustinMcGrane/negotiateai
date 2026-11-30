@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
 
   const { data: allUsers, error } = await supabase
     .from('profiles')
-    .select('id, email, plan, created_at, last_session_at, re_engagement_sent_at')
+    .select('*')
 
   const users = (allUsers || []).filter(u =>
     u.plan === 'free' &&
