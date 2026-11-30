@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 
 const WHY_OPTIONS = [
@@ -13,6 +13,10 @@ const WHY_OPTIONS = [
 ]
 
 export default function FeedbackPage() {
+  useEffect(() => {
+    fetch('/api/feedback/view', { method: 'POST' })
+  }, [])
+
   const [rating, setRating] = useState(0)
   const [hovered, setHovered] = useState(0)
   const [why, setWhy] = useState('')

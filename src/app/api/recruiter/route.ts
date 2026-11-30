@@ -184,12 +184,18 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('plan, onboarding_goal, onboarding_situation, onboarding_experience, onboarding_role, last_session_summary, last_session_context, last_session_at')
+      .select('plan, onboarding_goal, onboarding_situation, onboarding_experience, onboarding_role, last_session_summary, last_session_context, last_session_at, re_engagement_sent_at, re_engagement_converted_at')
       .eq('id', user.id)
       .single()
 
     const isPro = ['pro', 'elite'].includes((profile?.plan ?? '').toLowerCase())
     console.log('[recruiter] plan:', profile?.plan, 'isPro:', isPro)
+
+    // Mark re-engagement conversion on first message back after email was sent
+    if (profile?.re_engagement_sent_at && !profile?.re_engagement_converted_at && messages.length <= 2) {
+      const svc = createServiceClient()
+      svc.from('profiles').update({ re_engagement_converted_at: new Date().toISOString() }).eq('id', user.id)
+    }
 
     const usage = await checkAndIncrementUsage(user.id, 'recruiter', isPro)
 
