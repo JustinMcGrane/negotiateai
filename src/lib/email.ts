@@ -11,14 +11,14 @@ export async function sendReEngagementEmail(to: string, firstName: string) {
     subject: `Quick question, ${firstName}`,
     html: `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:0 auto;padding:40px 24px;color:#0f172a;">
-  <div style="margin-bottom:36px;">
-    <svg width="150" height="40" viewBox="0 0 180 48" xmlns="http://www.w3.org/2000/svg">
-      <rect x="0" y="0" width="48" height="48" rx="11" fill="#6558D3"/>
-      <rect x="11" y="12" width="26" height="4.5" rx="2.25" fill="white"/>
-      <rect x="11" y="21" width="18" height="4.5" rx="2.25" fill="white"/>
-      <rect x="11" y="30" width="22" height="4.5" rx="2.25" fill="white"/>
-      <text x="62" y="36" font-family="'Playfair Display',Georgia,serif" font-size="30" font-weight="700" fill="#1A1A2E" letter-spacing="-0.8">Hayven</text>
+  <div style="margin-bottom:36px;display:flex;align-items:center;gap:8px;">
+    <svg width="28" height="28" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;flex-shrink:0;">
+      <rect width="100" height="100" rx="22" fill="#0d1b3e"/>
+      <rect x="16" y="15" width="19" height="70" rx="3" fill="#ffffff"/>
+      <rect x="65" y="15" width="19" height="70" rx="3" fill="#ffffff"/>
+      <rect x="16" y="41" width="68" height="18" rx="3" fill="#ffffff"/>
     </svg>
+    <span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:20px;font-weight:900;color:#1c1209;letter-spacing:-0.02em;vertical-align:middle;">Hayven</span>
   </div>
 
   <p style="font-size:16px;font-weight:600;margin:0 0 16px;">Hey ${firstName},</p>
