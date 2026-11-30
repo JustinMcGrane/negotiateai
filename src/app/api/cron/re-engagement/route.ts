@@ -13,13 +13,13 @@ export async function GET(req: NextRequest) {
 
   const { data: allUsers, error } = await supabase
     .from('profiles')
-    .select('id, full_name, email, created_at, last_session_at, re_engagement_sent_at')
-    .eq('plan', 'free')
-    .lt('created_at', fourteenDaysAgo)
-    .is('re_engagement_sent_at', null)
+    .select('id, full_name, email, created_at, last_session_at, re_engagement_sent_at, plan')
 
   const users = (allUsers || []).filter(u =>
-    !u.last_session_at || u.last_session_at <= fourteenDaysAgo
+    u.plan === 'free' &&
+    u.created_at < fourteenDaysAgo &&
+    !u.re_engagement_sent_at &&
+    (!u.last_session_at || u.last_session_at <= fourteenDaysAgo)
   )
 
   if (error) return NextResponse.json({ error: (error as any).message }, { status: 500 })
