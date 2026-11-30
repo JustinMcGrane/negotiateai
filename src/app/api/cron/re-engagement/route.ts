@@ -7,7 +7,14 @@ export const runtime = 'nodejs'
 // Runs weekly. Emails free users who signed up 14+ days ago and haven't
 // been active in 14+ days and haven't received a re-engagement email yet.
 export async function GET(req: NextRequest) {
-  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
+  const cronSecret = process.env.CRON_SECRET
+  const authHeader = req.headers.get('authorization')
+  const vercelHeader = req.headers.get('x-vercel-cron-secret')
+  if (
+    cronSecret &&
+    authHeader !== `Bearer ${cronSecret}` &&
+    vercelHeader !== cronSecret
+  ) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
