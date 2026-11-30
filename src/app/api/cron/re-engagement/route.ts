@@ -11,19 +11,22 @@ export async function GET(req: NextRequest) {
   const supabase = createServiceClient()
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString()
 
-  const { data: users, error } = await supabase
+  const { data: allUsers, error } = await supabase
     .from('profiles')
     .select('id, full_name, email, created_at, last_session_at, re_engagement_sent_at')
     .eq('plan', 'free')
     .lt('created_at', fourteenDaysAgo)
     .is('re_engagement_sent_at', null)
-    .or(`last_session_at.is.null,last_session_at.lte."${fourteenDaysAgo}"`)
+
+  const users = (allUsers || []).filter(u =>
+    !u.last_session_at || u.last_session_at <= fourteenDaysAgo
+  )
 
   if (error) return NextResponse.json({ error: (error as any).message }, { status: 500 })
 
   let sent = 0
   const results: string[] = []
-  for (const u of users || []) {
+  for (const u of users) {
     if (!u.email) { results.push(`skip:no-email:${u.id}`); continue }
     try {
       const firstName = (u.full_name || u.email).split(/[ @]/)[0]
@@ -39,5 +42,5 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ sent, matched: users?.length ?? 0, fourteenDaysAgo, results })
+  return NextResponse.json({ sent, matched: users.length, fourteenDaysAgo, results })
 }
