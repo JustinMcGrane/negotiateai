@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const supabase = createServiceClient()
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString()
 
-  const { data: users } = await supabase
+  const { data: users, error } = await supabase
     .from('profiles')
     .select('id, full_name, email, created_at, last_session_at, re_engagement_sent_at')
     .eq('plan', 'free')
@@ -19,9 +19,12 @@ export async function GET(req: NextRequest) {
     .is('re_engagement_sent_at', null)
     .or(`last_session_at.is.null,last_session_at.lte.${fourteenDaysAgo}`)
 
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
   let sent = 0
+  const results: string[] = []
   for (const u of users || []) {
-    if (!u.email) continue
+    if (!u.email) { results.push(`skip:no-email:${u.id}`); continue }
     try {
       const firstName = (u.full_name || u.email).split(/[ @]/)[0]
       await sendReEngagementEmail(u.email, firstName)
@@ -30,8 +33,11 @@ export async function GET(req: NextRequest) {
         .update({ re_engagement_sent_at: new Date().toISOString() })
         .eq('id', u.id)
       sent++
-    } catch {}
+      results.push(`sent:${u.email}`)
+    } catch (e: any) {
+      results.push(`error:${u.email}:${e?.message}`)
+    }
   }
 
-  return NextResponse.json({ sent })
+  return NextResponse.json({ sent, matched: users?.length ?? 0, fourteenDaysAgo, results })
 }
