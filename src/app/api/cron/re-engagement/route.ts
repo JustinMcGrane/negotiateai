@@ -17,7 +17,9 @@ export async function GET(req: NextRequest) {
     .eq('plan', 'free')
     .lt('created_at', fourteenDaysAgo)
     .is('re_engagement_sent_at', null)
-    .or(`last_session_at.is.null,last_session_at.lte.${fourteenDaysAgo}`)
+    .or(`last_session_at.is.null,last_session_at.lte."${fourteenDaysAgo}"`)
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
