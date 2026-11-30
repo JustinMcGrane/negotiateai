@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     .is('re_engagement_sent_at', null)
     .or(`last_session_at.is.null,last_session_at.lte."${fourteenDaysAgo}"`)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: (error as any).message }, { status: 500 })
 
   let sent = 0
   const results: string[] = []
