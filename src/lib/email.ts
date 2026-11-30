@@ -12,10 +12,9 @@ export async function sendReEngagementEmail(to: string, firstName: string) {
     html: `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:0 auto;padding:40px 24px;color:#0f172a;">
   <div style="margin-bottom:36px;">
-    <span style="display:inline-flex;align-items:center;gap:7px;">
-      <span style="display:inline-block;width:26px;height:26px;background:#0f172a;border-radius:6px;vertical-align:middle;"></span>
-      <span style="font-size:16px;font-weight:700;color:#0f172a;letter-spacing:-0.01em;vertical-align:middle;">Hayven</span>
-    </span>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 60" width="110" height="30" style="display:block;">
+      <text x="110" y="46" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="38" font-weight="800" fill="#1c1209" letter-spacing="-1.5">Hayven</text>
+    </svg>
   </div>
 
   <p style="font-size:16px;font-weight:600;margin:0 0 16px;">Hey ${firstName},</p>
