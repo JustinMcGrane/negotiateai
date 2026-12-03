@@ -85,6 +85,19 @@ const LOGOS = [
   { name: 'Uber', color: '#000000' },
 ]
 
+const websiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Hayven',
+  url: 'https://gethayven.com',
+  description: 'AI salary negotiation coach and career tools. Know your market rate, build a counter-offer, and negotiate with confidence.',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: { '@type': 'EntryPoint', urlTemplate: 'https://gethayven.com/tools/salaries?q={search_term_string}' },
+    'query-input': 'required name=search_term_string',
+  },
+}
+
 const organizationSchema = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -92,6 +105,7 @@ const organizationSchema = {
   url: 'https://gethayven.com',
   logo: { '@type': 'ImageObject', url: 'https://gethayven.com/logo.svg' },
   description: 'AI-powered salary negotiation and career coaching platform.',
+  sameAs: ['https://gethayven.com'],
 }
 
 const softwareSchema = {
@@ -143,6 +157,7 @@ const faqSchema = {
 export default function LandingPage() {
   return (
     <div className={s.page}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
