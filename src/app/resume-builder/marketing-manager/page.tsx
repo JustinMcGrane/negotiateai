@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Marketing Manager Resume — AI Builder & Templates | Hayven',
   description: 'Build a marketing manager resume that gets interviews — then find out what you should be paid. AI-powered ATS scoring, bullet rewrites, and marketing salary benchmarks by city. Free.',
-  alternates: { canonical: 'https://gethayven.com/resume-builder/marketing-manager' },
+  alternates: { canonical: 'https://www.gethayven.com/resume-builder/marketing-manager' },
   openGraph: { title: 'Marketing Manager Resume Builder | Hayven', description: 'AI resume builder for marketing managers. ATS scoring, bullet rewrites, and templates.' },
 }
 

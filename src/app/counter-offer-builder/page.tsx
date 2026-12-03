@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Counter Offer Letter Generator — Script & Email Template | Hayven',
   description: 'Don\'t accept the first offer. Build a data-backed counter-offer in minutes — get the exact number to ask for, the email to send, and the words to say on the call. Free.',
-  alternates: { canonical: 'https://gethayven.com/counter-offer-builder' },
+  alternates: { canonical: 'https://www.gethayven.com/counter-offer-builder' },
   openGraph: {
     title: 'Counter Offer Letter Generator — Script & Email Template | Hayven',
     description: 'Get the exact words to counter any job offer — email template, call script, and the right number to ask for.',

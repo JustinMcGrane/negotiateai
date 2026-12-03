@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: 'Hayven',
     type: 'article',
-    images: [{ url: 'https://gethayven.com/logo.png', width: 1200, height: 630, alt: 'Hayven' }],
+    images: [{ url: 'https://www.gethayven.com/logo.png', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',

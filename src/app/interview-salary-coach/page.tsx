@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Salary Expectations in an Interview: What to Say | Hayven',
   description: '"What are your salary expectations?" — don\'t freeze. Get the exact script to deflect, anchor high, and control the salary conversation from the first interview. Free.',
-  alternates: { canonical: 'https://gethayven.com/interview-salary-coach' },
+  alternates: { canonical: 'https://www.gethayven.com/interview-salary-coach' },
   openGraph: {
     title: 'Salary Expectations in an Interview: What to Say | Hayven',
     description: 'Don\'t freeze when they ask about salary. Get the exact script to deflect, anchor, and stay in control.',
@@ -35,8 +35,8 @@ const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://gethayven.com' },
-    { '@type': 'ListItem', position: 2, name: 'Interview Salary Coach', item: 'https://gethayven.com/interview-salary-coach' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.gethayven.com' },
+    { '@type': 'ListItem', position: 2, name: 'Interview Salary Coach', item: 'https://www.gethayven.com/interview-salary-coach' },
   ],
 }
 

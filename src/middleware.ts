@@ -1,7 +1,28 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
+// Routes that need auth checking — everything else passes through without touching Supabase.
+// This prevents cookie-refresh responses from confusing crawlers on public pages.
+const AUTH_RELEVANT_PREFIXES = [
+  '/dashboard', '/tools', '/resume', '/progress', '/account', '/report',
+  '/jobs', '/tracker', '/roleplay', '/live-coach', '/onboarding', '/analyze',
+  '/login', '/signup',
+]
+
+function needsAuthCheck(pathname: string): boolean {
+  // /tools/salaries is public — skip it
+  if (pathname.startsWith('/tools/salaries')) return false
+  return AUTH_RELEVANT_PREFIXES.some(p => pathname.startsWith(p))
+}
+
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  // Public pages: skip Supabase entirely — no cookie dance, no redirect risk for crawlers
+  if (!needsAuthCheck(pathname)) {
+    return NextResponse.next()
+  }
+
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return NextResponse.next()
   }
@@ -35,7 +56,6 @@ export async function middleware(request: NextRequest) {
   } catch {
     return NextResponse.next()
   }
-  const { pathname } = request.nextUrl
 
   const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/signup')
   const isProtected =

@@ -4,12 +4,12 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'What Does a Career Coach Do? (And Do You Actually Need One?) | Hayven',
   description: 'Career coaches cost $200–$500/hr. Here\'s what they actually do, when it\'s worth it, and how AI tools give you the same help for free.',
-  alternates: { canonical: 'https://gethayven.com/blog/what-does-a-career-coach-do' },
+  alternates: { canonical: 'https://www.gethayven.com/blog/what-does-a-career-coach-do' },
   openGraph: {
     type: 'article',
-    images: [{ url: 'https://gethayven.com/blog/what-does-a-career-coach-do/opengraph-image' }],
+    images: [{ url: 'https://www.gethayven.com/blog/what-does-a-career-coach-do/opengraph-image' }],
   },
-  twitter: { card: 'summary_large_image', images: ['https://gethayven.com/blog/what-does-a-career-coach-do/opengraph-image'] },
+  twitter: { card: 'summary_large_image', images: ['https://www.gethayven.com/blog/what-does-a-career-coach-do/opengraph-image'] },
 }
 
 const tag = 'Career intelligence'
@@ -23,10 +23,10 @@ const articleSchema = {
   description: 'A career coach helps you get paid more, land better jobs, and make smarter career moves.',
   datePublished: '2026-08-01',
   dateModified: '2026-09-23',
-  url: 'https://gethayven.com/blog/what-does-a-career-coach-do',
-  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://gethayven.com' },
+  url: 'https://www.gethayven.com/blog/what-does-a-career-coach-do',
+  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://www.gethayven.com' },
   author: { '@type': 'Organization', name: 'Hayven' },
-  image: { '@type': 'ImageObject', url: 'https://gethayven.com/og-image.png', width: 1200, height: 630 },
+  image: { '@type': 'ImageObject', url: 'https://www.gethayven.com/og-image.png', width: 1200, height: 630 },
 }
 export default function Article() {
   return (

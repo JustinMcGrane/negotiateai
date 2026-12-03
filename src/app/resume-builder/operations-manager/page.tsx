@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Operations Manager Resume — AI Builder & Templates | Hayven',
   description: 'Build an operations manager resume that gets interviews. AI-powered ATS scoring, bullet rewrites, and ops-specific keyword analysis. Free to start.',
-  alternates: { canonical: 'https://gethayven.com/resume-builder/operations-manager' },
+  alternates: { canonical: 'https://www.gethayven.com/resume-builder/operations-manager' },
   openGraph: { title: 'Operations Manager Resume Builder | Hayven', description: 'AI resume builder for operations managers. ATS scoring, bullet rewrites, and ops templates.' },
 }
 

@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Stock Option & RSU Calculator — Free Equity Value Tool | Hayven',
   description: 'Find out what your stock options and RSUs are actually worth — today and at exit. Free equity calculator for employees negotiating job offers.',
-  alternates: { canonical: 'https://gethayven.com/equity-calculator' },
+  alternates: { canonical: 'https://www.gethayven.com/equity-calculator' },
   openGraph: {
     title: 'Stock Option & RSU Calculator — Free | Hayven',
     description: 'Calculate what your equity is worth at any exit valuation. Free tool for tech employees and job seekers.',
@@ -35,8 +35,8 @@ const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://gethayven.com' },
-    { '@type': 'ListItem', position: 2, name: 'Equity Calculator', item: 'https://gethayven.com/equity-calculator' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.gethayven.com' },
+    { '@type': 'ListItem', position: 2, name: 'Equity Calculator', item: 'https://www.gethayven.com/equity-calculator' },
   ],
 }
 

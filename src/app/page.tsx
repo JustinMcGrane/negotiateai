@@ -16,11 +16,11 @@ import { HeroWidget } from '@/components/negotiate/HeroWidget'
 export const metadata: Metadata = {
   title: 'Hayven — Salary Negotiation Coach & Career Tools',
   description: 'Know your market rate, build your counter-offer, and negotiate with confidence. Free salary negotiation tools, AI career coaching, and resume feedback — start in 60 seconds.',
-  alternates: { canonical: 'https://gethayven.com' },
+  alternates: { canonical: 'https://www.gethayven.com' },
   openGraph: {
     title: 'Hayven — Salary Negotiation Coach & Career Tools',
     description: 'Know your market rate, build your counter-offer, and negotiate with confidence. Free salary negotiation tools and AI career coaching.',
-    url: 'https://gethayven.com',
+    url: 'https://www.gethayven.com',
     type: 'website',
   },
   twitter: {
@@ -85,13 +85,27 @@ const LOGOS = [
   { name: 'Uber', color: '#000000' },
 ]
 
+const websiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Hayven',
+  url: 'https://www.gethayven.com',
+  description: 'AI salary negotiation coach and career tools. Know your market rate, build a counter-offer, and negotiate with confidence.',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: { '@type': 'EntryPoint', urlTemplate: 'https://www.gethayven.com/tools/salaries?q={search_term_string}' },
+    'query-input': 'required name=search_term_string',
+  },
+}
+
 const organizationSchema = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: 'Hayven',
-  url: 'https://gethayven.com',
-  logo: { '@type': 'ImageObject', url: 'https://gethayven.com/logo.svg' },
+  url: 'https://www.gethayven.com',
+  logo: { '@type': 'ImageObject', url: 'https://www.gethayven.com/logo.svg' },
   description: 'AI-powered salary negotiation and career coaching platform.',
+  sameAs: ['https://www.gethayven.com'],
 }
 
 const softwareSchema = {
@@ -105,7 +119,7 @@ const softwareSchema = {
     { '@type': 'Offer', price: '20', priceCurrency: 'USD' },
   ],
   description: 'Know your market rate, negotiate your salary, and build your career with AI coaching.',
-  url: 'https://gethayven.com',
+  url: 'https://www.gethayven.com',
 }
 
 const faqSchema = {
@@ -143,6 +157,7 @@ const faqSchema = {
 export default function LandingPage() {
   return (
     <div className={s.page}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
