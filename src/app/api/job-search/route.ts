@@ -88,8 +88,6 @@ export async function POST(req: NextRequest) {
     const firstRes = await fetch(`${BASE_URL}?${new URLSearchParams({ ...baseParams, page: '1' })}`, { headers })
     const firstBody = await firstRes.json()
 
-    console.log('[job-search] status:', firstRes.status, 'body keys:', Object.keys(firstBody || {}), 'data type:', typeof firstBody?.data, 'data sample:', JSON.stringify(firstBody).slice(0, 300))
-
     if (!firstRes.ok || firstBody?.message) {
       return NextResponse.json({ jobs: [], debugError: `JSearch error ${firstRes.status}: ${firstBody?.message || JSON.stringify(firstBody).slice(0, 200)}` })
     }

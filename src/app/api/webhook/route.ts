@@ -62,7 +62,6 @@ export async function POST(req: NextRequest) {
     } else if (customerId) {
       // Guest checkout — account will be created on /upgrade/success.
       // Store stripe_customer_id now so the profile update on account creation can match it.
-      console.log('[webhook] Guest checkout completed, customer:', customerId)
     }
   }
 

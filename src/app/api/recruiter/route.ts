@@ -189,7 +189,6 @@ export async function POST(req: NextRequest) {
       .single()
 
     const isPro = ['pro', 'elite'].includes((profile?.plan ?? '').toLowerCase())
-    console.log('[recruiter] plan:', profile?.plan, 'isPro:', isPro)
 
     // Mark re-engagement conversion on first message back after email was sent
     if (profile?.re_engagement_sent_at && !profile?.re_engagement_converted_at && messages.length <= 2) {
@@ -256,7 +255,6 @@ export async function POST(req: NextRequest) {
     let memory: Record<string, string> = {}
 
     if (isPro) {
-      console.log('[recruiter] fetching pro memory...')
       const serviceClient = createServiceClient()
       const { data: memoryData, error: memoryError } = await serviceClient
         .from('sarah_memory')
@@ -265,11 +263,10 @@ export async function POST(req: NextRequest) {
         .single()
 
       if (memoryError && memoryError.code !== 'PGRST116') {
-        console.log('[recruiter] memory error:', memoryError)
+        console.error('[recruiter] memory error:', memoryError)
       }
       memory = (memoryData?.context as Record<string, string>) ?? {}
       systemPrompt = buildProSystemPrompt(memory, [profileContext, sessionMemorySection].filter(Boolean).join('\n\n'))
-      console.log('[recruiter] pro system prompt built, calling claude...')
     }
 
     const anthropicMessages = messages
