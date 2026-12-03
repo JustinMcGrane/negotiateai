@@ -43,9 +43,21 @@ const steps = [
   { number: '03', title: 'Stay ahead of the process', desc: 'See everything at a glance and know exactly what action to take next on every open opportunity.' },
 ]
 
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Job Application Tracker',
+  url: 'https://www.gethayven.com/job-tracker',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: 'Free job application tracker. Track every application, follow-up, and interview in one place.',
+}
+
 export default function JobTrackerPage() {
   return (
     <div style={{ background: '#fff', minHeight: '100vh' }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 
       {/* Header */}
       <header style={{
