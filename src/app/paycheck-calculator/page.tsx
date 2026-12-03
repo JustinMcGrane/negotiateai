@@ -142,8 +142,8 @@ const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://gethayven.com' },
-    { '@type': 'ListItem', position: 2, name: 'Paycheck Calculator', item: 'https://gethayven.com/paycheck-calculator' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.gethayven.com' },
+    { '@type': 'ListItem', position: 2, name: 'Paycheck Calculator', item: 'https://www.gethayven.com/paycheck-calculator' },
   ],
 }
 
@@ -199,7 +199,7 @@ export default function PaycheckCalculator() {
 
   const periodLabel = PAY_PERIODS.find(p => p.value === payPeriod)?.label ?? ''
 
-  const schema = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Paycheck Calculator', url: 'https://gethayven.com/paycheck-calculator', applicationCategory: 'FinanceApplication', operatingSystem: 'Web', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: 'Free paycheck calculator. Calculate take-home pay after federal and state taxes for any pay period.' }
+  const schema = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Paycheck Calculator', url: 'https://www.gethayven.com/paycheck-calculator', applicationCategory: 'FinanceApplication', operatingSystem: 'Web', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: 'Free paycheck calculator. Calculate take-home pay after federal and state taxes for any pay period.' }
 
   return (
     <>

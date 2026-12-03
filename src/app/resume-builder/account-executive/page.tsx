@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Account Executive Resume — AI Builder & Templates | Hayven',
   description: 'Build an account executive resume that gets interviews. AI-powered ATS scoring, bullet rewrites, and sales-specific keyword analysis. Free to start.',
-  alternates: { canonical: 'https://gethayven.com/resume-builder/account-executive' },
+  alternates: { canonical: 'https://www.gethayven.com/resume-builder/account-executive' },
   openGraph: { title: 'Account Executive Resume Builder | Hayven', description: 'AI resume builder for AEs. ATS scoring, bullet rewrites, and sales templates.' },
 }
 

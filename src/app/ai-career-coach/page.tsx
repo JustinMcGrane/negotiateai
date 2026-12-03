@@ -5,11 +5,11 @@ import { ArrowRight, CheckCircle } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'AI Career Coach — Salary, Resume & Career Advice | Hayven',
   description: 'Get the coaching $300/hr career advisors charge — for free. Personalized salary benchmarking, negotiation scripts, resume feedback, and career strategy available 24/7.',
-  alternates: { canonical: 'https://gethayven.com/ai-career-coach' },
+  alternates: { canonical: 'https://www.gethayven.com/ai-career-coach' },
   openGraph: {
     title: 'AI Career Coach — Salary, Resume & Career Advice | Hayven',
     description: 'The coaching $300/hr advisors charge — for free. Salary benchmarking, negotiation strategy, and resume feedback 24/7.',
-    url: 'https://gethayven.com/ai-career-coach',
+    url: 'https://www.gethayven.com/ai-career-coach',
     type: 'website',
   },
   twitter: {
@@ -52,7 +52,7 @@ const jsonLd = {
     {
       '@type': 'Organization',
       name: 'Hayven',
-      url: 'https://gethayven.com',
+      url: 'https://www.gethayven.com',
       description: 'AI-powered career coaching and salary negotiation platform.',
     },
     {
@@ -70,8 +70,8 @@ const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://gethayven.com' },
-    { '@type': 'ListItem', position: 2, name: 'AI Career Coach', item: 'https://gethayven.com/ai-career-coach' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.gethayven.com' },
+    { '@type': 'ListItem', position: 2, name: 'AI Career Coach', item: 'https://www.gethayven.com/ai-career-coach' },
   ],
 }
 

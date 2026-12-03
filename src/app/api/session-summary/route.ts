@@ -82,7 +82,7 @@ Return:
             subject: `Your coaching session summary`,
             html: `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:40px 24px;background:#fff;">
-  <img src="https://gethayven.com/logo-dark.svg" alt="Hayven" style="height:28px;margin-bottom:32px;" />
+  <img src="https://www.gethayven.com/logo-dark.svg" alt="Hayven" style="height:28px;margin-bottom:32px;" />
   <p style="font-size:16px;color:#0f172a;margin:0 0 8px;font-weight:600;">Hey ${name},</p>
   <p style="font-size:15px;color:#475569;margin:0 0 24px;line-height:1.7;">Here's a summary of what we covered in your coaching session today.</p>
 
@@ -101,9 +101,9 @@ Return:
     <ul style="margin:0;padding:0 0 0 20px;">${insightsHtml}</ul>
   </div>
 
-  <a href="https://gethayven.com/dashboard" style="display:inline-block;background:#0f172a;color:#fff;text-decoration:none;border-radius:8px;padding:12px 24px;font-size:14px;font-weight:600;">Continue with Sarah →</a>
+  <a href="https://www.gethayven.com/dashboard" style="display:inline-block;background:#0f172a;color:#fff;text-decoration:none;border-radius:8px;padding:12px 24px;font-size:14px;font-weight:600;">Continue with Sarah →</a>
 
-  <p style="font-size:12px;color:#94a3b8;margin-top:32px;line-height:1.6;">Hayven · <a href="https://gethayven.com/unsubscribe" style="color:#94a3b8;">Unsubscribe</a></p>
+  <p style="font-size:12px;color:#94a3b8;margin-top:32px;line-height:1.6;">Hayven · <a href="https://www.gethayven.com/unsubscribe" style="color:#94a3b8;">Unsubscribe</a></p>
 </div>`,
           }),
         })

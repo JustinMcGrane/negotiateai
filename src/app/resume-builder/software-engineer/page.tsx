@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Software Engineer Resume — AI Builder & Templates | Hayven',
   description: 'Build a software engineer resume that passes ATS and impresses hiring managers. AI-powered bullet rewrites, ATS scoring, and templates for SWE roles. Free to start.',
-  alternates: { canonical: 'https://gethayven.com/resume-builder/software-engineer' },
+  alternates: { canonical: 'https://www.gethayven.com/resume-builder/software-engineer' },
   openGraph: { title: 'Software Engineer Resume Builder | Hayven', description: 'AI resume builder for software engineers. ATS scoring, bullet rewrites, and SWE-specific templates.' },
 }
 
