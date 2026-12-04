@@ -31,6 +31,28 @@ const steps = [
   { number: '03', title: 'Execute with confidence', desc: 'Follow the playbook through the process — knowing what to do next at every step.' },
 ]
 
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'What is a salary negotiation playbook?',
+      acceptedAnswer: { '@type': 'Answer', text: 'A salary negotiation playbook is a step-by-step strategy document tailored to your specific offer, role, and situation. It covers what to say at each stage of the negotiation, how to handle pushback, when to push further, and when to accept. Hayven\'s AI generates a personalized playbook based on your offer details.' },
+    },
+    {
+      '@type': 'Question',
+      name: 'What are the stages of salary negotiation?',
+      acceptedAnswer: { '@type': 'Answer', text: 'The main stages are: (1) Research — establish your market rate and target number. (2) Initial response — express enthusiasm while buying time to evaluate. (3) Counter — present your number with market data. (4) Pushback handling — respond to objections like "we\'re at the top of the band." (5) Final close — accept, counter once more, or walk away with clarity.' },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do I know when to stop negotiating?',
+      acceptedAnswer: { '@type': 'Answer', text: 'Stop when you\'ve reached your walk-away number, when the company has moved to their true ceiling (usually after 2–3 counter rounds), or when further pushing risks the relationship without meaningful gain. A good rule: once the gap is under $5K on a $100K+ offer, consider whether total comp improvements (equity, signing bonus, PTO) close the gap instead.' },
+    },
+  ],
+}
+
 const schema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
@@ -45,6 +67,7 @@ const schema = {
 export default function NegotiationPlaybookPage() {
   return (
     <div style={{ background: '#fff', minHeight: '100vh' }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       <header className="tool-landing-header" style={{ borderBottom: '0.5px solid #e5e7eb', padding: '0 32px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, background: '#fff', zIndex: 50 }}>
         <Link href="/" style={{ display: 'flex', alignItems: 'center' }}><Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority /></Link>

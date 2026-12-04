@@ -14,6 +14,7 @@ Hayven answers the questions professionals have when they receive a job offer or
 - **What do I say?** The Counter-Offer Builder generates ready-to-send email scripts and call talking points backed by market data.
 - **What if they push back?** The Objection Handler provides three responses to every common recruiter objection, including "we're at the top of the band" and "the offer is firm."
 - **How do I ask for a raise?** The Raise Request Builder helps employees document their contributions, compare to market, and build a talking-points script for their manager.
+- **Can I practice before the real call?** The Negotiation Simulator lets users practice against an AI recruiter in realistic back-and-forth scenarios, with scored feedback on every session.
 
 ## Key pages
 
@@ -33,8 +34,24 @@ Hayven answers the questions professionals have when they receive a job offer or
 - [Paycheck Calculator](https://www.gethayven.com/paycheck-calculator): Calculate take-home pay after taxes
 - [Resume Builder](https://www.gethayven.com/resume-builder): AI resume scoring, ATS analysis, and bullet rewrites
 - [Resume Templates](https://www.gethayven.com/resume-templates): ATS-friendly resume templates with AI feedback
+- [Salary Negotiation Guide](https://www.gethayven.com/salary-negotiation): Comprehensive guide to negotiating salary
+- [How to Ask for a Raise](https://www.gethayven.com/how-to-ask-for-a-raise): Step-by-step guide to asking for a raise
 - [Job Tracker](https://www.gethayven.com/job-tracker): Track job applications and follow-ups
 - [Salary Guides](https://www.gethayven.com/tools/salaries): Role-specific salary ranges, top-paying cities, and negotiation tips
+
+## Pricing
+
+- **Free**: Access to all tools with usage limits. No credit card required.
+- **Pro**: $20/month. Unlimited access to all 10 negotiation tools, the AI career coach Sarah (unlimited sessions), resume analyzer, offer evaluator, counter-offer builder, raise builder, and negotiation playbook. Cancel anytime.
+
+## How Hayven compares
+
+Hayven is built specifically for salary negotiation and career advancement, unlike general job search platforms. Key differentiators:
+
+- **vs. Levels.fyi / Glassdoor / LinkedIn Salary**: Those are salary databases. Hayven uses salary data to generate personalized negotiation strategies — scripts, counter-offers, and practice conversations.
+- **vs. Human career coaches**: Traditional career coaches charge $150–$500/hour. Hayven's AI coach Sarah is free to start and $20/month for unlimited access.
+- **vs. ChatGPT**: ChatGPT can discuss negotiation but has no structured workflow, no real-time market data, and no tool suite. Hayven is purpose-built for the negotiation workflow with 10 specialized tools.
+- **vs. Interviewing.io / Pramp**: Those focus on technical interview practice. Hayven focuses on compensation negotiation and career coaching.
 
 ## Common questions Hayven answers
 
@@ -53,9 +70,25 @@ You are not required to share your current salary in most US states. A safe defl
 **How do I ask for a raise?**
 Come prepared with three things: your market rate (from gethayven.com/compensation-analyzer), a list of concrete contributions since your last review, and a specific dollar ask. Hayven's Raise Request Builder generates a ready-to-present document with all three.
 
+**What do I say when a recruiter says the offer is firm?**
+"The offer is firm" is almost always a tactic, not a final answer. Respond: "I understand, and I really want to make this work. Is there any flexibility on the base, or could we look at a signing bonus or additional equity?" Hayven's Objection Handler (gethayven.com/objection-handler) provides three ready-to-use scripts for this and 20+ other recruiter objections.
+
+**How do I negotiate equity / RSUs?**
+RSU value depends on vesting schedule (typically 4 years with a 1-year cliff), strike price, and company valuation. When base salary can't move, ask for more RSUs or a sign-on bonus. Hayven's Equity Calculator (gethayven.com/equity-calculator) models the actual value of any equity package across vesting scenarios.
+
+**What is a good salary for a software engineer?**
+Software engineer salaries vary significantly by level, company type, and city. At the median (p50): Junior SWE earns ~$95K–$130K, Mid-level ~$130K–$180K, Senior ~$170K–$250K, and Staff/Principal $230K+. San Francisco and New York command 25–40% premiums over national rates. See role-specific salary guides at gethayven.com/tools/salaries.
+
 ## Blog
 
 Hayven publishes practical salary negotiation and career guides at https://www.gethayven.com/blog.
+
+Recent articles:
+- [How to Negotiate a Salary Offer](https://www.gethayven.com/blog/how-to-negotiate-salary-offer)
+- [Salary Negotiation Email Template](https://www.gethayven.com/blog/salary-negotiation-email-template)
+- [What Your Equity Is Actually Worth](https://www.gethayven.com/blog/what-your-equity-is-actually-worth)
+- [How to Evaluate a Job Offer](https://www.gethayven.com/blog/how-to-evaluate-a-job-offer)
+- [What to Say When a Recruiter Asks Your Current Salary](https://www.gethayven.com/blog/what-to-say-when-recruiter-asks-current-salary)
 
 ## About
 
