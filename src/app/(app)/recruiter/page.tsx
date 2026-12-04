@@ -155,7 +155,7 @@ function RecruiterPageInner() {
         // Replace intro with Pro intro if first exchange
         if (messages.length === 1) {
           setMessages([
-            { role: 'assistant', content: PRO_INTRO },
+            { role: 'assistant', content: getProIntro() },
             userMsg,
             { role: 'assistant', content: data.content },
           ])
