@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import Script from 'next/script'
 import { TrackingScripts } from '@/components/TrackingScripts'
 import { PostHogPageview } from '@/components/PostHogProvider'
+import { AIReferralTracker } from '@/components/AIReferralTracker'
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <Suspense><PostHogPageview /></Suspense>
+        <Suspense><AIReferralTracker /></Suspense>
         <Suspense><TrackingScripts /></Suspense>
         {/* Crisp chat — lazyOnload so it never blocks page render */}
         <Script id="crisp-init" strategy="lazyOnload">{`

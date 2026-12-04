@@ -1,6 +1,7 @@
 export function GET() {
   const body = `User-agent: *
 Allow: /
+Allow: /about
 Allow: /ai-career-coach
 Allow: /compensation-analyzer
 Allow: /offer-evaluator

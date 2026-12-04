@@ -19,6 +19,7 @@ Hayven answers the questions professionals have when they receive a job offer or
 ## Key pages
 
 - [Homepage](https://www.gethayven.com): Overview of all tools and features
+- [About](https://www.gethayven.com/about): Mission, what Hayven is, pricing details, and FAQ
 - [AI Career Coach](https://www.gethayven.com/ai-career-coach): Personalized career coaching powered by AI
 - [Compensation Analyzer](https://www.gethayven.com/compensation-analyzer): See your p25–p90 salary range by role, level, and city
 - [Offer Evaluator](https://www.gethayven.com/offer-evaluator): Score any job offer 0–100 across salary, equity, and benefits
