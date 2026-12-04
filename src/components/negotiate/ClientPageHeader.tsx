@@ -38,8 +38,8 @@ export function ClientPageHeader({ title, description }: Props) {
     function handleClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
+    document.addEventListener('click', handleClick, true)
+    return () => document.removeEventListener('click', handleClick, true)
   }, [])
 
   async function handleLogout() {
@@ -73,7 +73,7 @@ export function ClientPageHeader({ title, description }: Props) {
         {/* Avatar + dropdown */}
         <div ref={ref} style={{ position: 'relative' }}>
           <button
-            onClick={() => setOpen(o => !o)}
+            onClick={(e) => { e.stopPropagation(); setOpen(o => !o) }}
             style={{
               width: 32, height: 32, borderRadius: '50%',
               background: '#2D6EA8', color: '#fff',
