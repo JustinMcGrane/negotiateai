@@ -11,11 +11,12 @@ export async function GET(req: NextRequest) {
     const serviceClient = createServiceClient()
     const [{ data: memoryData }, { data: profile }] = await Promise.all([
       serviceClient.from('sarah_memory').select('context').eq('user_id', user.id).single(),
-      serviceClient.from('profiles').select('plan').eq('id', user.id).single(),
+      serviceClient.from('profiles').select('plan, name').eq('id', user.id).single(),
     ])
 
     const isPro = ['pro', 'elite'].includes((profile?.plan ?? '').toLowerCase())
-    return NextResponse.json({ memory: memoryData?.context ?? {}, isPro })
+    const firstName = profile?.name?.split(' ')[0] || null
+    return NextResponse.json({ memory: memoryData?.context ?? {}, isPro, firstName })
   } catch {
     return NextResponse.json({ memory: {} })
   }

@@ -9,15 +9,15 @@ type Message = { role: 'user' | 'assistant'; content: string }
 
 const FREE_LIMIT = 10
 
-const FREE_INTRO = `Hey! I'm Sarah, your personalized career coach, here to help you accomplish your goals and get the most out of the platform!
+function getFreeIntro(firstName?: string | null) {
+  const hey = firstName ? `Hey ${firstName}!` : `Hey!`
+  return `${hey} I'm Sarah, your personalized career coach, here to help you accomplish your goals and get the most out of the platform!\n\nWhat are you working on right now?`
+}
 
-What are you working on right now?`
-
-const PRO_INTRO = `Hey! I'm Sarah, your personalized career coach, here to help you accomplish your goals and get the most out of the platform!
-
-I've got your profile pulled up and I'm ready to dig in. I can run mock interviews, coach you through a negotiation, review your resume, or help you figure out your next move. I'll remember everything we talk about so you never have to repeat yourself.
-
-What's the most pressing thing on your plate right now?`
+function getProIntro(firstName?: string | null) {
+  const hey = firstName ? `Hey ${firstName}!` : `Hey!`
+  return `${hey} I'm Sarah, your personalized career coach, here to help you accomplish your goals and get the most out of the platform!\n\nI've got your profile pulled up and I'm ready to dig in. I can run mock interviews, coach you through a negotiation, review your resume, or help you figure out your next move. I'll remember everything we talk about so you never have to repeat yourself.\n\nWhat's the most pressing thing on your plate right now?`
+}
 
 const FREE_STARTERS = [
   'How do I negotiate my salary?',
@@ -67,9 +67,9 @@ function RecruiterPageInner() {
         setMemory(data.memory ?? {})
         const proUser = data.isPro === true
         setIsPro(proUser)
-        setMessages([{ role: 'assistant', content: proUser ? PRO_INTRO : FREE_INTRO }])
+        setMessages([{ role: 'assistant', content: proUser ? getProIntro(data.firstName) : getFreeIntro(data.firstName) }])
       } catch {
-        setMessages([{ role: 'assistant', content: FREE_INTRO }])
+        setMessages([{ role: 'assistant', content: getFreeIntro() }])
       }
       setInitialized(true)
     }
