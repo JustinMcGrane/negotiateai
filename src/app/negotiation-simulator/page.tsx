@@ -31,6 +31,28 @@ const steps = [
   { number: '03', title: 'Get your debrief', desc: 'See your score, what worked, what didn\'t, and specific lines to improve for next time.' },
 ]
 
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How do I practice salary negotiation?',
+      acceptedAnswer: { '@type': 'Answer', text: 'The best way to practice salary negotiation is through realistic role-play with feedback. Run the conversation out loud — state your number, handle the recruiter\'s response, and practice the silence. Hayven\'s Negotiation Simulator lets you practice against an AI recruiter who responds like a real hiring manager, then gives you a score and specific feedback on what to improve.' },
+    },
+    {
+      '@type': 'Question',
+      name: 'What do you say when negotiating salary on the phone?',
+      acceptedAnswer: { '@type': 'Answer', text: 'State your number clearly: "I\'m really excited about this role. Based on my research into market rates for this position in [city], I was expecting something closer to $X. Is there flexibility there?" Then go quiet and let them respond. The silence after your ask is uncomfortable but essential — filling it with qualifications weakens your position.' },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do I handle a recruiter who says the offer is firm?',
+      acceptedAnswer: { '@type': 'Answer', text: '"The offer is firm" is usually a tactic, not a final answer. Respond: "I understand, and I really want to make this work. Is there any flexibility on the base, or could we look at a signing bonus or additional equity to close the gap?" If base truly cannot move, shifting the conversation to signing bonus or equity often unlocks room the recruiter has. Hayven\'s Objection Handler covers this and 20+ other recruiter responses with ready-to-use scripts.' },
+    },
+  ],
+}
+
 const schema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
@@ -45,6 +67,7 @@ const schema = {
 export default function NegotiationSimulatorPage() {
   return (
     <div style={{ background: '#fff', minHeight: '100vh' }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       <header className="tool-landing-header" style={{ borderBottom: '0.5px solid #e5e7eb', padding: '0 32px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, background: '#fff', zIndex: 50 }}>
         <Link href="/" style={{ display: 'flex', alignItems: 'center' }}><Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority /></Link>

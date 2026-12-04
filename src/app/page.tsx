@@ -105,7 +105,16 @@ const organizationSchema = {
   url: 'https://www.gethayven.com',
   logo: { '@type': 'ImageObject', url: 'https://www.gethayven.com/logo.svg' },
   description: 'AI-powered salary negotiation and career coaching platform.',
-  sameAs: ['https://www.gethayven.com'],
+  sameAs: [
+    'https://www.gethayven.com',
+    'https://twitter.com/gethayven',
+    'https://www.linkedin.com/company/gethayven',
+  ],
+  contactPoint: {
+    '@type': 'ContactPoint',
+    email: 'GetHayven@gmail.com',
+    contactType: 'customer support',
+  },
 }
 
 const softwareSchema = {

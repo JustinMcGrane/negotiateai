@@ -56,6 +56,18 @@ const jsonLd = {
       description: 'AI-powered career coaching and salary negotiation platform.',
     },
     {
+      '@type': 'SoftwareApplication',
+      name: 'Hayven AI Career Coach',
+      url: 'https://www.gethayven.com/ai-career-coach',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      offers: [
+        { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        { '@type': 'Offer', price: '20', priceCurrency: 'USD' },
+      ],
+      description: 'AI career coach for salary negotiation, resume feedback, and career strategy. Available 24/7 for free.',
+    },
+    {
       '@type': 'FAQPage',
       mainEntity: FAQ_ITEMS.map(({ q, a }) => ({
         '@type': 'Question',
