@@ -44,7 +44,7 @@ export function ClientPageHeader({ title, description }: Props) {
 
   async function handleLogout() {
     await createClient().auth.signOut()
-    router.push('/')
+    window.location.href = '/'
   }
 
   const pc = planConfig[plan] ?? planConfig.free

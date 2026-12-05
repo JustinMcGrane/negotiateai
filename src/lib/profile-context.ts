@@ -15,6 +15,7 @@ const SITUATION_LABELS: Record<string, string> = {
 }
 
 export type OnboardingProfile = {
+  name?: string
   goal?: string
   situation?: string
   experience?: string
@@ -29,12 +30,13 @@ export async function getUserProfile(): Promise<OnboardingProfile | null> {
 
     const { data } = await supabase
       .from('profiles')
-      .select('onboarding_goal, onboarding_situation, onboarding_experience, onboarding_role')
+      .select('name, onboarding_goal, onboarding_situation, onboarding_experience, onboarding_role')
       .eq('id', user.id)
       .single()
 
     if (!data) return null
     return {
+      name: data.name?.split(' ')[0] || undefined,
       goal: data.onboarding_goal,
       situation: data.onboarding_situation,
       experience: data.onboarding_experience,
@@ -48,6 +50,7 @@ export async function getUserProfile(): Promise<OnboardingProfile | null> {
 export function formatProfileContext(profile: OnboardingProfile | null): string {
   if (!profile) return ''
   const lines: string[] = []
+  if (profile.name) lines.push(`Name: ${profile.name}`)
   if (profile.role) lines.push(`Role/field: ${profile.role}`)
   if (profile.experience) lines.push(`Years of experience: ${profile.experience}`)
   if (profile.goal) lines.push(`Primary goal: ${GOAL_LABELS[profile.goal] ?? profile.goal}`)
