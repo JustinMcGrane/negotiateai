@@ -90,6 +90,49 @@ Mindset: Job searching is demoralizing. When they're down after rejections, help
 Write like a person. Use structure — numbered steps, a short list — when it genuinely helps the reader, not as decoration. Be direct. Build on what they've told you; don't make them repeat themselves. Every response should move them forward.`
 }
 
+async function saveSessionSummary(
+  userId: string,
+  messages: Array<{ role: string; content: string }>
+) {
+  if (messages.length < 4) return // not enough to summarize
+  try {
+    const conversationText = messages
+      .slice(-16)
+      .map(m => `${m.role}: ${m.content}`)
+      .join('\n')
+
+    const extraction = await client.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 300,
+      messages: [{
+        role: 'user',
+        content: `Summarize this coaching conversation in 2-3 sentences from Sarah's perspective — what did the user share about their situation, what was discussed, and what were the key next steps? Also extract a JSON object with these fields (omit any not mentioned): role, goal, salaryTarget.\n\nConversation:\n${conversationText}\n\nRespond in this exact format:\nSUMMARY: <2-3 sentence summary>\nCONTEXT: <json object>`,
+      }],
+    })
+
+    const text = extraction.content[0].type === 'text' ? extraction.content[0].text : ''
+    const summaryMatch = text.match(/SUMMARY:\s*([\s\S]+?)(?:\nCONTEXT:|$)/)
+    const contextMatch = text.match(/CONTEXT:\s*(\{[\s\S]*\})/)
+
+    const summary = summaryMatch?.[1]?.trim()
+    if (!summary) return
+
+    let context = {}
+    if (contextMatch) {
+      try { context = JSON.parse(contextMatch[1]) } catch {}
+    }
+
+    const supabase = createServiceClient()
+    await supabase.from('profiles').update({
+      last_session_summary: summary,
+      last_session_context: context,
+      last_session_at: new Date().toISOString(),
+    }).eq('id', userId)
+  } catch {
+    // best-effort, never block
+  }
+}
+
 async function extractAndSaveMemory(
   userId: string,
   messages: Array<{ role: string; content: string }>,
@@ -307,8 +350,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (isPro && messages.length % 4 === 0) {
+    if (isPro && messages.length % 2 === 0) {
       extractAndSaveMemory(user.id, messages, memory)
+    }
+
+    // Save session summary for all logged-in users (free + pro) so Sarah remembers next session
+    if (messages.length >= 4 && messages.length % 4 === 0) {
+      saveSessionSummary(user.id, messages)
     }
 
     return NextResponse.json({ content, used: usage.used, limit: usage.limit, isPro, assessment })
