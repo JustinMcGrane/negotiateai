@@ -1,5 +1,6 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Send, Briefcase, Paperclip, X, FileText, ChevronDown, ChevronUp, ArrowRight, CheckCircle, AlertCircle, Zap } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -68,6 +69,21 @@ export default function ResumeCoachPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const searchParams = useSearchParams()
+
+  useEffect(() => {
+    const handoff = searchParams.get('handoff')
+    if (handoff) {
+      try {
+        const { priorities, issues, score } = JSON.parse(decodeURIComponent(handoff))
+        setStep('report')
+        setMessages([{
+          role: 'assistant',
+          content: `I've seen your resume analysis — overall score of ${score}. Here's what I want to focus on with you:\n\n**Top priorities:**\n${priorities.map((p: string) => `• ${p}`).join('\n')}\n\n**Critical issues:**\n${issues.map((i: string) => `• ${i}`).join('\n')}\n\nWhere would you like to start? I can rewrite specific bullets, overhaul your summary, or help you tailor everything to a specific job description.`,
+        }])
+      } catch { /* ignore bad handoff */ }
+    }
+  }, [searchParams])
 
   useEffect(() => {
     fetch('/api/subscription-status')

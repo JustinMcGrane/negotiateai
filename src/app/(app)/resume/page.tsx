@@ -608,6 +608,34 @@ export default function ResumePage() {
             </div>
           </div>
 
+          {/* Sarah hand-off for Pro users */}
+          {!analysis.sarahUpgradeMessage && (
+            <a
+              href={`/resume-coach?handoff=${encodeURIComponent(JSON.stringify({ priorities: analysis.topPriorities, issues: analysis.criticalIssues, score: analysis.overallScore }))}`}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                background: 'linear-gradient(135deg, rgba(102,126,234,0.12) 0%, rgba(118,75,162,0.12) 100%)',
+                border: '1px solid rgba(102,126,234,0.3)',
+                borderRadius: 16, padding: '20px 24px', textDecoration: 'none', color: 'inherit',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{
+                  width: 40, height: 40, borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                }}>
+                  <span style={{ fontSize: 18 }}>✦</span>
+                </div>
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 2 }}>Fix this with Sarah</div>
+                  <div style={{ fontSize: 13, opacity: 0.65 }}>Sarah will walk you through every issue and rewrite your resume line by line</div>
+                </div>
+              </div>
+              <ArrowRight size={18} style={{ opacity: 0.5, flexShrink: 0 }} />
+            </a>
+          )}
+
           {/* Sarah upgrade prompt for free users */}
           {analysis.sarahUpgradeMessage && (
             <div style={{
