@@ -1,346 +1,454 @@
 'use client'
-import { useState, useRef } from 'react'
-import { Send, Briefcase, Paperclip, X, FileText, Download, BookmarkCheck } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+import { Send, Briefcase, Paperclip, X, FileText, ChevronDown, ChevronUp, ArrowRight, CheckCircle, AlertCircle, Zap } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 
-type Message = { role: 'user' | 'assistant'; content: string; savedId?: string }
+type Message = { role: 'user' | 'assistant'; content: string }
 
-const RESUME_INTRO = `Hi! I'm Sarah. Upload your resume and I'll give you honest, specific feedback — what's working, what's not, and exactly how to fix it. I'll also tell you how it reads to an ATS and what recruiters will think when they see it.`
+type AnalysisResult = {
+  overallScore: number
+  atsScore: number
+  summary: string
+  marketPosition: string
+  sections: { name: string; score: number; feedback: string }[]
+  strengths: string[]
+  criticalIssues: string[]
+  bulletRewrites: { original: string; rewritten: string; reason: string }[]
+  missingKeywords: string[]
+  topPriorities: string[]
+  interviewReadiness: string
+  sarahUpgradeMessage?: string | null
+}
 
 function renderContent(text: string) {
   return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\n/g, '<br />')
 }
 
-// Detect if a message contains a full resume rewrite
-function looksLikeResume(text: string) {
-  const markers = ['experience', 'education', 'skills', 'summary', 'work history']
-  const lower = text.toLowerCase()
-  return markers.filter(m => lower.includes(m)).length >= 3 && text.length > 500
+function ScoreRing({ score, size = 72 }: { score: number; size?: number }) {
+  const r = (size / 2) - 6
+  const circ = 2 * Math.PI * r
+  const dash = (score / 100) * circ
+  const color = score >= 75 ? '#10b981' : score >= 50 ? '#f59e0b' : '#ef4444'
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={5} />
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={5}
+        strokeDasharray={`${dash} ${circ - dash}`} strokeLinecap="round"
+        transform={`rotate(-90 ${size/2} ${size/2})`} />
+      <text x={size/2} y={size/2 + 5} textAnchor="middle" fill={color} fontSize={size * 0.22} fontWeight={700}>{score}</text>
+    </svg>
+  )
+}
+
+function SectionBar({ score }: { score: number }) {
+  const color = score >= 75 ? '#10b981' : score >= 50 ? '#f59e0b' : '#ef4444'
+  return (
+    <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 2, overflow: 'hidden', flex: 1 }}>
+      <div style={{ width: `${score}%`, height: '100%', background: color, borderRadius: 2, transition: 'width 0.6s ease' }} />
+    </div>
+  )
 }
 
 export default function ResumeCoachPage() {
-  const [messages, setMessages] = useState<Message[]>([{ role: 'assistant', content: RESUME_INTRO }])
-  const [input, setInput] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [authStatus, setAuthStatus] = useState<'loading' | 'guest' | 'free' | 'pro'>('loading')
+  const [step, setStep] = useState<'upload' | 'analyzing' | 'report' | 'chat'>('upload')
   const [resumeText, setResumeText] = useState<string | null>(null)
   const [resumeFilename, setResumeFilename] = useState<string | null>(null)
-  const [uploadLoading, setUploadLoading] = useState(false)
+  const [targetRole, setTargetRole] = useState('')
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
-  const [exportLoading, setExportLoading] = useState(false)
-  const [savedIds, setSavedIds] = useState<Record<number, string>>({})
+  const [expandedSections, setExpandedSections] = useState<Record<number, boolean>>({})
+  const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [chatLoading, setChatLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  function autoResize() {
-    const el = textareaRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = Math.min(el.scrollHeight, 120) + 'px'
-  }
+  useEffect(() => {
+    fetch('/api/subscription-status')
+      .then(r => r.json())
+      .then(d => {
+        if (d.error === 'Unauthorized' || !d.userId) { setAuthStatus('guest'); return }
+        setAuthStatus(d.subscribed ? 'pro' : 'free')
+      })
+      .catch(() => setAuthStatus('guest'))
+  }, [])
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    setUploadLoading(true)
     setUploadError(null)
+    setStep('analyzing')
+
     try {
       const form = new FormData()
       form.append('file', file)
-      const res = await fetch('/api/parse-resume', { method: 'POST', body: form })
-      const data = await res.json()
-      if (!res.ok) {
-        setUploadError(data.error ?? 'Failed to read file.')
+      const parseRes = await fetch('/api/parse-resume', { method: 'POST', body: form })
+      const parseData = await parseRes.json()
+      if (!parseRes.ok) { setUploadError(parseData.error ?? 'Failed to read file.'); setStep('upload'); return }
+
+      setResumeText(parseData.text)
+      setResumeFilename(parseData.filename)
+
+      const analyzeRes = await fetch('/api/resume-analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resumeText: parseData.text, targetRole: targetRole || undefined }),
+      })
+      const analyzeData = await analyzeRes.json()
+      if (!analyzeRes.ok) {
+        if (analyzeData.error === 'limit_reached') {
+          setAuthStatus('free')
+          setStep('upload')
+          return
+        }
+        setUploadError(analyzeData.error ?? 'Analysis failed.')
+        setStep('upload')
         return
       }
-      setResumeText(data.text)
-      setResumeFilename(data.filename)
-      setMessages(prev => [...prev, {
+
+      setAnalysis(analyzeData)
+      setMessages([{
         role: 'assistant',
-        content: `Got it — I've read your resume (${data.filename}). Give me a moment to go through it and I'll tell you exactly what I think.\n\nWhat's your target role? That helps me calibrate my feedback to what actually matters for the jobs you're going after.`,
+        content: `I've finished reviewing your resume. The full analysis is above. Ask me anything — I can rewrite your summary, tailor bullets for a specific job, or help you work through any of the issues I flagged.`,
       }])
+      setStep('report')
     } catch {
-      setUploadError('Something went wrong uploading your file. Please try again.')
+      setUploadError('Something went wrong. Please try again.')
+      setStep('upload')
     } finally {
-      setUploadLoading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
 
-  async function send(text?: string) {
-    const content = (text ?? input).trim()
-    if (!content || loading) return
-
+  async function sendChat() {
+    const content = input.trim()
+    if (!content || chatLoading) return
+    const resumeSystemNote = resumeText
+      ? `The user has uploaded their resume:\n---\n${resumeText}\n---\nFocus all feedback on the actual content of this resume. Be specific — quote lines that are weak and rewrite them.`
+      : ''
     const userMsg: Message = { role: 'user', content }
     const newMessages = [...messages, userMsg]
     setMessages(newMessages)
     setInput('')
-    setLoading(true)
+    setChatLoading(true)
     if (textareaRef.current) textareaRef.current.style.height = 'auto'
-
     try {
-      const resumeSystemNote = resumeText
-        ? `The user has uploaded their resume. Here is the full text:\n---\n${resumeText}\n---\nFocus all feedback on the actual content of this resume. Be specific — quote lines that are weak, rewrite them with better versions. Check for: weak action verbs, missing metrics, vague bullets, ATS keyword gaps, formatting issues, summary quality, skills relevance. When you rewrite sections, format them clearly so the user can copy them.`
-        : 'No resume uploaded yet. Encourage the user to upload their resume using the paperclip button so you can give specific feedback.'
-
       const res = await fetch('/api/recruiter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: newMessages,
-          contextNote: resumeSystemNote,
-          ...(resumeText ? { resumeContext: resumeText } : {}),
-        }),
+        body: JSON.stringify({ messages: newMessages, contextNote: resumeSystemNote }),
       })
       const data = await res.json()
-      if (!res.ok) {
-        setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I ran into an issue. Try again in a moment." }])
-        return
-      }
-      const replyContent = data.content.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim()
-      setMessages(prev => {
-        const next = [...prev, { role: 'assistant' as const, content: replyContent }]
-        if (looksLikeResume(replyContent)) {
-          saveResume(replyContent, next.length - 1)
-        }
-        return next
-      })
+      const reply = data.content?.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim() ?? 'Something went wrong.'
+      setMessages(prev => [...prev, { role: 'assistant', content: reply }])
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
     } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: "Something went wrong. Please try again." }])
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Something went wrong. Please try again.' }])
     } finally {
-      setLoading(false)
+      setChatLoading(false)
     }
   }
 
-  async function saveResume(content: string, msgIndex: number) {
-    try {
-      const res = await fetch('/api/save-resume', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content,
-          title: resumeFilename ? `Resume – ${resumeFilename.replace(/\.[^.]+$/, '')}` : 'Resume',
-        }),
-      })
-      if (res.ok) {
-        const data = await res.json()
-        setSavedIds(prev => ({ ...prev, [msgIndex]: data.id }))
-      }
-    } catch {
-      // silent — saving is best-effort
-    }
+  const s = { minHeight: '100vh', background: '#0f172a', display: 'flex', flexDirection: 'column' as const }
+
+  const header = (
+    <div style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '16px 24px', display: 'flex', flexDirection: 'column' as const, alignItems: 'center', gap: 10 }}>
+      <Link href="/" style={{ textDecoration: 'none' }}>
+        <Image src="/logo-light.svg" alt="Hayven" width={110} height={30} style={{ objectFit: 'contain' }} />
+      </Link>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ width: 22, height: 22, borderRadius: '50%', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <FileText size={11} color="#fff" />
+        </div>
+        <h1 style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', margin: 0, fontWeight: 400 }}>Sarah · Resume Analyzer</h1>
+      </div>
+    </div>
+  )
+
+  if (authStatus === 'loading') {
+    return <div style={s}>{header}<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>Loading…</div></div></div>
   }
 
-  async function exportPDF(content: string) {
-    setExportLoading(true)
-    try {
-      const res = await fetch('/api/export-resume-pdf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
-      })
-      if (!res.ok) throw new Error('Export failed')
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'resume-hayven.pdf'
-      a.click()
-      URL.revokeObjectURL(url)
-    } catch {
-      alert('PDF export failed. Please try again.')
-    } finally {
-      setExportLoading(false)
-    }
+  if (authStatus === 'guest') {
+    return (
+      <div style={s}>
+        {header}
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }}>
+          <div style={{ maxWidth: 420, textAlign: 'center' }}>
+            <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+              <FileText size={24} color="#fff" />
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#fff', marginBottom: 10 }}>Sign in to analyze your resume</div>
+            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', marginBottom: 28, lineHeight: 1.6 }}>Get a full ATS score, bullet rewrites, and personalized coaching from Sarah — Pro plan required.</div>
+            <Link href="/login" style={{ display: 'inline-block', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: '#fff', padding: '12px 28px', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>Sign In</Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (authStatus === 'free') {
+    return (
+      <div style={s}>
+        {header}
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }}>
+          <div style={{ maxWidth: 460, textAlign: 'center' }}>
+            <div style={{ fontSize: 36, marginBottom: 16 }}>⭐</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#fff', marginBottom: 10 }}>Pro plan required</div>
+            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', marginBottom: 8, lineHeight: 1.6 }}>The Resume Analyzer is a Pro feature. Upload your resume and get:</div>
+            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 28px', textAlign: 'left', display: 'inline-block' }}>
+              {['ATS compatibility score', 'Section-by-section breakdown', 'Bullet point rewrites with examples', 'Missing keywords for your target role', 'Personalized coaching from Sarah'].map(f => (
+                <li key={f} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(255,255,255,0.65)', marginBottom: 8 }}>
+                  <CheckCircle size={14} color="#10b981" /> {f}
+                </li>
+              ))}
+            </ul>
+            <Link href="/upgrade" style={{ display: 'inline-block', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: '#fff', padding: '12px 28px', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>Upgrade to Pro — $20/mo</Link>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 10 }}>Cancel anytime · No contracts</div>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', flexDirection: 'column' }}>
-      {/* Header */}
-      <div style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '16px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-        <Link href="/" style={{ textDecoration: 'none' }}>
-          <Image src="/logo-light.svg" alt="Hayven" width={110} height={30} style={{ objectFit: 'contain' }} />
-        </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{
-            width: 22, height: 22, borderRadius: '50%',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <FileText size={11} color="#fff" />
-          </div>
-          <h1 style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', margin: 0, fontWeight: 400 }}>Sarah · Resume Coach</h1>
-        </div>
-      </div>
+    <div style={s}>
+      {header}
 
-      {/* Upload CTA when no resume yet */}
-      {!resumeFilename && messages.length === 1 && (
-        <div style={{ maxWidth: 720, width: '100%', margin: '24px auto 0', padding: '0 16px' }}>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploadLoading}
-            style={{
-              width: '100%', padding: '20px', borderRadius: 12,
-              border: '2px dashed rgba(102,126,234,0.4)',
-              background: 'rgba(102,126,234,0.06)',
-              color: 'rgba(255,255,255,0.7)', cursor: 'pointer',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-            }}
-          >
-            <Paperclip size={22} color="#667eea" />
-            <span style={{ fontSize: 14, fontWeight: 600 }}>{uploadLoading ? 'Reading your resume…' : 'Upload your resume to get started'}</span>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>PDF or DOCX · Google Docs: File → Download → PDF</span>
-          </button>
-        </div>
-      )}
+      <div style={{ flex: 1, overflowY: 'auto', maxWidth: 760, width: '100%', margin: '0 auto', padding: '24px 16px 48px' }}>
 
-      {/* Messages */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '24px 16px', maxWidth: 720, width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16, paddingBottom: 24 }}>
-        {messages.map((msg, i) => (
-          <div key={i} style={{ display: 'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start', gap: 10 }}>
-            {msg.role === 'assistant' && (
-              <div style={{
-                width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 4,
-              }}>
-                <Briefcase size={13} color="#fff" />
-              </div>
-            )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: '78%' }}>
-              <div
-                style={{
-                  background: msg.role === 'user' ? '#667eea' : 'rgba(255,255,255,0.06)',
-                  color: '#fff',
-                  borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                  padding: '12px 16px', fontSize: 14, lineHeight: 1.65,
-                  border: msg.role === 'assistant' ? '1px solid rgba(255,255,255,0.08)' : 'none',
-                }}
-                dangerouslySetInnerHTML={{ __html: renderContent(msg.content) }}
+        {/* Upload step */}
+        {(step === 'upload' || step === 'analyzing') && (
+          <div>
+            <div style={{ textAlign: 'center', marginBottom: 32 }}>
+              <div style={{ fontSize: 24, fontWeight: 700, color: '#fff', marginBottom: 8 }}>Resume Analyzer</div>
+              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)' }}>Upload your resume and get a full ATS score, section breakdown, bullet rewrites, and coaching from Sarah.</div>
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: 6 }}>Target Role (optional)</label>
+              <input
+                value={targetRole}
+                onChange={e => setTargetRole(e.target.value)}
+                placeholder="e.g. Senior Product Manager, Software Engineer"
+                style={{ width: '100%', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 10, padding: '12px 14px', fontSize: 14, color: '#fff', outline: 'none' }}
               />
-              {/* Export + saved indicator for messages that look like full resume rewrites */}
-              {msg.role === 'assistant' && looksLikeResume(msg.content) && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <button
-                    onClick={() => exportPDF(msg.content)}
-                    disabled={exportLoading}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 6,
-                      background: 'rgba(102,126,234,0.15)', border: '1px solid rgba(102,126,234,0.3)',
-                      borderRadius: 8, padding: '6px 12px', fontSize: 12, color: '#a5b4fc',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Download size={12} />
-                    {exportLoading ? 'Exporting…' : 'Export as PDF'}
-                  </button>
-                  {savedIds[i] ? (
-                    <Link href="/resume" style={{
-                      display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none',
-                      background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)',
-                      borderRadius: 8, padding: '6px 12px', fontSize: 12, color: '#6ee7b7',
-                    }}>
-                      <BookmarkCheck size={12} />
-                      Saved · View in My Resumes
-                    </Link>
-                  ) : null}
-                </div>
-              )}
             </div>
-          </div>
-        ))}
 
-        {loading && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{
-              width: 28, height: 28, borderRadius: '50%',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <Briefcase size={13} color="#fff" />
-            </div>
-            <div style={{
-              background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
-              borderRadius: '18px 18px 18px 4px', padding: '12px 16px', fontSize: 14, color: 'rgba(255,255,255,0.4)',
-            }}>
-              Sarah is reviewing…
-            </div>
+            <input ref={fileInputRef} type="file" accept=".pdf,.docx" style={{ display: 'none' }} onChange={handleFileUpload} />
+            <button
+              onClick={() => step === 'upload' && fileInputRef.current?.click()}
+              disabled={step === 'analyzing'}
+              style={{
+                width: '100%', padding: '32px 20px', borderRadius: 14,
+                border: '2px dashed rgba(102,126,234,0.4)',
+                background: step === 'analyzing' ? 'rgba(102,126,234,0.1)' : 'rgba(102,126,234,0.06)',
+                color: 'rgba(255,255,255,0.7)', cursor: step === 'analyzing' ? 'default' : 'pointer',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10,
+              }}
+            >
+              {step === 'analyzing' ? (
+                <>
+                  <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Zap size={18} color="#fff" />
+                  </div>
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>Analyzing your resume…</span>
+                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>This takes about 15–20 seconds</span>
+                </>
+              ) : (
+                <>
+                  <Paperclip size={24} color="#667eea" />
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>Upload your resume</span>
+                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>PDF or DOCX · Google Docs: File → Download → PDF</span>
+                </>
+              )}
+            </button>
+
+            {uploadError && <div style={{ fontSize: 13, color: '#fca5a5', marginTop: 10, textAlign: 'center' }}>{uploadError}</div>}
           </div>
         )}
 
-        <div ref={bottomRef} />
+        {/* Report */}
+        {step === 'report' && analysis && (
+          <div>
+            {/* Scores */}
+            <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 160, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
+                <ScoreRing score={analysis.overallScore} />
+                <div>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>Overall Score</div>
+                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{analysis.overallScore >= 75 ? 'Strong' : analysis.overallScore >= 50 ? 'Needs work' : 'Significant gaps'}</div>
+                </div>
+              </div>
+              <div style={{ flex: 1, minWidth: 160, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: '20px', display: 'flex', alignItems: 'center', gap: 16 }}>
+                <ScoreRing score={analysis.atsScore} />
+                <div>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>ATS Score</div>
+                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{analysis.atsScore >= 75 ? 'Will pass screening' : analysis.atsScore >= 50 ? 'May get filtered' : 'Likely filtered out'}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Summary */}
+            <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 20, marginBottom: 16 }}>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>Sarah's Assessment</div>
+              <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', lineHeight: 1.65, margin: '0 0 10px' }}>{analysis.summary}</p>
+              <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', lineHeight: 1.6, margin: 0, fontStyle: 'italic' }}>{analysis.marketPosition}</p>
+            </div>
+
+            {/* Sections */}
+            <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 20, marginBottom: 16 }}>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 14 }}>Section Breakdown</div>
+              {analysis.sections.map((sec, i) => (
+                <div key={i} style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, cursor: 'pointer' }} onClick={() => setExpandedSections(p => ({ ...p, [i]: !p[i] }))}>
+                    <span style={{ fontSize: 13, color: '#fff', flex: 1, fontWeight: 500 }}>{sec.name}</span>
+                    <SectionBar score={sec.score} />
+                    <span style={{ fontSize: 12, color: sec.score >= 75 ? '#10b981' : sec.score >= 50 ? '#f59e0b' : '#ef4444', minWidth: 28, textAlign: 'right', fontWeight: 600 }}>{sec.score}</span>
+                    {expandedSections[i] ? <ChevronUp size={13} color="rgba(255,255,255,0.3)" /> : <ChevronDown size={13} color="rgba(255,255,255,0.3)" />}
+                  </div>
+                  {expandedSections[i] && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 1.6, paddingLeft: 0, marginTop: 4 }}>{sec.feedback}</div>}
+                </div>
+              ))}
+            </div>
+
+            {/* Critical Issues + Strengths */}
+            <div style={{ display: 'flex', gap: 16, marginBottom: 16, flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 220, background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 14, padding: 20 }}>
+                <div style={{ fontSize: 12, color: '#fca5a5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Critical Issues</div>
+                {analysis.criticalIssues.map((issue, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+                    <AlertCircle size={14} color="#ef4444" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>{issue}</span>
+                  </div>
+                ))}
+              </div>
+              <div style={{ flex: 1, minWidth: 220, background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 14, padding: 20 }}>
+                <div style={{ fontSize: 12, color: '#6ee7b7', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Strengths</div>
+                {analysis.strengths.map((s, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+                    <CheckCircle size={14} color="#10b981" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>{s}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Bullet Rewrites */}
+            <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 20, marginBottom: 16 }}>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 14 }}>Bullet Rewrites</div>
+              {analysis.bulletRewrites.map((b, i) => (
+                <div key={i} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: i < analysis.bulletRewrites.length - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none' }}>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Original</div>
+                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', lineHeight: 1.5, marginBottom: 10, fontStyle: 'italic' }}>{b.original}</div>
+                  <div style={{ fontSize: 12, color: '#6ee7b7', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Rewritten</div>
+                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', lineHeight: 1.5, marginBottom: 8 }}>{b.rewritten}</div>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', lineHeight: 1.5 }}>{b.reason}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Missing Keywords + Top Priorities */}
+            <div style={{ display: 'flex', gap: 16, marginBottom: 16, flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 200, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 20 }}>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Missing Keywords</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {analysis.missingKeywords.map((kw, i) => (
+                    <span key={i} style={{ fontSize: 12, background: 'rgba(102,126,234,0.15)', border: '1px solid rgba(102,126,234,0.3)', borderRadius: 20, padding: '3px 10px', color: '#a5b4fc' }}>{kw}</span>
+                  ))}
+                </div>
+              </div>
+              <div style={{ flex: 1, minWidth: 200, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 20 }}>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Top Priorities</div>
+                {analysis.topPriorities.map((p, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: '#667eea', minWidth: 16 }}>{i + 1}.</span>
+                    <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>{p}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Interview readiness */}
+            <div style={{ background: 'rgba(102,126,234,0.1)', border: '1px solid rgba(102,126,234,0.25)', borderRadius: 14, padding: '14px 20px', marginBottom: 24, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+              <Zap size={16} color="#a5b4fc" style={{ flexShrink: 0, marginTop: 1 }} />
+              <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}><strong style={{ color: '#a5b4fc' }}>Interview Readiness:</strong> {analysis.interviewReadiness}</span>
+            </div>
+
+            {/* Restart */}
+            <button
+              onClick={() => { setStep('upload'); setAnalysis(null); setResumeText(null); setResumeFilename(null); setMessages([]) }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '8px 16px', fontSize: 13, color: 'rgba(255,255,255,0.4)', cursor: 'pointer', marginBottom: 32 }}
+            >
+              <ArrowRight size={13} style={{ transform: 'rotate(180deg)' }} /> Analyze a different resume
+            </button>
+
+            {/* Chat with Sarah */}
+            <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 24 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
+                <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Briefcase size={13} color="#fff" />
+                </div>
+                <span style={{ fontSize: 14, fontWeight: 600, color: '#fff' }}>Ask Sarah anything</span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 16 }}>
+                {messages.map((msg, i) => (
+                  <div key={i} style={{ display: 'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start', gap: 10 }}>
+                    {msg.role === 'assistant' && (
+                      <div style={{ width: 28, height: 28, borderRadius: '50%', flexShrink: 0, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
+                        <Briefcase size={13} color="#fff" />
+                      </div>
+                    )}
+                    <div
+                      style={{ background: msg.role === 'user' ? '#667eea' : 'rgba(255,255,255,0.06)', color: '#fff', borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px', padding: '12px 16px', fontSize: 14, lineHeight: 1.65, maxWidth: '80%', border: msg.role === 'assistant' ? '1px solid rgba(255,255,255,0.08)' : 'none' }}
+                      dangerouslySetInnerHTML={{ __html: renderContent(msg.content) }}
+                    />
+                  </div>
+                ))}
+                {chatLoading && (
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Briefcase size={13} color="#fff" />
+                    </div>
+                    <div style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '18px 18px 18px 4px', padding: '12px 16px', fontSize: 14, color: 'rgba(255,255,255,0.4)' }}>Sarah is thinking…</div>
+                  </div>
+                )}
+                <div ref={bottomRef} />
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, padding: '8px 12px' }}>
+                <textarea
+                  ref={textareaRef}
+                  value={input}
+                  onChange={e => { setInput(e.target.value); const el = textareaRef.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px' } }}
+                  onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat() } }}
+                  placeholder="Ask Sarah to rewrite your summary, tailor bullets for a job, or anything else…"
+                  rows={1}
+                  style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontSize: 15, color: '#fff', resize: 'none', lineHeight: 1.5, paddingTop: 4, overflowY: 'hidden', maxHeight: 120 }}
+                />
+                <button
+                  onClick={sendChat}
+                  disabled={!input.trim() || chatLoading}
+                  style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: '#fff', border: 'none', borderRadius: 8, width: 36, height: 36, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: !input.trim() || chatLoading ? 0.4 : 1, flexShrink: 0 }}
+                >
+                  <Send size={15} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Input */}
-      <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', padding: '12px 16px', paddingBottom: 'max(12px, env(safe-area-inset-bottom))', maxWidth: 720, width: '100%', margin: '0 auto' }}>
-        {resumeFilename && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, background: 'rgba(102,126,234,0.15)', border: '1px solid rgba(102,126,234,0.3)', borderRadius: 8, padding: '6px 10px' }}>
-            <FileText size={13} color="#667eea" />
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', flex: 1 }}>{resumeFilename}</span>
-            <button onClick={() => { setResumeText(null); setResumeFilename(null) }} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', padding: 0, display: 'flex' }}>
-              <X size={13} />
-            </button>
-          </div>
-        )}
-        {uploadError && (
-          <div style={{ fontSize: 12, color: '#fca5a5', marginBottom: 8, textAlign: 'center' }}>{uploadError}</div>
-        )}
-        <input ref={fileInputRef} type="file" accept=".pdf,.docx" style={{ display: 'none' }} onChange={handleFileUpload} />
-        <div style={{
-          display: 'flex', gap: 8, alignItems: 'flex-end',
-          background: 'rgba(255,255,255,0.06)',
-          border: '1px solid rgba(255,255,255,0.12)',
-          borderRadius: 12, padding: '8px 12px',
-        }}>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploadLoading}
-            title="Upload resume (PDF or DOCX)"
-            style={{
-              background: 'none', border: 'none',
-              color: resumeFilename ? '#667eea' : 'rgba(255,255,255,0.35)',
-              cursor: 'pointer', padding: '4px 2px', display: 'flex', alignItems: 'center', flexShrink: 0,
-              opacity: uploadLoading ? 0.5 : 1,
-            }}
-          >
-            <Paperclip size={17} />
-          </button>
-          <textarea
-            ref={textareaRef}
-            value={input}
-            onChange={e => { setInput(e.target.value); autoResize() }}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
-            placeholder={resumeFilename ? 'Ask Sarah about your resume…' : 'Upload your resume or ask a question…'}
-            rows={1}
-            style={{
-              flex: 1, background: 'transparent', border: 'none', outline: 'none',
-              fontSize: 16, color: '#fff', resize: 'none', lineHeight: 1.5, paddingTop: 4,
-              overflowY: 'hidden', maxHeight: 120,
-            }}
-          />
-          <button
-            onClick={() => send()}
-            disabled={!input.trim() || loading}
-            style={{
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              color: '#fff', border: 'none', borderRadius: 8,
-              width: 36, height: 36, cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              opacity: !input.trim() || loading ? 0.4 : 1, flexShrink: 0,
-            }}
-          >
-            <Send size={15} />
-          </button>
-        </div>
-        <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', textAlign: 'center', marginTop: 8 }}>
-          Hayven · <Link href="/privacy" style={{ color: 'rgba(255,255,255,0.25)', textDecoration: 'none' }}>Privacy</Link>
+      <div style={{ padding: '12px 16px', textAlign: 'center' }}>
+        <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', margin: 0 }}>
+          Hayven · <Link href="/privacy" style={{ color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>Privacy</Link>
         </p>
       </div>
     </div>
