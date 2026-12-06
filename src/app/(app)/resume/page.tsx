@@ -276,7 +276,22 @@ export default function ResumePage() {
         return
       }
       if (!res.ok) throw new Error()
-      const data = await res.json()
+
+      // Read streamed response
+      const reader = res.body?.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      while (reader) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+      }
+
+      const resultMarker = buffer.lastIndexOf('\n\nRESULT:')
+      const errorMarker = buffer.lastIndexOf('\n\nERROR:')
+      if (errorMarker !== -1) throw new Error(buffer.slice(errorMarker + 8))
+      if (resultMarker === -1) throw new Error('No result')
+      const data = JSON.parse(buffer.slice(resultMarker + 9))
       posthog.capture('resume_analyzed', { score: data.overallScore })
       setAnalysis(data)
     } catch {
