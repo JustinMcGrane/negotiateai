@@ -3,7 +3,6 @@ import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
 import { checkAndIncrementUsage } from '@/lib/usage'
 
-export const runtime = 'edge'
 export const maxDuration = 60
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
@@ -37,58 +36,39 @@ export async function POST(req: NextRequest) {
   const { resumeText, targetRole, jobDescription } = await req.json()
   const hasJD = jobDescription && jobDescription.trim().length > 50
 
-  const prompt = `You are a senior technical recruiter and career coach with 15 years of experience reviewing resumes for top-tier companies including Google, Meta, Amazon, McKinsey, and leading startups.
+  const resumeSnippet = resumeText.slice(0, 6000)
 
-Analyze this resume and return ONLY a valid JSON object with no markdown, no commentary, no code blocks.
+  const prompt = `You are an expert resume coach. Analyze this resume and return ONLY a JSON object, no markdown, no code blocks.
 
 RESUME:
-${resumeText}
+${resumeSnippet}
 ${targetRole ? `\nTARGET ROLE: ${targetRole}` : ''}
-${hasJD ? `\nJOB DESCRIPTION:\n${jobDescription}` : ''}
+${hasJD ? `\nJOB DESCRIPTION (first 500 chars):\n${jobDescription.slice(0, 500)}` : ''}
 
-Return exactly this JSON structure:
-{"overallScore":0-100,"atsScore":0-100,"summary":"3-4 sentence assessment referencing actual resume content","marketPosition":"one sentence on market positioning","sections":[{"name":"Summary/Headline","score":0-100,"feedback":"specific feedback"},{"name":"Work Experience","score":0-100,"feedback":"specific feedback"},{"name":"Skills","score":0-100,"feedback":"specific feedback"},{"name":"Education","score":0-100,"feedback":"specific feedback"},{"name":"Overall Format & ATS","score":0-100,"feedback":"specific feedback"}],"strengths":["strength 1","strength 2","strength 3"],"criticalIssues":["issue 1","issue 2","issue 3"],"bulletRewrites":[{"original":"exact bullet from resume","rewritten":"stronger version with metrics","reason":"why it's better"},{"original":"exact bullet","rewritten":"stronger version","reason":"why"},{"original":"exact bullet","rewritten":"stronger version","reason":"why"}],"missingKeywords":["kw1","kw2","kw3","kw4","kw5","kw6"],"topPriorities":["priority 1","priority 2","priority 3"],"interviewReadiness":"one sentence verdict"}
+Return exactly this JSON (keep all string values concise, 1-2 sentences max):
+{"overallScore":75,"atsScore":70,"summary":"2 sentence assessment.","marketPosition":"one sentence.","sections":[{"name":"Summary/Headline","score":70,"feedback":"feedback"},{"name":"Work Experience","score":75,"feedback":"feedback"},{"name":"Skills","score":70,"feedback":"feedback"},{"name":"Education","score":80,"feedback":"feedback"},{"name":"Format & ATS","score":70,"feedback":"feedback"}],"strengths":["strength 1","strength 2","strength 3"],"criticalIssues":["issue 1","issue 2","issue 3"],"bulletRewrites":[{"original":"bullet from resume","rewritten":"stronger version","reason":"why"},{"original":"bullet","rewritten":"stronger","reason":"why"},{"original":"bullet","rewritten":"stronger","reason":"why"}],"missingKeywords":["kw1","kw2","kw3","kw4","kw5"],"topPriorities":["priority 1","priority 2","priority 3"],"interviewReadiness":"one sentence."}`
 
-Be specific — reference actual jobs, companies, and bullets from the resume. Return only the JSON object.`
+  try {
+    const response = await client.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1500,
+      messages: [{ role: 'user', content: prompt }],
+    })
 
-  const stream = new ReadableStream({
-    async start(controller) {
-      try {
-        let fullText = ''
-        const anthropicStream = await client.messages.stream({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 2048,
-          messages: [{ role: 'user', content: prompt }],
-        })
+    const fullText = response.content[0].type === 'text' ? response.content[0].text : ''
+    const jsonMatch = fullText.match(/\{[\s\S]*\}/)
+    if (!jsonMatch) throw new Error('No JSON in response')
+    const parsed = JSON.parse(jsonMatch[0])
 
-        for await (const chunk of anthropicStream) {
-          if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
-            fullText += chunk.delta.text
-            // Send a heartbeat so the connection stays alive
-            controller.enqueue(new TextEncoder().encode(' '))
-          }
-        }
+    const sarahUpgradeMessage = !isPro
+      ? `I've identified exactly what's holding your resume back. With Pro, I can rewrite your entire resume line by line and tailor it to specific job descriptions.`
+      : null
 
-        const jsonMatch = fullText.match(/\{[\s\S]*\}/)
-        if (!jsonMatch) throw new Error('No JSON in response')
-        const parsed = JSON.parse(jsonMatch[0])
-
-        const sarahUpgradeMessage = !isPro
-          ? `I've identified exactly what's holding your resume back. With Pro, I can rewrite your entire resume line by line and tailor it to specific job descriptions.`
-          : null
-
-        const result = JSON.stringify({ ...parsed, used: usage.used, limit: usage.limit, sarahUpgradeMessage })
-        controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + result))
-        controller.close()
-      } catch (err) {
-        console.error('resume-analyze error:', err)
-        controller.enqueue(new TextEncoder().encode('\n\nERROR:Analysis failed'))
-        controller.close()
-      }
-    }
-  })
-
-  return new Response(stream, {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
-  })
+    return new Response(JSON.stringify({ ...parsed, used: usage.used, limit: usage.limit, sarahUpgradeMessage }), {
+      headers: { 'Content-Type': 'application/json' },
+    })
+  } catch (err) {
+    console.error('resume-analyze error:', err)
+    return new Response(JSON.stringify({ error: 'Analysis failed' }), { status: 500 })
+  }
 }
