@@ -4,6 +4,8 @@ import { getUserProfile, formatProfileContext } from '@/lib/profile-context'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
 
+export const maxDuration = 60
+
 function getClient() { return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) }
 
 async function trackUsage(feature: string) {
