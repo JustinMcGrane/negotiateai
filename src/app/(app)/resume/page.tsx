@@ -438,10 +438,28 @@ export default function ResumePage() {
           <div style={{
             background: 'var(--color-background-secondary)',
             border: '0.5px solid var(--color-border-tertiary)',
-            borderRadius: 12, padding: 24, textAlign: 'center',
+            borderRadius: 12, padding: '24px 28px',
           }}>
-            <div style={{ fontSize: 14, color: 'var(--color-text-secondary)', marginBottom: 8 }}>Reviewing your resume like a hiring manager…</div>
-            <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)' }}>Checking ATS compatibility, scoring each section, identifying quick wins</div>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Sarah is reviewing your resume…</div>
+            {[
+              'Reading your work history and impact statements',
+              'Scoring ATS compatibility and keyword coverage',
+              'Identifying your strongest and weakest sections',
+              'Rewriting your weakest bullets with stronger alternatives',
+              'Building your personalized action plan',
+            ].map((step, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                <div style={{
+                  width: 18, height: 18, borderRadius: '50%', flexShrink: 0,
+                  background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <Sparkles size={9} color="#fff" />
+                </div>
+                {step}
+              </div>
+            ))}
+            <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 16 }}>This takes about 20 seconds — worth the wait.</div>
           </div>
         )}
       </div>

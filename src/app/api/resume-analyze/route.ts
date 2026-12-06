@@ -101,8 +101,8 @@ Provide a JSON response with EXACTLY this structure. Be brutally honest and hype
 Return only valid JSON. No markdown code blocks. No commentary outside the JSON.`
 
     const response = await client.messages.create({
-      model: 'claude-haiku-4-5',
-      max_tokens: 1800,
+      model: 'claude-sonnet-4-6',
+      max_tokens: 2048,
       messages: [{ role: 'user', content: prompt }],
     })
 
