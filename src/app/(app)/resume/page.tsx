@@ -1,6 +1,6 @@
 'use client'
-import { useState, useEffect } from 'react'
-import { Sparkles, CheckCircle, AlertCircle, ArrowRight, ChevronDown, ChevronUp, FileText, Trash2, ExternalLink } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { Sparkles, CheckCircle, AlertCircle, ArrowRight, ChevronDown, ChevronUp, FileText, Trash2, ExternalLink, Upload, X } from 'lucide-react'
 import { ClientPageHeader } from '@/components/negotiate/ClientPageHeader'
 import { UpgradeModal } from '@/components/negotiate/UpgradeModal'
 import { ProGate } from '@/components/negotiate/ProGate'
@@ -228,6 +228,36 @@ export default function ResumePage() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [error, setError] = useState('')
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+  const [dragOver, setDragOver] = useState(false)
+  const [uploadedFilename, setUploadedFilename] = useState<string | null>(null)
+  const [parseLoading, setParseLoading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  async function handleFile(file: File) {
+    if (!file) return
+    setParseLoading(true)
+    setError('')
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      const res = await fetch('/api/parse-resume', { method: 'POST', body: form })
+      const data = await res.json()
+      if (!res.ok) { setError(data.error ?? 'Failed to read file.'); return }
+      setText(data.text)
+      setUploadedFilename(data.filename)
+    } catch {
+      setError('Failed to read file. Try pasting the text instead.')
+    } finally {
+      setParseLoading(false)
+    }
+  }
+
+  function onDrop(e: React.DragEvent) {
+    e.preventDefault()
+    setDragOver(false)
+    const file = e.dataTransfer.files[0]
+    if (file) handleFile(file)
+  }
 
   async function analyze() {
     if (!text.trim()) return
@@ -327,14 +357,61 @@ export default function ResumePage() {
         </div>
 
         <div>
-          <label style={{ fontSize: 13, fontWeight: 500, display: 'block', marginBottom: 6 }}>Your Resume *</label>
-          <textarea
-            value={text}
-            onChange={e => setText(e.target.value)}
-            placeholder="Paste the full text of your resume here..."
-            rows={14}
-            style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6, fontFamily: 'monospace', fontSize: 13 }}
-          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <label style={{ fontSize: 13, fontWeight: 500 }}>Your Resume *</label>
+            {uploadedFilename && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#059669' }}>
+                <FileText size={12} />
+                {uploadedFilename}
+                <button onClick={() => { setText(''); setUploadedFilename(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--color-text-tertiary)', display: 'flex' }}>
+                  <X size={12} />
+                </button>
+              </div>
+            )}
+          </div>
+          <input ref={fileInputRef} type="file" accept=".pdf,.docx" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = '' }} />
+          <div
+            onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={onDrop}
+            style={{
+              position: 'relative',
+              border: dragOver ? '1.5px dashed #667eea' : '0.5px solid var(--color-border-tertiary)',
+              borderRadius: 8,
+              background: dragOver ? 'rgba(102,126,234,0.04)' : 'var(--color-background-secondary)',
+              transition: 'border-color 0.15s, background 0.15s',
+            }}
+          >
+            <textarea
+              value={text}
+              onChange={e => { setText(e.target.value); setUploadedFilename(null) }}
+              placeholder="Paste your resume text here, or drag & drop a PDF / DOCX file…"
+              rows={14}
+              style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6, fontFamily: 'monospace', fontSize: 13, border: 'none', background: 'transparent', borderRadius: 8 }}
+            />
+            {!text && !parseLoading && (
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  position: 'absolute', bottom: 12, right: 12,
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  fontSize: 12, color: '#667eea', background: 'rgba(102,126,234,0.08)',
+                  border: '1px solid rgba(102,126,234,0.2)', borderRadius: 6,
+                  padding: '5px 10px', cursor: 'pointer', fontWeight: 500,
+                }}
+              >
+                <Upload size={11} /> Upload PDF or DOCX
+              </button>
+            )}
+            {parseLoading && (
+              <div style={{
+                position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: 'rgba(255,255,255,0.8)', borderRadius: 8, fontSize: 13, color: 'var(--color-text-secondary)',
+              }}>
+                Reading file…
+              </div>
+            )}
+          </div>
         </div>
 
         {error && (
