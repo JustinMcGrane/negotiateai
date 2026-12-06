@@ -124,6 +124,9 @@ type Analysis = {
   topPriorities: string[]
   interviewReadiness: string
   sarahUpgradeMessage?: string | null
+  jdMatchScore?: number
+  jdKeywordsFound?: string[]
+  jdKeywordsMissing?: string[]
 }
 
 function ScoreCircle({ score, label }: { score: number; label: string }) {
@@ -476,6 +479,9 @@ export default function ResumePage() {
             <div style={{ display: 'flex', gap: 32, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 24 }}>
               <ScoreCircle score={analysis.overallScore} label="Overall Score" />
               <ScoreCircle score={analysis.atsScore} label="ATS Score" />
+              {analysis.jdMatchScore !== undefined && (
+                <ScoreCircle score={analysis.jdMatchScore} label="JD Match" />
+              )}
             </div>
             <p style={{ fontSize: 14, lineHeight: 1.8, margin: '0 0 12px', textAlign: 'center' }}>{analysis.summary}</p>
             <div style={{
@@ -570,6 +576,52 @@ export default function ResumePage() {
                   <BulletCard key={i} bullet={bullet} />
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* JD Keyword Match */}
+          {analysis.jdMatchScore !== undefined && (
+            <div style={{
+              background: 'var(--color-background-secondary)',
+              border: '0.5px solid var(--color-border-tertiary)',
+              borderRadius: 12, padding: 20,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>Job Description Match</h2>
+                <span style={{
+                  fontSize: 13, fontWeight: 700, padding: '4px 12px', borderRadius: 20,
+                  background: analysis.jdMatchScore >= 70 ? '#d1fae5' : analysis.jdMatchScore >= 50 ? '#fef3c7' : '#fee2e2',
+                  color: analysis.jdMatchScore >= 70 ? '#065f46' : analysis.jdMatchScore >= 50 ? '#92400e' : '#991b1b',
+                }}>{analysis.jdMatchScore}% match</span>
+              </div>
+              {analysis.jdKeywordsFound && analysis.jdKeywordsFound.length > 0 && (
+                <div style={{ marginBottom: 14 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: '#059669', marginBottom: 8 }}>✓ KEYWORDS YOU HAVE</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {analysis.jdKeywordsFound.map((kw, i) => (
+                      <span key={i} style={{
+                        background: '#d1fae5', color: '#065f46',
+                        border: '0.5px solid #a7f3d0',
+                        borderRadius: 6, padding: '5px 12px', fontSize: 13, fontWeight: 500,
+                      }}>{kw}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {analysis.jdKeywordsMissing && analysis.jdKeywordsMissing.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: '#dc2626', marginBottom: 8 }}>✗ KEYWORDS YOU'RE MISSING</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {analysis.jdKeywordsMissing.map((kw, i) => (
+                      <span key={i} style={{
+                        background: '#fee2e2', color: '#991b1b',
+                        border: '0.5px solid #fecaca',
+                        borderRadius: 6, padding: '5px 12px', fontSize: 13, fontWeight: 500,
+                      }}>{kw}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

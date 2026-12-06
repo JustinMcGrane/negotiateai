@@ -37,16 +37,17 @@ export async function POST(req: NextRequest) {
   const hasJD = jobDescription && jobDescription.trim().length > 50
 
   const resumeSnippet = resumeText.slice(0, 6000)
+  const jdSnippet = hasJD ? jobDescription.slice(0, 1000) : null
 
   const prompt = `You are an expert resume coach. Analyze this resume and return ONLY a JSON object, no markdown, no code blocks.
 
 RESUME:
 ${resumeSnippet}
 ${targetRole ? `\nTARGET ROLE: ${targetRole}` : ''}
-${hasJD ? `\nJOB DESCRIPTION (first 500 chars):\n${jobDescription.slice(0, 500)}` : ''}
+${jdSnippet ? `\nJOB DESCRIPTION:\n${jdSnippet}` : ''}
 
 Return exactly this JSON (keep all string values concise, 1-2 sentences max):
-{"overallScore":75,"atsScore":70,"summary":"2 sentence assessment.","marketPosition":"one sentence.","sections":[{"name":"Summary/Headline","score":70,"feedback":"feedback"},{"name":"Work Experience","score":75,"feedback":"feedback"},{"name":"Skills","score":70,"feedback":"feedback"},{"name":"Education","score":80,"feedback":"feedback"},{"name":"Format & ATS","score":70,"feedback":"feedback"}],"strengths":["strength 1","strength 2","strength 3"],"criticalIssues":["issue 1","issue 2","issue 3"],"bulletRewrites":[{"original":"bullet from resume","rewritten":"stronger version","reason":"why"},{"original":"bullet","rewritten":"stronger","reason":"why"},{"original":"bullet","rewritten":"stronger","reason":"why"}],"missingKeywords":["kw1","kw2","kw3","kw4","kw5"],"topPriorities":["priority 1","priority 2","priority 3"],"interviewReadiness":"one sentence."}`
+{"overallScore":75,"atsScore":70,"summary":"2 sentence assessment.","marketPosition":"one sentence.","sections":[{"name":"Summary/Headline","score":70,"feedback":"feedback"},{"name":"Work Experience","score":75,"feedback":"feedback"},{"name":"Skills","score":70,"feedback":"feedback"},{"name":"Education","score":80,"feedback":"feedback"},{"name":"Format & ATS","score":70,"feedback":"feedback"}],"strengths":["strength 1","strength 2","strength 3"],"criticalIssues":["issue 1","issue 2","issue 3"],"bulletRewrites":[{"original":"bullet from resume","rewritten":"stronger version","reason":"why"},{"original":"bullet","rewritten":"stronger","reason":"why"},{"original":"bullet","rewritten":"stronger","reason":"why"}],"missingKeywords":["kw1","kw2","kw3","kw4","kw5"],"topPriorities":["priority 1","priority 2","priority 3"],"interviewReadiness":"one sentence."${hasJD ? ',"jdMatchScore":65,"jdKeywordsFound":["keyword1","keyword2","keyword3"],"jdKeywordsMissing":["missing1","missing2","missing3","missing4","missing5"]' : ''}}`
 
   try {
     const response = await client.messages.create({
