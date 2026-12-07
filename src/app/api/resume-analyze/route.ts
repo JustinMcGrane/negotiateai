@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   const { resumeText, targetRole, jobDescription } = await req.json()
   const hasJD = jobDescription && jobDescription.trim().length > 50
 
-  const resumeSnippet = resumeText.slice(0, 6000)
+  const resumeSnippet = resumeText.slice(0, 10000)
   const jdSnippet = hasJD ? jobDescription.slice(0, 1000) : null
 
   const prompt = `You are an expert resume coach and recruiter with 15 years of experience. Analyze the resume below carefully and return ONLY valid JSON — no markdown, no code blocks, no commentary.

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     if (isPdf) {
       const base64 = buffer.toString('base64')
       const response = await client.messages.create({
-        model: 'claude-haiku-4-5',
+        model: 'claude-sonnet-4-6',
         max_tokens: 4096,
         messages: [{
           role: 'user',
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
             },
             {
               type: 'text',
-              text: 'Extract all text from this resume exactly as written. Output only the raw text content, no commentary.',
+              text: 'Extract all text from this resume exactly as written, preserving the structure (sections, bullet points, dates, job titles, company names). Output only the raw text content, no commentary, no summaries.',
             },
           ],
         }],
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Could not extract text from the file. Please try a different format.' }, { status: 422 })
     }
 
-    if (text.length > 8000) text = text.slice(0, 8000) + '\n[Resume truncated for length]'
+    if (text.length > 12000) text = text.slice(0, 12000) + '\n[Resume truncated for length]'
 
     return NextResponse.json({ text, filename: file.name })
   } catch (err) {
