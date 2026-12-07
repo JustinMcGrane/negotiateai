@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   const { resumeText, targetRole, jobDescription } = await req.json()
   const hasJD = jobDescription && jobDescription.trim().length > 50
 
-  const resumeSnippet = resumeText.slice(0, 10000)
+  const resumeSnippet = resumeText.slice(0, 7000)
   const jdSnippet = hasJD ? jobDescription.slice(0, 1000) : null
 
   const prompt = `You are an expert resume coach and recruiter with 15 years of experience. Analyze the resume below carefully and return ONLY valid JSON — no markdown, no code blocks, no commentary.
@@ -79,7 +79,7 @@ Return this JSON structure:
   try {
     const response = await client.messages.create({
       model: 'claude-sonnet-4-6',
-      max_tokens: 2000,
+      max_tokens: 1800,
       temperature: 0,
       messages: [{ role: 'user', content: prompt }],
     })
