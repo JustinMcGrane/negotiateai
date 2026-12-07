@@ -126,6 +126,22 @@ function SarahChat() {
   }, [])
 
   useEffect(() => {
+    const handoff = searchParams.get('handoff')
+    if (handoff && handoff !== 'counter-offer') {
+      try {
+        const data = JSON.parse(decodeURIComponent(handoff))
+        if (data.context === 'offer') {
+          setMessages([{ role: 'assistant', content: `I've looked at your offer evaluation — it came back as **${data.verdict}** with a score of ${data.score}/100. Here's what I'd focus on negotiating:\n\n${data.negotiate?.map((n: string, i: number) => `${i + 1}. ${n}`).join('\n')}\n\nWant to roleplay the negotiation conversation, or would you like help crafting the actual ask?` }])
+        } else if (data.priorities) {
+          setMessages([{ role: 'assistant', content: `I've seen your resume analysis — overall score of ${data.score}. Here's what I want to focus on:\n\n**Top priorities:**\n${data.priorities.map((p: string) => `• ${p}`).join('\n')}\n\n**Critical issues:**\n${data.issues?.map((i: string) => `• ${i}`).join('\n') ?? ''}\n\nWhere would you like to start?` }])
+        }
+      } catch { /* ignore bad handoff */ }
+    } else if (handoff === 'counter-offer') {
+      setMessages([{ role: 'assistant', content: `I see you just built a counter-offer script. Want to roleplay the negotiation? I'll play the recruiter — you practice your ask and I'll push back the way they will in real life. Ready when you are.` }])
+    }
+  }, [searchParams])
+
+  useEffect(() => {
     fetch('/api/subscription-status').then(r => r.json()).then(d => setIsPro(!!d.subscribed)).catch(() => {})
     // For new users with onboarding data, personalise the intro
     fetch('/api/profile-context').then(r => r.json()).then(d => {

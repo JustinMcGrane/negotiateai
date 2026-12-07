@@ -100,7 +100,7 @@ export default function CounterOffer() {
             Review and personalize before sending. Hayven provides AI-generated guidance for informational purposes.
           </div>
 
-          <a href="/resume-coach?handoff=counter-offer" style={{ display: 'block', marginTop: 12, padding: '12px 16px', background: 'var(--color-accent)', color: '#fff', borderRadius: 8, fontSize: 13, fontWeight: 500, textAlign: 'center', textDecoration: 'none' }}>
+          <a href="/sarah?handoff=counter-offer" style={{ display: 'block', marginTop: 12, padding: '12px 16px', background: 'var(--color-accent)', color: '#fff', borderRadius: 8, fontSize: 13, fontWeight: 500, textAlign: 'center', textDecoration: 'none' }}>
             Roleplay the negotiation with Sarah →
           </a>
         </div>
