@@ -60,21 +60,41 @@ function RecruiterPageInner() {
   const isCheckin = searchParams.get('checkin') === 'true'
 
   useEffect(() => {
+    const handoffParam = searchParams.get('handoff')
+
+    function getHandoffMessage(): string | null {
+      if (!handoffParam) return null
+      try {
+        if (handoffParam === 'counter-offer') {
+          return `I see you just built a counter-offer script. Want to roleplay the negotiation? I'll play the recruiter — you practice your ask and I'll push back the way they will in real life. Ready when you are.`
+        }
+        const data = JSON.parse(decodeURIComponent(handoffParam))
+        if (data.context === 'offer') {
+          return `I've looked at your offer evaluation — it came back as **${data.verdict}** with a score of ${data.score}/100. Here's what I'd focus on negotiating:\n\n${data.negotiate?.map((n: string, i: number) => `${i + 1}. ${n}`).join('\n')}\n\nWant to roleplay the negotiation conversation, or would you like help crafting the actual ask?`
+        }
+        if (data.priorities) {
+          return `I've seen your resume analysis — overall score of ${data.score}. Here's what I want to focus on:\n\n**Top priorities:**\n${data.priorities.map((p: string) => `• ${p}`).join('\n')}\n\n**Critical issues:**\n${data.issues?.map((i: string) => `• ${i}`).join('\n') ?? ''}\n\nWhere would you like to start? I can rewrite specific bullets, overhaul your summary, or help tailor it to a specific job.`
+        }
+      } catch { /* ignore bad handoff */ }
+      return null
+    }
+
     async function init() {
+      const handoffMsg = getHandoffMessage()
       try {
         const res = await fetch('/api/sarah-memory')
         const data = await res.json()
         setMemory(data.memory ?? {})
         const proUser = data.isPro === true
         setIsPro(proUser)
-        setMessages([{ role: 'assistant', content: proUser ? getProIntro(data.firstName) : getFreeIntro(data.firstName) }])
+        setMessages([{ role: 'assistant', content: handoffMsg ?? (proUser ? getProIntro(data.firstName) : getFreeIntro(data.firstName)) }])
       } catch {
-        setMessages([{ role: 'assistant', content: getFreeIntro() }])
+        setMessages([{ role: 'assistant', content: handoffMsg ?? getFreeIntro() }])
       }
       setInitialized(true)
     }
     init()
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!initialized || !isCheckin || checkinTriggered) return
@@ -82,28 +102,6 @@ function RecruiterPageInner() {
     const checkinMsg = "I'd like to do my quarterly check-in. Can you help me review my progress and update my career strategy?"
     setTimeout(() => send(checkinMsg), 500)
   }, [initialized, isCheckin, checkinTriggered]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!initialized) return
-    const handoff = searchParams.get('handoff')
-    if (!handoff) return
-    // Delay so init's setMessages settles first
-    const timer = setTimeout(() => {
-      try {
-        if (handoff === 'counter-offer') {
-          setMessages([{ role: 'assistant', content: `I see you just built a counter-offer script. Want to roleplay the negotiation? I'll play the recruiter — you practice your ask and I'll push back the way they will in real life. Ready when you are.` }])
-          return
-        }
-        const data = JSON.parse(decodeURIComponent(handoff))
-        if (data.context === 'offer') {
-          setMessages([{ role: 'assistant', content: `I've looked at your offer evaluation — it came back as **${data.verdict}** with a score of ${data.score}/100. Here's what I'd focus on negotiating:\n\n${data.negotiate?.map((n: string, i: number) => `${i + 1}. ${n}`).join('\n')}\n\nWant to roleplay the negotiation conversation, or would you like help crafting the actual ask?` }])
-        } else if (data.priorities) {
-          setMessages([{ role: 'assistant', content: `I've seen your resume analysis — overall score of ${data.score}. Here's what I want to focus on:\n\n**Top priorities:**\n${data.priorities.map((p: string) => `• ${p}`).join('\n')}\n\n**Critical issues:**\n${data.issues?.map((i: string) => `• ${i}`).join('\n') ?? ''}\n\nWhere would you like to start? I can rewrite specific bullets, overhaul your summary, or help tailor it to a specific job.` }])
-        }
-      } catch { /* ignore bad handoff */ }
-    }, 100)
-    return () => clearTimeout(timer)
-  }, [initialized]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!userHasSent) return
