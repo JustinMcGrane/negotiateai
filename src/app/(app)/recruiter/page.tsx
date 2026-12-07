@@ -60,22 +60,30 @@ function RecruiterPageInner() {
   const isCheckin = searchParams.get('checkin') === 'true'
 
   useEffect(() => {
-    const handoffParam = new URLSearchParams(window.location.search).get('handoff')
-
     function getHandoffMessage(): string | null {
-      if (!handoffParam) return null
       try {
-        if (handoffParam === 'counter-offer') {
+        // Check URL param first (counter-offer uses this)
+        const urlParam = new URLSearchParams(window.location.search).get('handoff')
+        if (urlParam === 'counter-offer') {
           return `I see you just built a counter-offer script. Want to roleplay the negotiation? I'll play the recruiter — you practice your ask and I'll push back the way they will in real life. Ready when you are.`
         }
-        const data = JSON.parse(decodeURIComponent(handoffParam))
-        if (data.context === 'offer') {
-          return `I've looked at your offer evaluation — it came back as **${data.verdict}** with a score of ${data.score}/100. Here's what I'd focus on negotiating:\n\n${data.negotiate?.map((n: string, i: number) => `${i + 1}. ${n}`).join('\n')}\n\nWant to roleplay the negotiation conversation, or would you like help crafting the actual ask?`
+        // Check URL param for offer context
+        if (urlParam) {
+          const urlData = JSON.parse(urlParam)
+          if (urlData.context === 'offer') {
+            return `I've looked at your offer evaluation — it came back as **${urlData.verdict}** with a score of ${urlData.score}/100. Here's what I'd focus on negotiating:\n\n${urlData.negotiate?.map((n: string, i: number) => `${i + 1}. ${n}`).join('\n')}\n\nWant to roleplay the negotiation conversation, or would you like help crafting the actual ask?`
+          }
         }
-        if (data.priorities) {
-          return `I've seen your resume analysis — overall score of ${data.score}. Here's what I want to focus on:\n\n**Top priorities:**\n${data.priorities.map((p: string) => `• ${p}`).join('\n')}\n\n**Critical issues:**\n${data.issues?.map((i: string) => `• ${i}`).join('\n') ?? ''}\n\nWhere would you like to start? I can rewrite specific bullets, overhaul your summary, or help tailor it to a specific job.`
+        // Check localStorage for resume handoff
+        const stored = localStorage.getItem('sarah_handoff')
+        if (stored) {
+          localStorage.removeItem('sarah_handoff')
+          const data = JSON.parse(stored)
+          if (data.priorities) {
+            return `I've seen your resume analysis — overall score of ${data.score}. Here's what I want to focus on:\n\n**Top priorities:**\n${data.priorities.map((p: string) => `• ${p}`).join('\n')}\n\n**Critical issues:**\n${data.issues?.map((i: string) => `• ${i}`).join('\n') ?? ''}\n\nWhere would you like to start? I can rewrite specific bullets, overhaul your summary, or help tailor it to a specific job.`
+          }
         }
-      } catch { /* ignore bad handoff */ }
+      } catch { /* ignore */ }
       return null
     }
 
