@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
 import { checkAndIncrementUsage } from '@/lib/usage'
+import { saveToolResult } from '@/lib/tool-results'
 
 export const maxDuration = 60
 
@@ -64,6 +65,8 @@ Return exactly this JSON (keep all string values concise, 1-2 sentences max):
     const sarahUpgradeMessage = !isPro
       ? `I've identified exactly what's holding your resume back. With Pro, I can rewrite your entire resume line by line and tailor it to specific job descriptions.`
       : null
+
+    await saveToolResult(user.id, 'resume', `Resume scored ${parsed.overallScore}/100 (ATS: ${parsed.atsScore}). Top issues: ${(parsed.criticalIssues ?? []).slice(0, 2).join('; ')}.`, parsed)
 
     return new Response(JSON.stringify({ ...parsed, used: usage.used, limit: usage.limit, sarahUpgradeMessage }), {
       headers: { 'Content-Type': 'application/json' },

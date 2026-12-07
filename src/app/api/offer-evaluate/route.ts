@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { saveToolResult } from '@/lib/tool-results'
 
 function getClient() { return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) }
 
@@ -58,8 +59,10 @@ Return this exact JSON (score 0-100, verdict one of: "below market"|"at market"|
     const text = msg.content[0]?.type === 'text' ? (msg.content[0] as {type:string;text:string}).text : ''
     const match = text.match(/\{[\s\S]*\}/)
     if (!match) throw new Error('No JSON in response')
+    const parsed = JSON.parse(match[0])
     trackUsage('offer-evaluate')
-    return NextResponse.json(JSON.parse(match[0]))
+    await saveToolResult(user.id, 'offer', `${role} offer in ${location}: ${parsed.verdict}, score ${parsed.score}/100, gap $${parsed.gap?.toLocaleString() ?? 0}.`, { ...parsed, role, location, stage })
+    return NextResponse.json(parsed)
   } catch (e) {
     console.error(e)
     return NextResponse.json({ error: 'Evaluation failed' }, { status: 500 })

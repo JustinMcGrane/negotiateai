@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
 import { checkAndIncrementUsage, FREE_LIMITS } from '@/lib/usage'
+import { saveToolResult } from '@/lib/tool-results'
 
 export const maxDuration = 60
 
@@ -67,6 +68,7 @@ Return only the letter text, no additional commentary.`
     })
 
     const letter = response.content[0].type === 'text' ? response.content[0].text : ''
+    await saveToolResult(user.id, 'cover_letter', `Cover letter for ${jobTitle} at ${company}.`, { jobTitle, company, tone, letter: letter.slice(0, 500) })
     return NextResponse.json({ letter, used: usage.used, limit: usage.limit })
   } catch (err) {
     console.error(err)

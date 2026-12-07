@@ -102,6 +102,10 @@ export default function OfferEvaluator() {
             <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>Build your counter-offer script.</div>
             <a href="/tools/counter-offer" style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-text-primary)', textDecoration: 'none' }}>Counter-offer builder →</a>
           </div>
+
+          <a href={`/resume-coach?handoff=${encodeURIComponent(JSON.stringify({ context: 'offer', verdict: result.verdict, score: result.score, negotiate: result.negotiate }))}`} style={{ display: 'block', marginTop: 12, padding: '12px 16px', background: 'var(--color-accent)', color: '#fff', borderRadius: 8, fontSize: 13, fontWeight: 500, textAlign: 'center', textDecoration: 'none' }}>
+            Discuss this offer with Sarah →
+          </a>
         </div>
       )}
     </ToolPage></ProGate>

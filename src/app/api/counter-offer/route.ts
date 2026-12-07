@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
 import { getUserProfile, formatProfileContext } from '@/lib/profile-context'
+import { saveToolResult } from '@/lib/tool-results'
 
 function getClient() { return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) }
 
@@ -44,7 +45,9 @@ Return this JSON:
     const text = msg.content[0]?.type === 'text' ? (msg.content[0] as {type:string;text:string}).text : ''
     const match = text.match(/\{[\s\S]*\}/)
     if (!match) throw new Error('No JSON in response')
-    return NextResponse.json(JSON.parse(match[0]))
+    const parsed = JSON.parse(match[0])
+    await saveToolResult(user.id, 'counter_offer', `Counter offer for ${role} at ${company}: their offer $${offer}, counter $${counter}.`, { ...parsed, role, company, offer, counter })
+    return NextResponse.json(parsed)
   } catch (e) {
     console.error(e)
     return NextResponse.json({ error: 'Builder failed' }, { status: 500 })

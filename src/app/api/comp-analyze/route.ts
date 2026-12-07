@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { getUserProfile, formatProfileContext } from '@/lib/profile-context'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { saveToolResult } from '@/lib/tool-results'
 
 export const maxDuration = 60
 
@@ -65,7 +66,9 @@ Return this exact JSON structure with realistic US compensation data (salary in 
     const match = text.match(/\{[\s\S]*\}/)
     if (!match) throw new Error('No JSON in response')
     trackUsage('comp-analyze')
-    return NextResponse.json(JSON.parse(match[0]))
+    const parsed = JSON.parse(match[0])
+    await saveToolResult(user.id, 'compensation', `${role} in ${location}: p50 $${parsed.p50?.toLocaleString()}, recommended target $${parsed.recommendedTarget?.toLocaleString()}.`, { ...parsed, role, location, experience })
+    return NextResponse.json(parsed)
   } catch (e) {
     console.error(e)
     return NextResponse.json({ error: 'Analysis failed' }, { status: 500 })

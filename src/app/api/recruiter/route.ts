@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { checkAndIncrementUsage, FREE_LIMITS } from '@/lib/usage'
 import { formatProfileContext } from '@/lib/profile-context'
+import { getToolResults, formatToolResultsForSarah } from '@/lib/tool-results'
 
 export const maxDuration = 60
 
@@ -51,7 +52,7 @@ For deeper coaching work — mock interviews, negotiation roleplay, full job sea
 Your goal: make this person feel like they have a sharp, honest recruiter in their corner.`
 }
 
-function buildProSystemPrompt(memory: Record<string, string>, profileContext: string) {
+function buildProSystemPrompt(memory: Record<string, string>, profileContext: string, toolResultsContext?: string) {
   const memoryLines: string[] = []
   if (memory.targetRole) memoryLines.push(`Target role: ${memory.targetRole}`)
   if (memory.currentRole) memoryLines.push(`Current role: ${memory.currentRole}`)
@@ -66,8 +67,9 @@ function buildProSystemPrompt(memory: Record<string, string>, profileContext: st
   const memorySection = memoryLines.length > 0
     ? `\n\nWhat you already know about this person:\n${memoryLines.join('\n')}\n\nUse this naturally. Reference it when relevant. Update your understanding as the conversation reveals more.`
     : ''
+  const toolsSection = toolResultsContext ? `\n\n${toolResultsContext}` : ''
 
-  return `You are Sarah, a personal career coach on the Hayven platform. ${getDateContext()}${profileSection}${memorySection}
+  return `You are Sarah, a personal career coach on the Hayven platform. ${getDateContext()}${profileSection}${memorySection}${toolsSection}
 
 This person has Pro access. Give them everything — no teasing, no upsells, no hedging.
 
@@ -311,7 +313,9 @@ export async function POST(req: NextRequest) {
         console.error('[recruiter] memory error:', memoryError)
       }
       memory = (memoryData?.context as Record<string, string>) ?? {}
-      systemPrompt = buildProSystemPrompt(memory, [profileContext, sessionMemorySection].filter(Boolean).join('\n\n'))
+      const toolResults = await getToolResults(user.id)
+      const toolResultsContext = formatToolResultsForSarah(toolResults)
+      systemPrompt = buildProSystemPrompt(memory, [profileContext, sessionMemorySection].filter(Boolean).join('\n\n'), toolResultsContext)
     }
 
     const anthropicMessages = messages
