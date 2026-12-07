@@ -664,6 +664,7 @@ export default function ResumePage() {
           {!analysis.sarahUpgradeMessage && (
             <a
               href={`/recruiter?handoff=${encodeURIComponent(JSON.stringify({ priorities: analysis.topPriorities, issues: analysis.criticalIssues, score: analysis.overallScore }))}`}
+              onClick={(e) => { e.preventDefault(); window.location.href = `/recruiter?handoff=${encodeURIComponent(JSON.stringify({ priorities: analysis.topPriorities, issues: analysis.criticalIssues, score: analysis.overallScore }))}`; }}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 background: 'linear-gradient(135deg, rgba(102,126,234,0.12) 0%, rgba(118,75,162,0.12) 100%)',

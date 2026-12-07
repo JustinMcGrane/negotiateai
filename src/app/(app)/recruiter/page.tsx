@@ -60,7 +60,7 @@ function RecruiterPageInner() {
   const isCheckin = searchParams.get('checkin') === 'true'
 
   useEffect(() => {
-    const handoffParam = searchParams.get('handoff')
+    const handoffParam = new URLSearchParams(window.location.search).get('handoff')
 
     function getHandoffMessage(): string | null {
       if (!handoffParam) return null
