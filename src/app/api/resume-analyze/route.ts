@@ -37,49 +37,22 @@ export async function POST(req: NextRequest) {
   const { resumeText, targetRole, jobDescription } = await req.json()
   const hasJD = jobDescription && jobDescription.trim().length > 50
 
-  const resumeSnippet = resumeText.slice(0, 7000)
-  const jdSnippet = hasJD ? jobDescription.slice(0, 1000) : null
+  const resumeSnippet = resumeText.slice(0, 5000)
+  const jdSnippet = hasJD ? jobDescription.slice(0, 800) : null
 
-  const prompt = `You are an expert resume coach and recruiter with 15 years of experience. Analyze the resume below carefully and return ONLY valid JSON — no markdown, no code blocks, no commentary.
+  const prompt = `You are a resume coach. Analyze this resume and return ONLY valid JSON, no markdown, no code blocks.
+${targetRole ? `Target role: ${targetRole}` : ''}${jdSnippet ? `\nJob description:\n${jdSnippet}` : ''}
 
-Read the entire resume before scoring. Base all feedback on what is actually written in the resume. For bullet rewrites, copy an actual bullet from the resume word-for-word as "original", then rewrite it stronger.
-${targetRole ? `\nThe candidate is targeting: ${targetRole}` : ''}
-${jdSnippet ? `\nJOB DESCRIPTION TO MATCH AGAINST:\n${jdSnippet}\n` : ''}
-RESUME:
+Resume:
 ${resumeSnippet}
 
-Return this JSON structure:
-{
-  "overallScore": <0-100 integer>,
-  "atsScore": <0-100 integer>,
-  "summary": "<2 sentences: what this resume does well and its biggest weakness>",
-  "marketPosition": "<one sentence on how competitive this candidate is>",
-  "sections": [
-    {"name": "Summary/Headline", "score": <0-100>, "feedback": "<specific feedback referencing actual content>"},
-    {"name": "Work Experience", "score": <0-100>, "feedback": "<specific feedback referencing actual content>"},
-    {"name": "Skills", "score": <0-100>, "feedback": "<specific feedback>"},
-    {"name": "Education", "score": <0-100>, "feedback": "<specific feedback>"},
-    {"name": "Format & ATS", "score": <0-100>, "feedback": "<specific feedback>"}
-  ],
-  "strengths": ["<specific strength from the resume>", "<specific strength>", "<specific strength>"],
-  "criticalIssues": ["<specific issue with actionable fix>", "<specific issue>", "<specific issue>"],
-  "bulletRewrites": [
-    {"original": "<exact bullet copied from the resume>", "rewritten": "<stronger version with metrics/impact>", "reason": "<why this is better>"},
-    {"original": "<exact bullet copied from the resume>", "rewritten": "<stronger version>", "reason": "<why>"},
-    {"original": "<exact bullet copied from the resume>", "rewritten": "<stronger version>", "reason": "<why>"}
-  ],
-  "missingKeywords": ["<keyword missing from resume>", "<keyword>", "<keyword>", "<keyword>", "<keyword>"],
-  "topPriorities": ["<highest impact change to make>", "<second priority>", "<third priority>"],
-  "interviewReadiness": "<one sentence assessment of how ready they are to interview>"${hasJD ? `,
-  "jdMatchScore": <0-100 integer>,
-  "jdKeywordsFound": ["<keyword from JD found in resume>", "<keyword>", "<keyword>"],
-  "jdKeywordsMissing": ["<keyword from JD missing from resume>", "<keyword>", "<keyword>", "<keyword>", "<keyword>"]` : ''}
-}`
+Return this exact JSON (all strings short, 1 sentence max):
+{"overallScore":75,"atsScore":70,"summary":"2 sentences.","marketPosition":"1 sentence.","sections":[{"name":"Summary/Headline","score":70,"feedback":"specific feedback"},{"name":"Work Experience","score":75,"feedback":"specific feedback"},{"name":"Skills","score":70,"feedback":"specific feedback"},{"name":"Education","score":80,"feedback":"specific feedback"},{"name":"Format & ATS","score":70,"feedback":"specific feedback"}],"strengths":["strength 1","strength 2","strength 3"],"criticalIssues":["issue 1","issue 2","issue 3"],"bulletRewrites":[{"original":"actual bullet from resume","rewritten":"stronger version","reason":"why"},{"original":"actual bullet","rewritten":"stronger","reason":"why"},{"original":"actual bullet","rewritten":"stronger","reason":"why"}],"missingKeywords":["kw1","kw2","kw3","kw4","kw5"],"topPriorities":["priority 1","priority 2","priority 3"],"interviewReadiness":"1 sentence."${hasJD ? ',"jdMatchScore":65,"jdKeywordsFound":["kw1","kw2","kw3"],"jdKeywordsMissing":["kw1","kw2","kw3","kw4","kw5"]' : ''}}`
 
   try {
     const response = await client.messages.create({
       model: 'claude-sonnet-4-6',
-      max_tokens: 1800,
+      max_tokens: 1200,
       temperature: 0,
       messages: [{ role: 'user', content: prompt }],
     })
