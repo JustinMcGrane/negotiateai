@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Send, Briefcase, Paperclip, X, FileText, ChevronDown, ChevronUp, ArrowRight, CheckCircle, AlertCircle, Zap } from 'lucide-react'
 import Link from 'next/link'
@@ -54,7 +54,7 @@ function SectionBar({ score }: { score: number }) {
   )
 }
 
-export default function ResumeCoachPage() {
+function ResumeCoachInner() {
   const [authStatus, setAuthStatus] = useState<'loading' | 'guest' | 'free' | 'pro'>('loading')
   const [step, setStep] = useState<'upload' | 'analyzing' | 'report' | 'chat'>('upload')
   const [resumeText, setResumeText] = useState<string | null>(null)
@@ -460,5 +460,13 @@ export default function ResumeCoachPage() {
         </p>
       </div>
     </div>
+  )
+}
+
+export default function ResumeCoachPage() {
+  return (
+    <Suspense>
+      <ResumeCoachInner />
+    </Suspense>
   )
 }
