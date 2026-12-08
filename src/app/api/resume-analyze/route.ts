@@ -42,13 +42,17 @@ export async function POST(req: NextRequest) {
 
   const prompt = `You are an expert resume coach. Analyze this resume and return ONLY valid JSON — no markdown, no code blocks, no commentary.
 
-IMPORTANT: Read all dates carefully and calculate tenure accurately from the exact dates shown. Never estimate or infer tenure — use only what is explicitly written on the resume.
+CRITICAL JSON RULES:
+- All string values must be properly escaped. Never use unescaped apostrophes or quotation marks inside strings.
+- Replace apostrophes (') with the word they contract (e.g. "do not" instead of "don't", "company goals" instead of "company's goals").
+- Never copy raw resume text verbatim — paraphrase it cleanly without special characters.
+- Read all dates carefully and calculate tenure accurately from the exact dates shown. Never estimate or infer tenure — use only what is explicitly written on the resume.
 ${targetRole ? `\nTarget role: ${targetRole}` : ''}${jdSnippet ? `\nJob description:\n${jdSnippet}` : ''}
 
 Resume:
 ${resumeSnippet}
 
-Return this JSON (keep all string values to 1-2 sentences max):
+Return this JSON (keep all string values to 1-2 sentences max, no special characters):
 {
   "overallScore": 75,
   "atsScore": 70,
@@ -64,9 +68,9 @@ Return this JSON (keep all string values to 1-2 sentences max):
   "strengths": ["strength 1", "strength 2", "strength 3"],
   "criticalIssues": ["issue 1", "issue 2", "issue 3"],
   "bulletRewrites": [
-    {"original": "actual bullet from resume", "rewritten": "stronger version", "reason": "why"},
-    {"original": "actual bullet", "rewritten": "stronger", "reason": "why"},
-    {"original": "actual bullet", "rewritten": "stronger", "reason": "why"}
+    {"original": "paraphrased summary of bullet", "rewritten": "stronger version", "reason": "why"},
+    {"original": "paraphrased summary of bullet", "rewritten": "stronger", "reason": "why"},
+    {"original": "paraphrased summary of bullet", "rewritten": "stronger", "reason": "why"}
   ],
   "missingKeywords": ["kw1", "kw2", "kw3", "kw4", "kw5"],
   "topPriorities": ["priority 1", "priority 2", "priority 3"],
@@ -82,7 +86,7 @@ Return this JSON (keep all string values to 1-2 sentences max):
         let fullText = ''
         const anthropicStream = await client.messages.stream({
           model: 'claude-sonnet-4-6',
-          max_tokens: 1000,
+          max_tokens: 2000,
           messages: [{ role: 'user', content: prompt }],
         })
 
