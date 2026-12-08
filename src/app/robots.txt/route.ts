@@ -1,29 +1,14 @@
 export function GET() {
   const body = `User-agent: *
 Allow: /
-Allow: /about
-Allow: /ai-career-coach
-Allow: /compensation-analyzer
-Allow: /offer-evaluator
-Allow: /counter-offer-builder
-Allow: /negotiation-simulator
-Allow: /objection-handler
-Allow: /negotiation-playbook
-Allow: /interview-salary-coach
-Allow: /raise-request-builder
-Allow: /equity-calculator
-Allow: /raise-calculator
-Allow: /salary-to-hourly-calculator
-Allow: /paycheck-calculator
-Allow: /salary-negotiation
-Allow: /how-to-ask-for-a-raise
-Allow: /salary-calculator
-Allow: /resume-builder
-Allow: /resume-coach
-Allow: /resume-skills
-Allow: /resume-templates
-Allow: /tools/salaries
-Allow: /blog
+
+# Auth pages
+Disallow: /login
+Disallow: /signup
+Disallow: /forgot-password
+Disallow: /reset-password
+
+# App (authenticated)
 Disallow: /api/
 Disallow: /dashboard
 Disallow: /account
@@ -45,6 +30,9 @@ Disallow: /calendar
 Disallow: /recruiter
 Disallow: /onboarding
 Disallow: /analyze
+Disallow: /upgrade
+Disallow: /feedback
+Disallow: /unsubscribe
 Disallow: /tools/comp-analyzer
 Disallow: /tools/offer-evaluator
 Disallow: /tools/equity-calc
