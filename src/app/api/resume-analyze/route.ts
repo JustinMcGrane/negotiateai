@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { checkAndIncrementUsage } from '@/lib/usage'
 import { saveToolResult } from '@/lib/tool-results'
 
-export const maxDuration = 60
+export const maxDuration = 120
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   const { resumeText, targetRole, jobDescription } = await req.json()
   const hasJD = jobDescription && jobDescription.trim().length > 50
 
-  const resumeSnippet = resumeText.slice(0, 12000)
+  const resumeSnippet = resumeText.slice(0, 8000)
   const jdSnippet = hasJD ? jobDescription.slice(0, 1000) : null
 
   const prompt = `You are an expert resume coach. Analyze this resume and return ONLY valid JSON — no markdown, no code blocks, no commentary.
@@ -82,7 +82,7 @@ Return this JSON (keep all string values to 1-2 sentences max):
         let fullText = ''
         const anthropicStream = await client.messages.stream({
           model: 'claude-sonnet-4-6',
-          max_tokens: 1500,
+          max_tokens: 1000,
           messages: [{ role: 'user', content: prompt }],
         })
 
