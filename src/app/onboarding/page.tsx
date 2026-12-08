@@ -47,7 +47,17 @@ export default function OnboardingPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: updatedMessages }),
       })
-      const data = await res.json()
+      const reader = res.body?.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      while (reader) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+      }
+      const resultMarker = buffer.lastIndexOf('\n\nRESULT:')
+      if (resultMarker === -1) throw new Error('Failed')
+      const data = JSON.parse(buffer.slice(resultMarker + 9))
 
       if (!data.content) {
         setMessages(prev => [...prev, { role: 'assistant', content: 'Something went wrong. Please try again.' }])

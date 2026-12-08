@@ -34,7 +34,17 @@ export default function ObjectionHandler() {
     try {
       const res = await fetch('/api/objections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
       if (!res.ok) throw new Error()
-      setResult(await res.json())
+      const reader = res.body?.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      while (reader) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+      }
+      const resultMarker = buffer.lastIndexOf('\n\nRESULT:')
+      if (resultMarker === -1) throw new Error()
+      setResult(JSON.parse(buffer.slice(resultMarker + 9)))
     } catch { setError('Failed. Please try again.') }
     setLoading(false)
   }
