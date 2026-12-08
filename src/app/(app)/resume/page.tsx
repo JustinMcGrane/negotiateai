@@ -314,7 +314,8 @@ export default function ResumePage() {
       const data = JSON.parse(buffer.slice(resultMarker + 9))
       posthog.capture('resume_analyzed', { score: data.overallScore })
       setAnalysis(data)
-    } catch {
+    } catch (err) {
+      console.error('[resume-analyze] caught:', err)
       setError('Analysis failed. Please try again.')
     } finally {
       setLoading(false)

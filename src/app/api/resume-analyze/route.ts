@@ -107,8 +107,9 @@ Return this JSON (keep all string values to 1-2 sentences max):
         controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + result))
         controller.close()
       } catch (err) {
-        console.error('resume-analyze error:', err)
-        controller.enqueue(new TextEncoder().encode('\n\nERROR:Analysis failed'))
+        const msg = err instanceof Error ? err.message : String(err)
+        console.error('resume-analyze error:', msg)
+        controller.enqueue(new TextEncoder().encode('\n\nERROR:' + msg))
         controller.close()
       }
     }
