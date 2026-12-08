@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import Anthropic from '@anthropic-ai/sdk'
 
+export const maxDuration = 60
+
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 export async function POST(req: NextRequest) {
@@ -15,10 +17,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No offer text provided' }, { status: 400 })
     }
 
-    const response = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 1200,
-      system: `You are a senior compensation analyst. The user will paste raw offer details in plain text. Extract the information and return ONLY a valid JSON object with this exact structure:
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await client.messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 1200,
+            system: `You are a senior compensation analyst. The user will paste raw offer details in plain text. Extract the information and return ONLY a valid JSON object with this exact structure:
 {
   "score": number (0-10 offer strength score),
   "verdict": "below market" | "at market" | "above market",
@@ -61,14 +67,28 @@ export async function POST(req: NextRequest) {
 }
 
 For the negotiation playbook, each item should have: lever (what to push on), script (a one-line opener to use in the conversation), and potential (e.g. "+$10k base"). If no red flags exist, return an empty items array. If a value is not mentioned, estimate from role/location/company stage. Return only the JSON object.`,
-      messages: [{ role: 'user', content: offerText }],
+            messages: [{ role: 'user', content: offerText }],
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          const match = fullText.match(/\{[\s\S]*\}/)
+          if (!match) throw new Error('No JSON in response')
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify(JSON.parse(match[0]))))
+          controller.close()
+        } catch (err) {
+          console.error('[analyze] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Analysis failed'))
+          controller.close()
+        }
+      }
     })
-
-    const text = response.content[0].type === 'text' ? response.content[0].text : '{}'
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) throw new Error('Invalid response')
-
-    return NextResponse.json(JSON.parse(match[0]))
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (err) {
     console.error('[analyze]', err)
     return NextResponse.json({ error: 'Analysis failed' }, { status: 500 })

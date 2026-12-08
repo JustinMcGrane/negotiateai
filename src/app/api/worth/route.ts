@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 
+export const maxDuration = 60
+
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 const rateLimit = new Map<string, { count: number; reset: number }>()
 
 function checkRateLimit(ip: string): boolean {
   const now = Date.now()
-  const window = 60_000 // 1 minute
+  const window = 60_000
   const limit = 5
   const entry = rateLimit.get(ip)
   if (!entry || now > entry.reset) {
@@ -31,11 +33,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    const response = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 400,
-      temperature: 0,
-      system: `You are Sarah, a sharp and direct AI career coach who specializes in salary negotiation. You have access to aggregated compensation data from across the market, including verified offer data, job postings, and self-reported salaries.
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await client.messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 400,
+            system: `You are Sarah, a sharp and direct AI career coach who specializes in salary negotiation. You have access to aggregated compensation data from across the market, including verified offer data, job postings, and self-reported salaries.
 
 When given a job title, location, and current salary, respond with a JSON object in this exact shape:
 {
@@ -47,18 +52,31 @@ When given a job title, location, and current salary, respond with a JSON object
 }
 
 Be realistic and accurate. Use real market data patterns. Return only the JSON object, no extra text.`,
-      messages: [{
-        role: 'user',
-        content: `Job title: ${title}\nLocation: ${location || 'United States'}\nCurrent salary: $${salary}`,
-      }],
+            messages: [{
+              role: 'user',
+              content: `Job title: ${title}\nLocation: ${location || 'United States'}\nCurrent salary: $${salary}`,
+            }],
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          const match = fullText.match(/\{[\s\S]*\}/)
+          if (!match) throw new Error('No JSON in response')
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify(JSON.parse(match[0]))))
+          controller.close()
+        } catch (err) {
+          console.error('[worth] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to analyze salary'))
+          controller.close()
+        }
+      }
     })
-
-    const text = response.content[0].type === 'text' ? response.content[0].text : '{}'
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) throw new Error('Invalid response')
-
-    const result = JSON.parse(match[0])
-    return NextResponse.json(result)
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (err) {
     console.error('[worth]', err)
     return NextResponse.json({ error: 'Failed to analyze salary' }, { status: 500 })

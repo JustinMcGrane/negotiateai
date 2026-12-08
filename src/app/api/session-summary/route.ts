@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export const runtime = 'nodejs'
-export const maxDuration = 30
+export const maxDuration = 60
 
 function getClient() { return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) }
 
@@ -23,12 +23,16 @@ export async function POST(req: NextRequest) {
       .map((m: { role: string; content: string }) => `${m.role === 'user' ? 'User' : 'Sarah'}: ${m.content}`)
       .join('\n\n')
 
-    const msg = await getClient().messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 800,
-      messages: [{
-        role: 'user',
-        content: `Summarize this career coaching conversation. Return ONLY valid JSON.
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await getClient().messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 800,
+            messages: [{
+              role: 'user',
+              content: `Summarize this career coaching conversation. Return ONLY valid JSON.
 
 CONVERSATION:
 ${transcript.slice(0, 8000)}
@@ -44,43 +48,45 @@ Return:
     "salaryTarget": "<salary target if mentioned or null>"
   }
 }`,
-      }],
-    })
+            }],
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          const match = fullText.match(/\{[\s\S]*\}/)
+          if (!match) throw new Error('No JSON')
+          const summary = JSON.parse(match[0])
 
-    const text = msg.content[0].type === 'text' ? msg.content[0].text : ''
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) throw new Error('No JSON')
-    const summary = JSON.parse(match[0])
+          const svc = createServiceClient()
+          await svc.from('profiles').update({
+            last_session_summary: summary.summary,
+            last_session_context: summary.context,
+            last_session_at: new Date().toISOString(),
+          }).eq('id', user.id)
 
-    // Save summary to profiles for memory continuity
-    const svc = createServiceClient()
-    await svc.from('profiles').update({
-      last_session_summary: summary.summary,
-      last_session_context: summary.context,
-      last_session_at: new Date().toISOString(),
-    }).eq('id', user.id)
+          if (sendEmail) {
+            const { data: profile } = await svc.from('profiles').select('email, full_name').eq('id', user.id).single()
+            const resendKey = process.env.RESEND_API_KEY
+            if (resendKey && profile?.email) {
+              const name = profile.full_name?.split(' ')[0] ?? 'there'
+              const actionItemsHtml = summary.actionItems
+                .map((item: string) => `<li style="margin:0 0 8px;font-size:15px;color:#334155;line-height:1.6;">${item}</li>`)
+                .join('')
+              const insightsHtml = summary.keyInsights
+                .map((item: string) => `<li style="margin:0 0 8px;font-size:15px;color:#334155;line-height:1.6;">${item}</li>`)
+                .join('')
 
-    // Send email follow-up if requested
-    if (sendEmail) {
-      const { data: profile } = await svc.from('profiles').select('email, full_name').eq('id', user.id).single()
-      const resendKey = process.env.RESEND_API_KEY
-      if (resendKey && profile?.email) {
-        const name = profile.full_name?.split(' ')[0] ?? 'there'
-        const actionItemsHtml = summary.actionItems
-          .map((item: string) => `<li style="margin:0 0 8px;font-size:15px;color:#334155;line-height:1.6;">${item}</li>`)
-          .join('')
-        const insightsHtml = summary.keyInsights
-          .map((item: string) => `<li style="margin:0 0 8px;font-size:15px;color:#334155;line-height:1.6;">${item}</li>`)
-          .join('')
-
-        await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            from: 'Sarah at Hayven <sarah@gethayven.com>',
-            to: profile.email,
-            subject: `Your coaching session summary`,
-            html: `
+              await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  from: 'Sarah at Hayven <sarah@gethayven.com>',
+                  to: profile.email,
+                  subject: `Your coaching session summary`,
+                  html: `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:40px 24px;background:#fff;">
   <img src="https://www.gethayven.com/logo-dark.svg" alt="Hayven" style="height:28px;margin-bottom:32px;" />
   <p style="font-size:16px;color:#0f172a;margin:0 0 8px;font-weight:600;">Hey ${name},</p>
@@ -105,12 +111,23 @@ Return:
 
   <p style="font-size:12px;color:#94a3b8;margin-top:32px;line-height:1.6;">Hayven · <a href="https://www.gethayven.com/unsubscribe" style="color:#94a3b8;">Unsubscribe</a></p>
 </div>`,
-          }),
-        })
-      }
-    }
+                }),
+              })
+            }
+          }
 
-    return NextResponse.json({ summary })
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ summary })))
+          controller.close()
+        } catch (err) {
+          console.error('[session-summary] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to summarize'))
+          controller.close()
+        }
+      }
+    })
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (e) {
     console.error('[session-summary]', e)
     return NextResponse.json({ error: 'Failed to summarize' }, { status: 500 })

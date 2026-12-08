@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
+export const maxDuration = 60
+
 function getClient() { return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) }
 
 export async function POST(req: NextRequest) {
@@ -34,37 +36,56 @@ Return this JSON:
   "emailDraft": "A ready-to-send follow-up counter-offer email based on the negotiation"
 }`
 
-    const msg = await getClient().messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 1200,
-      messages: [{ role: 'user', content: prompt }],
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await getClient().messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 1200,
+            messages: [{ role: 'user', content: prompt }],
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          const match = fullText.match(/\{[\s\S]*\}/)
+          if (!match) throw new Error('No JSON in response')
+          const debrief = JSON.parse(match[0])
+
+          if (userId) {
+            const supabase = createServiceClient()
+            await supabase.from('sessions').insert({
+              user_id: userId,
+              role,
+              offer: String(offer),
+              target: String(target),
+              persona_name: personaLabel,
+              overall_score: debrief.overallScore,
+              confidence_score: debrief.confidenceScore,
+              tactics_score: debrief.tacticsScore,
+              outcome: debrief.outcome,
+              email_draft: debrief.emailDraft,
+              strengths: debrief.strengths,
+              improvements: debrief.improvements,
+            })
+            try { await supabase.rpc('increment_sessions_used', { user_id: userId }) } catch {}
+          }
+
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify(debrief)))
+          controller.close()
+        } catch (err) {
+          console.error('[debrief] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Debrief failed'))
+          controller.close()
+        }
+      }
     })
-
-    const text = msg.content[0].type === 'text' ? msg.content[0].text : ''
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) throw new Error('No JSON in response')
-    const debrief = JSON.parse(match[0])
-
-    if (userId) {
-      const supabase = createServiceClient()
-      await supabase.from('sessions').insert({
-        user_id: userId,
-        role,
-        offer: String(offer),
-        target: String(target),
-        persona_name: personaLabel,
-        overall_score: debrief.overallScore,
-        confidence_score: debrief.confidenceScore,
-        tactics_score: debrief.tacticsScore,
-        outcome: debrief.outcome,
-        email_draft: debrief.emailDraft,
-        strengths: debrief.strengths,
-        improvements: debrief.improvements,
-      })
-      try { await supabase.rpc('increment_sessions_used', { user_id: userId }) } catch {}
-    }
-
-    return NextResponse.json(debrief)
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (e) {
     console.error(e)
     return NextResponse.json({ error: 'Debrief failed' }, { status: 500 })

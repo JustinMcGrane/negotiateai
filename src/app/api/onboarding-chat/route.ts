@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import Anthropic from '@anthropic-ai/sdk'
 
+export const maxDuration = 60
+
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 const SYSTEM_PROMPT = `You are Sarah, a senior recruiter with 12 years of experience. You are meeting a new user for the first time and your job is to quickly learn about them so you can give them tailored advice throughout the platform.
@@ -59,7 +61,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No messages provided' }, { status: 400 })
     }
 
-    // Anthropic requires messages to start with 'user' — strip any leading assistant turns
     const filtered = messages
       .filter((m: { role: string }) => m.role === 'user' || m.role === 'assistant')
       .map((m: { role: string; content: string }) => ({
@@ -75,27 +76,45 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No user message found' }, { status: 400 })
     }
 
-    const response = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 512,
-      system: SYSTEM_PROMPT,
-      messages: filtered,
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await client.messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 512,
+            system: SYSTEM_PROMPT,
+            messages: filtered,
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          const complete = fullText.includes('[ONBOARDING_COMPLETE]')
+          const displayContent = fullText.replace('[ONBOARDING_COMPLETE]', '').trim()
+
+          let profile: ExtractedProfile = {}
+          if (complete) {
+            const transcript = messages
+              .map((m: { role: string; content: string }) => `${m.role === 'user' ? 'User' : 'Sarah'}: ${m.content}`)
+              .join('\n') + `\nSarah: ${displayContent}`
+            profile = await extractProfile(transcript)
+          }
+
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ content: displayContent, complete, profile })))
+          controller.close()
+        } catch (err) {
+          console.error('[onboarding-chat] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to get response'))
+          controller.close()
+        }
+      }
     })
-
-    const content = response.content[0].type === 'text' ? response.content[0].text : ''
-    const complete = content.includes('[ONBOARDING_COMPLETE]')
-    const displayContent = content.replace('[ONBOARDING_COMPLETE]', '').trim()
-
-    // Only extract profile on completion — avoids extra API call on every message
-    let profile: ExtractedProfile = {}
-    if (complete) {
-      const transcript = messages
-        .map((m: { role: string; content: string }) => `${m.role === 'user' ? 'User' : 'Sarah'}: ${m.content}`)
-        .join('\n') + `\nSarah: ${displayContent}`
-      profile = await extractProfile(transcript)
-    }
-
-    return NextResponse.json({ content: displayContent, complete, profile })
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (err) {
     console.error('[onboarding-chat] error:', err)
     return NextResponse.json({ error: 'Failed to get response' }, { status: 500 })

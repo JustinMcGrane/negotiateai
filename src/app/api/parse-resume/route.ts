@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 
 export const runtime = 'nodejs'
-export const maxDuration = 30
+export const maxDuration = 60
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -28,38 +28,63 @@ export async function POST(req: NextRequest) {
 
     if (isPdf) {
       const base64 = buffer.toString('base64')
-      const response = await client.messages.create({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 4096,
-        messages: [{
-          role: 'user',
-          content: [
-            {
-              type: 'document',
-              source: { type: 'base64', media_type: 'application/pdf', data: base64 },
-            },
-            {
-              type: 'text',
-              text: 'Extract all text from this resume exactly as written, preserving the structure (sections, bullet points, dates, job titles, company names). Output only the raw text content, no commentary, no summaries.',
-            },
-          ],
-        }],
+      const stream = new ReadableStream({
+        async start(controller) {
+          try {
+            let fullText = ''
+            const anthropicStream = await client.messages.stream({
+              model: 'claude-sonnet-4-6',
+              max_tokens: 4096,
+              messages: [{
+                role: 'user',
+                content: [
+                  {
+                    type: 'document',
+                    source: { type: 'base64', media_type: 'application/pdf', data: base64 },
+                  },
+                  {
+                    type: 'text',
+                    text: 'Extract all text from this resume exactly as written, preserving the structure (sections, bullet points, dates, job titles, company names). Output only the raw text content, no commentary, no summaries.',
+                  },
+                ],
+              }],
+            })
+            for await (const chunk of anthropicStream) {
+              if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+                fullText += chunk.delta.text
+                controller.enqueue(new TextEncoder().encode(' '))
+              }
+            }
+            let extractedText = fullText.replace(/\s{3,}/g, '\n\n').trim()
+            if (!extractedText || extractedText.length < 50) {
+              controller.enqueue(new TextEncoder().encode('\n\nERROR:Could not extract text from the file. Please try a different format.'))
+              controller.close()
+              return
+            }
+            if (extractedText.length > 12000) extractedText = extractedText.slice(0, 12000) + '\n[Resume truncated for length]'
+            controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ text: extractedText, filename: file.name })))
+            controller.close()
+          } catch (err) {
+            console.error('[parse-resume] error:', err)
+            controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to parse file.'))
+            controller.close()
+          }
+        }
       })
-      text = response.content[0].type === 'text' ? response.content[0].text : ''
+      return new Response(stream, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+      })
     } else {
       const mammoth = await import('mammoth')
       const result = await mammoth.extractRawText({ buffer })
       text = result.value
+      text = text.replace(/\s{3,}/g, '\n\n').trim()
+      if (!text || text.length < 50) {
+        return NextResponse.json({ error: 'Could not extract text from the file. Please try a different format.' }, { status: 422 })
+      }
+      if (text.length > 12000) text = text.slice(0, 12000) + '\n[Resume truncated for length]'
+      return NextResponse.json({ text, filename: file.name })
     }
-
-    text = text.replace(/\s{3,}/g, '\n\n').trim()
-    if (!text || text.length < 50) {
-      return NextResponse.json({ error: 'Could not extract text from the file. Please try a different format.' }, { status: 422 })
-    }
-
-    if (text.length > 12000) text = text.slice(0, 12000) + '\n[Resume truncated for length]'
-
-    return NextResponse.json({ text, filename: file.name })
   } catch (err) {
     console.error('parse-resume error:', err)
     return NextResponse.json({ error: 'Failed to parse file.' }, { status: 500 })

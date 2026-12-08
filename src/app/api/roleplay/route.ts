@@ -52,15 +52,34 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No messages' }, { status: 400 })
     }
 
-    const response = await client.messages.create({
-      model: 'claude-opus-4-8',
-      max_tokens: 300,
-      system: systemPrompt,
-      messages: anthropicMessages,
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await client.messages.stream({
+            model: 'claude-opus-4-8',
+            max_tokens: 300,
+            system: systemPrompt,
+            messages: anthropicMessages,
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ content: fullText })))
+          controller.close()
+        } catch (err) {
+          console.error('[roleplay] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to get response'))
+          controller.close()
+        }
+      }
     })
-
-    const content = response.content[0].type === 'text' ? response.content[0].text : ''
-    return NextResponse.json({ content })
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (err) {
     console.error('[roleplay] error:', err)
     return NextResponse.json({ error: 'Failed to get response' }, { status: 500 })

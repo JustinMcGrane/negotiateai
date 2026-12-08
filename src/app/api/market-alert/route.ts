@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
+export const maxDuration = 60
+
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 const REFRESH_HOURS = 168 // 7 days
@@ -29,26 +31,45 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Generate fresh alert
-    const msg = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 200,
-      messages: [{
-        role: 'user',
-        content: `Write a 2-sentence market insight for a ${role}. Include one specific salary trend or demand signal happening right now. Be specific, not generic. Sound like a recruiter sharing real intel, not a report. No headers, no bullets.`,
-      }],
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await client.messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 200,
+            messages: [{
+              role: 'user',
+              content: `Write a 2-sentence market insight for a ${role}. Include one specific salary trend or demand signal happening right now. Be specific, not generic. Sound like a recruiter sharing real intel, not a report. No headers, no bullets.`,
+            }],
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          const alert = fullText.trim()
+
+          const service = createServiceClient()
+          await service.from('profiles').update({
+            market_alert: alert,
+            market_alert_role: role,
+            market_alert_updated_at: new Date().toISOString(),
+          }).eq('id', user.id)
+
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ alert, role })))
+          controller.close()
+        } catch (err) {
+          console.error('[market-alert] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed'))
+          controller.close()
+        }
+      }
     })
-
-    const alert = msg.content[0].type === 'text' ? msg.content[0].text.trim() : ''
-
-    const service = createServiceClient()
-    await service.from('profiles').update({
-      market_alert: alert,
-      market_alert_role: role,
-      market_alert_updated_at: new Date().toISOString(),
-    }).eq('id', user.id)
-
-    return NextResponse.json({ alert, role })
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (err) {
     console.error('[market-alert]', err)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })

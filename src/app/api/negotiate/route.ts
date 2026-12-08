@@ -14,15 +14,34 @@ export async function POST(req: NextRequest) {
   try {
     const { messages, systemPrompt } = await req.json()
 
-    const msg = await getClient().messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 300,
-      system: systemPrompt,
-      messages,
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await getClient().messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 300,
+            system: systemPrompt,
+            messages,
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ reply: fullText })))
+          controller.close()
+        } catch (err) {
+          console.error('[negotiate] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed'))
+          controller.close()
+        }
+      }
     })
-
-    const reply = msg.content[0]?.type === 'text' ? (msg.content[0] as {type:string;text:string}).text : ''
-    return NextResponse.json({ reply })
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (e) {
     console.error(e)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })

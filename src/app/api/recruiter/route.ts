@@ -334,38 +334,56 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No messages to process' }, { status: 400 })
     }
 
-    const response = await client.messages.create({
-      model: isPro ? 'claude-opus-4-8' : 'claude-sonnet-4-6',
-      max_tokens: isPro ? 4096 : 1024,
-      system: systemPrompt,
-      messages: anthropicMessages,
-    })
-
-    const rawContent = response.content[0].type === 'text' ? response.content[0].text : ''
-
-    // Parse assessment completion signal for free users
-    let assessment = null
-    let content = rawContent
-    if (!isPro) {
-      const assessmentMatch = rawContent.match(/\[ASSESSMENT_COMPLETE\]([\s\S]*?)\[\/ASSESSMENT_COMPLETE\]/)
-      if (assessmentMatch) {
+    const stream = new ReadableStream({
+      async start(controller) {
         try {
-          assessment = JSON.parse(assessmentMatch[1])
-        } catch {}
-        content = rawContent.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim()
+          let rawContent = ''
+          const anthropicStream = await client.messages.stream({
+            model: isPro ? 'claude-opus-4-8' : 'claude-sonnet-4-6',
+            max_tokens: isPro ? 4096 : 1024,
+            system: systemPrompt,
+            messages: anthropicMessages,
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              rawContent += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+
+          // Parse assessment completion signal for free users
+          let assessment = null
+          let content = rawContent
+          if (!isPro) {
+            const assessmentMatch = rawContent.match(/\[ASSESSMENT_COMPLETE\]([\s\S]*?)\[\/ASSESSMENT_COMPLETE\]/)
+            if (assessmentMatch) {
+              try {
+                assessment = JSON.parse(assessmentMatch[1])
+              } catch {}
+              content = rawContent.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim()
+            }
+          }
+
+          if (isPro && messages.length % 2 === 0) {
+            extractAndSaveMemory(user.id, messages, memory)
+          }
+
+          if (messages.length >= 4 && messages.length % 4 === 0) {
+            saveSessionSummary(user.id, messages)
+          }
+
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ content, used: usage.used, limit: usage.limit, isPro, assessment })))
+          controller.close()
+        } catch (err) {
+          console.error('[recruiter] stream error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to get response'))
+          controller.close()
+        }
       }
-    }
-
-    if (isPro && messages.length % 2 === 0) {
-      extractAndSaveMemory(user.id, messages, memory)
-    }
-
-    // Save session summary for all logged-in users (free + pro) so Sarah remembers next session
-    if (messages.length >= 4 && messages.length % 4 === 0) {
-      saveSessionSummary(user.id, messages)
-    }
-
-    return NextResponse.json({ content, used: usage.used, limit: usage.limit, isPro, assessment })
+    })
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (err) {
     console.error('[recruiter] error:', err)
     return NextResponse.json({ error: 'Failed to get response' }, { status: 500 })

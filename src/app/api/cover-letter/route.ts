@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
-import { checkAndIncrementUsage, FREE_LIMITS } from '@/lib/usage'
+import { checkAndIncrementUsage } from '@/lib/usage'
 import { saveToolResult } from '@/lib/tool-results'
 
 export const maxDuration = 60
@@ -61,15 +61,34 @@ Instructions:
 
 Return only the letter text, no additional commentary.`
 
-    const response = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 1024,
-      messages: [{ role: 'user', content: prompt }],
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await client.messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 1024,
+            messages: [{ role: 'user', content: prompt }],
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          await saveToolResult(user.id, 'cover_letter', `Cover letter for ${jobTitle} at ${company}.`, { jobTitle, company, tone, letter: fullText.slice(0, 500) })
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ letter: fullText, used: usage.used, limit: usage.limit })))
+          controller.close()
+        } catch (err) {
+          console.error('[cover-letter] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Generation failed'))
+          controller.close()
+        }
+      }
     })
-
-    const letter = response.content[0].type === 'text' ? response.content[0].text : ''
-    await saveToolResult(user.id, 'cover_letter', `Cover letter for ${jobTitle} at ${company}.`, { jobTitle, company, tone, letter: letter.slice(0, 500) })
-    return NextResponse.json({ letter, used: usage.used, limit: usage.limit })
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (err) {
     console.error(err)
     return NextResponse.json({ error: 'Generation failed' }, { status: 500 })

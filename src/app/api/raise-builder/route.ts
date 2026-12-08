@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { getUserProfile, formatProfileContext } from '@/lib/profile-context'
 
+export const maxDuration = 60
+
 function getClient() { return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) }
 
 export async function POST(req: NextRequest) {
@@ -36,16 +38,35 @@ Return this JSON (use \\n for newlines in email):
   "timing": "1-2 sentences of advice on when and how to have this conversation"
 }`
 
-    const msg = await getClient().messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 1200,
-      messages: [{ role: 'user', content: prompt }],
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await getClient().messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 1200,
+            messages: [{ role: 'user', content: prompt }],
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          const match = fullText.match(/\{[\s\S]*\}/)
+          if (!match) throw new Error('No JSON in response')
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify(JSON.parse(match[0]))))
+          controller.close()
+        } catch (err) {
+          console.error('[raise-builder] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed'))
+          controller.close()
+        }
+      }
     })
-
-    const text = msg.content[0]?.type === 'text' ? (msg.content[0] as {type:string;text:string}).text : ''
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) throw new Error('No JSON in response')
-    return NextResponse.json(JSON.parse(match[0]))
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (e) {
     console.error(e)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })

@@ -297,8 +297,19 @@ export default function AnalyzePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ offerText }),
       })
-      const data = await res.json()
-      if (!res.ok || data.error) throw new Error(data.error || 'Analysis failed')
+      if (!res.ok) throw new Error('Analysis failed')
+      const reader = res.body?.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      while (reader) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+      }
+      const resultMarker = buffer.lastIndexOf('\n\nRESULT:')
+      const errorMarker = buffer.lastIndexOf('\n\nERROR:')
+      if (errorMarker !== -1 || resultMarker === -1) throw new Error('Analysis failed')
+      const data = JSON.parse(buffer.slice(resultMarker + 9))
       setResult(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')

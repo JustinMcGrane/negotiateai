@@ -56,19 +56,38 @@ Return this exact JSON structure with realistic US compensation data (salary in 
   "recommendedTarget": 130000
 }`
 
-    const msg = await getClient().messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 500,
-      messages: [{ role: 'user', content: prompt }],
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = ''
+          const anthropicStream = await getClient().messages.stream({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 500,
+            messages: [{ role: 'user', content: prompt }],
+          })
+          for await (const chunk of anthropicStream) {
+            if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+              fullText += chunk.delta.text
+              controller.enqueue(new TextEncoder().encode(' '))
+            }
+          }
+          const match = fullText.match(/\{[\s\S]*\}/)
+          if (!match) throw new Error('No JSON in response')
+          const parsed = JSON.parse(match[0])
+          trackUsage('comp-analyze')
+          await saveToolResult(user.id, 'compensation', `${role} in ${location}: p50 $${parsed.p50?.toLocaleString()}, recommended target $${parsed.recommendedTarget?.toLocaleString()}.`, { ...parsed, role, location, experience })
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify(parsed)))
+          controller.close()
+        } catch (err) {
+          console.error('[comp-analyze] error:', err)
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Analysis failed'))
+          controller.close()
+        }
+      }
     })
-
-    const text = msg.content[0].type === 'text' ? msg.content[0].text : ''
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) throw new Error('No JSON in response')
-    trackUsage('comp-analyze')
-    const parsed = JSON.parse(match[0])
-    await saveToolResult(user.id, 'compensation', `${role} in ${location}: p50 $${parsed.p50?.toLocaleString()}, recommended target $${parsed.recommendedTarget?.toLocaleString()}.`, { ...parsed, role, location, experience })
-    return NextResponse.json(parsed)
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+    })
   } catch (e) {
     console.error(e)
     return NextResponse.json({ error: 'Analysis failed' }, { status: 500 })
