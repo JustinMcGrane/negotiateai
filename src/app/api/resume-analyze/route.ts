@@ -37,10 +37,12 @@ export async function POST(req: NextRequest) {
   const { resumeText, targetRole, jobDescription } = await req.json()
   const hasJD = jobDescription && jobDescription.trim().length > 50
 
-  const resumeSnippet = resumeText.slice(0, 6000)
+  const resumeSnippet = resumeText.slice(0, 12000)
   const jdSnippet = hasJD ? jobDescription.slice(0, 1000) : null
 
   const prompt = `You are an expert resume coach. Analyze this resume and return ONLY valid JSON — no markdown, no code blocks, no commentary.
+
+IMPORTANT: Read all dates carefully and calculate tenure accurately from the exact dates shown. Never estimate or infer tenure — use only what is explicitly written on the resume.
 ${targetRole ? `\nTarget role: ${targetRole}` : ''}${jdSnippet ? `\nJob description:\n${jdSnippet}` : ''}
 
 Resume:
