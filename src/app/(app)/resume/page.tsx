@@ -244,8 +244,25 @@ export default function ResumePage() {
       const form = new FormData()
       form.append('file', file)
       const res = await fetch('/api/parse-resume', { method: 'POST', body: form })
-      const data = await res.json()
-      if (!res.ok) { setError(data.error ?? 'Failed to read file.'); return }
+      if (!res.ok) { setError('Failed to read file.'); return }
+      const contentType = res.headers.get('content-type') ?? ''
+      let data: { text: string; filename: string }
+      if (contentType.includes('text/plain')) {
+        const reader = res.body?.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+        while (reader) {
+          const { done, value } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+        }
+        const resultMarker = buffer.lastIndexOf('\n\nRESULT:')
+        const errorMarker = buffer.lastIndexOf('\n\nERROR:')
+        if (errorMarker !== -1 || resultMarker === -1) { setError('Failed to read file. Try pasting the text instead.'); return }
+        data = JSON.parse(buffer.slice(resultMarker + 9))
+      } else {
+        data = await res.json()
+      }
       setText(data.text)
       setUploadedFilename(data.filename)
     } catch {

@@ -105,8 +105,25 @@ function ResumeCoachInner() {
       const form = new FormData()
       form.append('file', file)
       const parseRes = await fetch('/api/parse-resume', { method: 'POST', body: form })
-      const parseData = await parseRes.json()
-      if (!parseRes.ok) { setUploadError(parseData.error ?? 'Failed to read file.'); setStep('upload'); return }
+      if (!parseRes.ok) { setUploadError('Failed to read file.'); setStep('upload'); return }
+      const parseContentType = parseRes.headers.get('content-type') ?? ''
+      let parseData: { text: string; filename: string }
+      if (parseContentType.includes('text/plain')) {
+        const reader = parseRes.body?.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+        while (reader) {
+          const { done, value } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+        }
+        const resultMarker = buffer.lastIndexOf('\n\nRESULT:')
+        const errorMarker = buffer.lastIndexOf('\n\nERROR:')
+        if (errorMarker !== -1 || resultMarker === -1) { setUploadError('Failed to read file. Try pasting the text instead.'); setStep('upload'); return }
+        parseData = JSON.parse(buffer.slice(resultMarker + 9))
+      } else {
+        parseData = await parseRes.json()
+      }
 
       setResumeText(parseData.text)
       setResumeFilename(parseData.filename)
