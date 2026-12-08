@@ -74,30 +74,45 @@ Return this JSON (keep all string values to 1-2 sentences max):
   "jdKeywordsMissing": ["kw1", "kw2", "kw3", "kw4", "kw5"]` : ''}
 }`
 
-  try {
-    const response = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 1500,
-      temperature: 0,
-      messages: [{ role: 'user', content: prompt }],
-    })
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        let fullText = ''
+        const anthropicStream = await client.messages.stream({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1500,
+          messages: [{ role: 'user', content: prompt }],
+        })
 
-    const fullText = response.content[0].type === 'text' ? response.content[0].text : ''
-    const jsonMatch = fullText.match(/\{[\s\S]*\}/)
-    if (!jsonMatch) throw new Error('No JSON in response')
-    const parsed = JSON.parse(jsonMatch[0])
+        for await (const chunk of anthropicStream) {
+          if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+            fullText += chunk.delta.text
+            controller.enqueue(new TextEncoder().encode(' '))
+          }
+        }
 
-    const sarahUpgradeMessage = !isPro
-      ? `I've identified exactly what's holding your resume back. With Pro, I can rewrite your entire resume line by line and tailor it to specific job descriptions.`
-      : null
+        const jsonMatch = fullText.match(/\{[\s\S]*\}/)
+        if (!jsonMatch) throw new Error('No JSON in response')
+        const parsed = JSON.parse(jsonMatch[0])
 
-    await saveToolResult(user.id, 'resume', `Resume scored ${parsed.overallScore}/100 (ATS: ${parsed.atsScore}). Top issues: ${(parsed.criticalIssues ?? []).slice(0, 2).join('; ')}.`, parsed)
+        const sarahUpgradeMessage = !isPro
+          ? `I've identified exactly what's holding your resume back. With Pro, I can rewrite your entire resume line by line and tailor it to specific job descriptions.`
+          : null
 
-    return new Response(JSON.stringify({ ...parsed, used: usage.used, limit: usage.limit, sarahUpgradeMessage }), {
-      headers: { 'Content-Type': 'application/json' },
-    })
-  } catch (err) {
-    console.error('resume-analyze error:', err)
-    return new Response(JSON.stringify({ error: 'Analysis failed' }), { status: 500 })
-  }
+        await saveToolResult(user.id, 'resume', `Resume scored ${parsed.overallScore}/100 (ATS: ${parsed.atsScore}). Top issues: ${(parsed.criticalIssues ?? []).slice(0, 2).join('; ')}.`, parsed)
+
+        const result = JSON.stringify({ ...parsed, used: usage.used, limit: usage.limit, sarahUpgradeMessage })
+        controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + result))
+        controller.close()
+      } catch (err) {
+        console.error('resume-analyze error:', err)
+        controller.enqueue(new TextEncoder().encode('\n\nERROR:Analysis failed'))
+        controller.close()
+      }
+    }
+  })
+
+  return new Response(stream, {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+  })
 }
