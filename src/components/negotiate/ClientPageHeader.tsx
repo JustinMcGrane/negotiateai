@@ -38,13 +38,14 @@ export function ClientPageHeader({ title, description }: Props) {
     function handleClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
-    document.addEventListener('click', handleClick, true)
-    return () => document.removeEventListener('click', handleClick, true)
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
   async function handleLogout() {
+    setOpen(false)
     await createClient().auth.signOut()
-    window.location.href = '/'
+    window.location.href = '/login'
   }
 
   const pc = planConfig[plan] ?? planConfig.free
@@ -73,7 +74,7 @@ export function ClientPageHeader({ title, description }: Props) {
         {/* Avatar + dropdown */}
         <div ref={ref} style={{ position: 'relative' }}>
           <button
-            onClick={(e) => { e.stopPropagation(); setOpen(o => !o) }}
+            onClick={() => setOpen(o => !o)}
             style={{
               width: 32, height: 32, borderRadius: '50%',
               background: '#2D6EA8', color: '#fff',
