@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ProGate } from '@/components/negotiate/ProGate'
 import { useState } from 'react'
 import { ToolPage } from '@/components/negotiate/ToolPage'
+import { readStream } from '@/lib/readStream'
 
 type Milestone = { year: string; role: string; salary: string; milestone: string }
 type Result = { summary: string; milestones: Milestone[]; salaryGrowth: string; keyMoves: string[]; risks: string[] }
@@ -22,13 +23,14 @@ export default function CareerTimelinePage() {
     setError('')
     try {
       const res = await fetch('/api/career-timeline', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
-      const data = await res.json()
       if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
         if (data?.error === 'elite_required') setError('UPGRADE_REQUIRED')
         else setError('Generation failed. Please try again.')
         return
       }
-      setResult(data)
+      const data = await readStream(res)
+      setResult(data as Result)
     } catch { setError('Generation failed. Please try again.') }
     setLoading(false)
   }

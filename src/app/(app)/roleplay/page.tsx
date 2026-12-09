@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Send, RotateCcw, Briefcase, Search, Users, Lock, MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { readStream } from '@/lib/readStream'
 import { ROLEPLAY_CHARACTERS } from '@/lib/roleplay-characters'
 import type { RoleplayCharacter } from '@/lib/roleplay-characters'
 
@@ -81,9 +82,9 @@ export default function RoleplayPage() {
           scenario,
         }),
       })
-      const data = await res.json()
+      const data = await readStream(res)
       if (data.content) {
-        setMessages(prev => [...prev, { role: 'assistant', content: data.content }])
+        setMessages(prev => [...prev, { role: 'assistant', content: data.content as string }])
         setTurnCount(t => t + 1)
       }
     } catch {
@@ -296,8 +297,8 @@ export default function RoleplayPage() {
                         }]
                       })
                     })
-                    const data = await res.json()
-                    const match = data.reply?.match(/\{[\s\S]*\}/)
+                    const data = await readStream(res)
+                    const match = (data.reply as string)?.match(/\{[\s\S]*\}/)
                     if (match) setDebriefFeedback(JSON.parse(match[0]))
                   } catch {}
                   setDebriefLoading(false)

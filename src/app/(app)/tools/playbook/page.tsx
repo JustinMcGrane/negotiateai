@@ -4,6 +4,7 @@ import { ProGate } from '@/components/negotiate/ProGate'
 import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { ToolPage } from '@/components/negotiate/ToolPage'
+import { readStream } from '@/lib/readStream'
 
 interface Step { title: string; body: string }
 interface Result { steps: Step[] }
@@ -30,13 +31,14 @@ export default function Playbook() {
     e.preventDefault(); setLoading(true); setError('')
     try {
       const res = await fetch('/api/playbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
-      const data = await res.json()
       if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
         if (data?.error === 'elite_required') setError('UPGRADE_REQUIRED')
         else setError('Generation failed. Please try again.')
         return
       }
-      setResult(data)
+      const data = await readStream(res)
+      setResult(data as unknown as Result)
     } catch { setError('Generation failed. Please try again.') }
     setLoading(false)
   }

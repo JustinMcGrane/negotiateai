@@ -4,6 +4,7 @@ import { ProGate } from '@/components/negotiate/ProGate'
 import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { ToolPage } from '@/components/negotiate/ToolPage'
+import { readStream } from '@/lib/readStream'
 
 interface Result { subject: string; email: string; talkingPoints: string[]; timing: string }
 
@@ -35,13 +36,14 @@ export default function RaiseBuilder() {
     e.preventDefault(); setLoading(true); setError('')
     try {
       const res = await fetch('/api/raise-builder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
-      const data = await res.json()
       if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
         if (data?.error === 'elite_required') setError('UPGRADE_REQUIRED')
         else setError('Generation failed. Please try again.')
         return
       }
-      setResult(data)
+      const data = await readStream(res)
+      setResult(data as unknown as Result)
     } catch { setError('Generation failed. Please try again.') }
     setLoading(false)
   }

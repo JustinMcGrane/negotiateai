@@ -4,6 +4,7 @@ import { ProGate } from '@/components/negotiate/ProGate'
 import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { ToolPage } from '@/components/negotiate/ToolPage'
+import { readStream } from '@/lib/readStream'
 
 type Result = { assessment: string; timeline: string; gaps: { area: string; action: string }[]; milestones: { month: string; goal: string }[]; script: string }
 
@@ -31,13 +32,14 @@ export default function PromotionPlannerPage() {
     setError('')
     try {
       const res = await fetch('/api/promotion-planner', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
-      const data = await res.json()
       if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
         if (data?.error === 'elite_required') setError('UPGRADE_REQUIRED')
         else setError('Generation failed. Please try again.')
         return
       }
-      setResult(data)
+      const data = await readStream(res)
+      setResult(data as Result)
     } catch { setError('Generation failed. Please try again.') }
     setLoading(false)
   }

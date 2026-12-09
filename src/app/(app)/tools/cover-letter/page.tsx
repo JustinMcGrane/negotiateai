@@ -4,6 +4,7 @@ import { Sparkles, Copy, Check } from 'lucide-react'
 import { UpgradeModal } from '@/components/negotiate/UpgradeModal'
 import { ProGate } from '@/components/negotiate/ProGate'
 import posthog from 'posthog-js'
+import { readStream } from '@/lib/readStream'
 
 export default function CoverLetterPage() {
   const [jobTitle, setJobTitle] = useState('')
@@ -33,9 +34,9 @@ export default function CoverLetterPage() {
         setShowUpgradeModal(true)
         return
       }
-      const data = await res.json()
+      const data = await readStream(res)
       posthog.capture('cover_letter_generated', { company, tone })
-      setLetter(data.letter || '')
+      setLetter(data.letter as string || '')
     } catch {
       setError('Generation failed. Please try again.')
     } finally {
