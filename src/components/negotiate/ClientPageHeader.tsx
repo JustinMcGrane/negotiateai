@@ -44,7 +44,8 @@ export function ClientPageHeader({ title, description }: Props) {
 
   async function handleLogout() {
     setOpen(false)
-    await createClient().auth.signOut()
+    // POST to server-side logout so the cookie is cleared atomically before redirect
+    await fetch('/api/logout', { method: 'POST' })
     window.location.href = '/login'
   }
 
