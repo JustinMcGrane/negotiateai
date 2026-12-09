@@ -7,6 +7,22 @@ import Image from 'next/image'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 
+async function readStream(res: Response): Promise<Record<string, unknown>> {
+  const reader = res.body?.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  while (reader) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+  }
+  const marker = buffer.lastIndexOf('\n\nRESULT:')
+  if (marker !== -1) return JSON.parse(buffer.slice(marker + 9))
+  const errMarker = buffer.lastIndexOf('\n\nERROR:')
+  if (errMarker !== -1) throw new Error(buffer.slice(errMarker + 8))
+  throw new Error('No result in stream')
+}
+
 function looksLikeResume(text: string) {
   const markers = ['experience', 'education', 'skills', 'summary', 'work history']
   const lower = text.toLowerCase()
@@ -192,17 +208,14 @@ function SarahChat() {
       const form = new FormData()
       form.append('file', file)
       const res = await fetch('/api/parse-resume', { method: 'POST', body: form })
-      const data = await res.json()
-      if (!res.ok) {
-        setUploadError(data.error ?? 'Failed to read file.')
-        return
-      }
-      setResumeText(data.text)
-      setResumeFilename(data.filename)
+      if (!res.ok) { setUploadError('Failed to read file.'); return }
+      const data = await readStream(res)
+      setResumeText(data.text as string)
+      setResumeFilename(data.filename as string)
       setUploadCount(c => c + 1)
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: `I've read your resume (${data.filename}). I can see your experience, skills, and background. What would you like help with — feedback on how it reads, rewriting specific sections, ATS optimization, or something else?`,
+        content: `I've read your resume (${data.filename as string}). I can see your experience, skills, and background. What would you like help with — feedback on how it reads, rewriting specific sections, ATS optimization, or something else?`,
       }])
       // Kick off ATS score in background
       setAtsLoading(true)
@@ -210,7 +223,7 @@ function SarahChat() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ resumeText: data.text, jobDescription: jobDescriptionSaved || undefined }),
-      }).then(r => r.json()).then(d => { if (d.overallScore !== undefined) setAtsScore(d) }).catch(() => {}).finally(() => setAtsLoading(false))
+      }).then(r => readStream(r)).then(d => { if (d.overallScore !== undefined) setAtsScore(d as Parameters<typeof setAtsScore>[0]) }).catch(() => {}).finally(() => setAtsLoading(false))
     } catch {
       setUploadError('Something went wrong. Please try again.')
     } finally {
@@ -269,8 +282,8 @@ function SarahChat() {
           systemPrompt: 'You generate short follow-up question suggestions. Return only a JSON array of 3 strings.',
         }),
       })
-      const data = await res.json()
-      const match = data.reply?.match(/\[[\s\S]*?\]/)
+      const data = await readStream(res)
+      const match = (data.reply as string | undefined)?.match(/\[[\s\S]*?\]/)
       if (match) {
         const prompts = JSON.parse(match[0])
         if (Array.isArray(prompts)) setSuggestedPrompts(prompts.slice(0, 3))
@@ -326,14 +339,13 @@ function SarahChat() {
           ...(resumeText ? { resumeContext: resumeText } : {}),
         }),
       })
-      const data = await res.json()
-
       if (!res.ok) {
         setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I ran into an issue. Try again in a moment." }])
         return
       }
+      const data = await readStream(res)
 
-      let replyContent = data.content
+      let replyContent = data.content as string
       // Strip assessment tags for cleaner display
       replyContent = replyContent.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim()
 
