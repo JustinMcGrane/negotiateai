@@ -7,6 +7,22 @@ import posthog from 'posthog-js'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 
+async function readStream(res: Response): Promise<Record<string, unknown>> {
+  const reader = res.body?.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  while (reader) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+  }
+  const marker = buffer.lastIndexOf('\n\nRESULT:')
+  if (marker !== -1) return JSON.parse(buffer.slice(marker + 9))
+  const errMarker = buffer.lastIndexOf('\n\nERROR:')
+  if (errMarker !== -1) throw new Error(buffer.slice(errMarker + 8))
+  throw new Error('No result in stream')
+}
+
 const FREE_LIMIT = 10
 
 function getFreeIntro(firstName?: string | null) {
@@ -125,10 +141,10 @@ function RecruiterPageInner() {
       const form = new FormData()
       form.append('file', file)
       const res = await fetch('/api/parse-resume', { method: 'POST', body: form })
-      const data = await res.json()
-      if (!res.ok) { setUploadError(data.error ?? 'Failed to read file.'); return }
-      setResumeText(data.text)
-      setResumeFilename(data.filename)
+      if (!res.ok) { setUploadError('Failed to read file.'); return }
+      const data = await readStream(res)
+      setResumeText(data.text as string)
+      setResumeFilename(data.filename as string)
       setMessages(prev => [...prev, {
         role: 'assistant',
         content: `I've read your resume (${data.filename}). I can see your experience, skills, and background. What would you like help with — feedback on how it reads, rewriting specific sections, ATS optimization, or something else?`,
@@ -157,12 +173,12 @@ function RecruiterPageInner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: allMessages, resumeContext: resumeText }),
       })
-      const data = await res.json()
 
       if (res.status === 429) {
+        const errData = await res.json().catch(() => ({}))
         setLimitReached(true)
         setUsed(FREE_LIMIT)
-        if (data.upgradeHook) setUpgradeHook(data.upgradeHook)
+        if (errData.upgradeHook) setUpgradeHook(errData.upgradeHook)
         posthog.capture('upgrade_modal_shown', { feature: 'recruiter' })
         setShowUpgradeModal(true)
         return
@@ -173,7 +189,9 @@ function RecruiterPageInner() {
         return
       }
 
-      if (data.used !== undefined) setUsed(data.used)
+      const data = await readStream(res)
+
+      if (data.used !== undefined) setUsed(data.used as number)
       posthog.capture('sarah_message_sent', { message_count: data.used ?? 0 })
 
       if (data.isPro && !isPro) {
@@ -185,13 +203,13 @@ function RecruiterPageInner() {
           setMessages([
             { role: 'assistant', content: getProIntro() },
             userMsg,
-            { role: 'assistant', content: data.content },
+            { role: 'assistant', content: data.content as string },
           ])
           return
         }
       }
 
-      setMessages(prev => [...prev, { role: 'assistant', content: data.content }])
+      setMessages(prev => [...prev, { role: 'assistant', content: data.content as string }])
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       setMessages(prev => [...prev, { role: 'assistant', content: `Error: ${msg}` }])
