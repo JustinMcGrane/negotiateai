@@ -2,6 +2,10 @@ export function GET() {
   const body = `User-agent: *
 Allow: /
 
+# Block Next.js build assets — not useful content
+Disallow: /_next/static/
+Disallow: /_next/image
+
 # Auth pages
 Disallow: /login
 Disallow: /signup

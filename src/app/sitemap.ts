@@ -63,6 +63,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8 as const,
     })),
 
+    // Blog index
+    { url: `${base}/blog`, lastModified: D('2026-12-10'), priority: 0.8 },
+
     // Blog — negotiation
     { url: `${base}/blog/how-to-negotiate-salary-offer`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/blog/how-to-negotiate-salary-after-job-offer`, lastModified: D('2026-12-08'), priority: 0.8 },
