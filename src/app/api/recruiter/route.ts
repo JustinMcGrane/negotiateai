@@ -212,21 +212,41 @@ export async function POST(req: NextRequest) {
         .map((m: { role: string; content: string }) => ({ role: m.role as 'user' | 'assistant', content: m.content }))
       while (anthropicMessages.length > 0 && anthropicMessages[0].role === 'assistant') anthropicMessages.shift()
       if (anthropicMessages.length === 0) return NextResponse.json({ error: 'No messages' }, { status: 400 })
-      const response = await client.messages.create({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1024,
-        system: systemPrompt,
-        messages: anthropicMessages,
+      const guestStream = new ReadableStream({
+        async start(controller) {
+          try {
+            let rawContent = ''
+            const anthropicStream = await client.messages.stream({
+              model: 'claude-sonnet-4-6',
+              max_tokens: 1024,
+              system: systemPrompt,
+              messages: anthropicMessages,
+            })
+            for await (const chunk of anthropicStream) {
+              if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
+                rawContent += chunk.delta.text
+                controller.enqueue(new TextEncoder().encode(' '))
+              }
+            }
+            let assessment = null
+            let content = rawContent
+            const assessmentMatch = rawContent.match(/\[ASSESSMENT_COMPLETE\]([\s\S]*?)\[\/ASSESSMENT_COMPLETE\]/)
+            if (assessmentMatch) {
+              try { assessment = JSON.parse(assessmentMatch[1]) } catch {}
+              content = rawContent.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim()
+            }
+            controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ content, used: guest.used, limit: GUEST_LIMIT, isPro: false, assessment })))
+            controller.close()
+          } catch (err) {
+            console.error('[recruiter] guest stream error:', err)
+            controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to get response'))
+            controller.close()
+          }
+        }
       })
-      const rawContent = response.content[0].type === 'text' ? response.content[0].text : ''
-      let assessment = null
-      let content = rawContent
-      const assessmentMatch = rawContent.match(/\[ASSESSMENT_COMPLETE\]([\s\S]*?)\[\/ASSESSMENT_COMPLETE\]/)
-      if (assessmentMatch) {
-        try { assessment = JSON.parse(assessmentMatch[1]) } catch {}
-        content = rawContent.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim()
-      }
-      return NextResponse.json({ content, used: guest.used, limit: GUEST_LIMIT, isPro: false, assessment })
+      return new Response(guestStream, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
+      })
     }
 
     const { data: profile } = await supabase
