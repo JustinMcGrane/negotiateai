@@ -84,8 +84,18 @@ export function HeroWidget() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: title.trim(), location: location.trim(), salary: salaryNum }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed')
+      if (!res.ok) throw new Error('Failed')
+      const reader = res.body?.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      while (reader) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+      }
+      const resultMarker = buffer.lastIndexOf('\n\nRESULT:')
+      if (resultMarker === -1) throw new Error('Failed')
+      const data = JSON.parse(buffer.slice(resultMarker + 9))
       setResult(data)
       setStep('result')
     } catch {
