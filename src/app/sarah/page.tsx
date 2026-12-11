@@ -232,6 +232,14 @@ function SarahChat() {
       }])
       // Focus textarea so user can immediately type their question about the file
       setTimeout(() => textareaRef.current?.focus(), 50)
+      // Persist resume to Sarah's memory so she remembers it next session (Pro users)
+      if (isPro) {
+        fetch('/api/save-resume-memory', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resumeText: data.text, filename: data.filename }),
+        }).catch(() => {})
+      }
       // Auto-save to resume vault
       const title = (data.filename as string).replace(/\.[^.]+$/, '')
       fetch('/api/save-resume', {

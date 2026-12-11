@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -353,9 +353,13 @@ export async function POST(req: NextRequest) {
         console.error('[recruiter] memory error:', memoryError)
       }
       memory = (memoryData?.context as Record<string, string>) ?? {}
+      // If no resume was uploaded this session but one exists in memory, use it
+      const effectiveResumeSection = resumeSection || (memory.resumeText
+        ? `\n\nThe user has a resume on file (uploaded ${memory.resumeFilename ? `as "${memory.resumeFilename}"` : 'previously'}). Here is the extracted text:\n---\n${memory.resumeText}\n---\nRead it carefully and use it to give specific, grounded advice. Reference actual content from the resume, not generic advice.`
+        : '')
       const toolResults = await getToolResults(user.id)
       const toolResultsContext = formatToolResultsForSarah(toolResults)
-      systemPrompt = buildProSystemPrompt(memory, [profileContext, sessionMemorySection, resumeSection].filter(Boolean).join('\n\n'), toolResultsContext)
+      systemPrompt = buildProSystemPrompt(memory, [profileContext, sessionMemorySection, effectiveResumeSection].filter(Boolean).join('\n\n'), toolResultsContext)
     }
 
     const anthropicMessages = messages
@@ -405,11 +409,11 @@ export async function POST(req: NextRequest) {
           }
 
           if (isPro && messages.length % 2 === 0) {
-            extractAndSaveMemory(user.id, messages, memory)
+            after(() => extractAndSaveMemory(user.id, messages, memory))
           }
 
           if (messages.length >= 4 && messages.length % 4 === 0) {
-            saveSessionSummary(user.id, messages)
+            after(() => saveSessionSummary(user.id, messages))
           }
 
           controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ content, used: usage.used, limit: usage.limit, isPro, assessment })))
