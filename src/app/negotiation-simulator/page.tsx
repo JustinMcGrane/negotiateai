@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Salary Negotiation Practice — AI Roleplay & Scored Feedback | Hayven',
   description: 'Practice negotiating before the real call. Run realistic scenarios against an AI recruiter, get scored feedback on every response, and walk in knowing exactly what to say.',
-  alternates: { canonical: 'https://www.gethayven.com/negotiation-simulator' },
+  alternates: { canonical: 'https://gethayven.com/negotiation-simulator' },
   openGraph: {
     title: 'Salary Negotiation Practice — AI Roleplay & Scored Feedback | Hayven',
     description: 'Practice against an AI recruiter before the real call. Scored feedback on every response. Free.',
@@ -57,7 +57,7 @@ const schema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Salary Negotiation Practice Simulator',
-  url: 'https://www.gethayven.com/negotiation-simulator',
+  url: 'https://gethayven.com/negotiation-simulator',
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },

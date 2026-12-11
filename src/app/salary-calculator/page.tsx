@@ -5,11 +5,11 @@ import { ArrowRight } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'Salary Calculators: Know Your Worth, Calculate Your Raise | Hayven',
   description: 'Free salary calculators: raise calculator, salary-to-hourly converter, paycheck calculator, and equity calculator. Plus AI-powered market rate analysis with Sarah.',
-  alternates: { canonical: 'https://www.gethayven.com/salary-calculator' },
+  alternates: { canonical: 'https://gethayven.com/salary-calculator' },
   openGraph: {
     title: 'Salary Calculators: Know Your Worth, Calculate Your Raise | Hayven',
     description: 'Free salary calculators for raises, hourly rates, paychecks, and equity — plus AI market rate analysis.',
-    url: 'https://www.gethayven.com/salary-calculator',
+    url: 'https://gethayven.com/salary-calculator',
     type: 'website',
   },
   twitter: {
@@ -52,7 +52,7 @@ const jsonLd = {
     {
       '@type': 'WebApplication',
       name: 'Hayven Salary Calculators',
-      url: 'https://www.gethayven.com/salary-calculator',
+      url: 'https://gethayven.com/salary-calculator',
       description: 'A suite of free salary calculators — raise calculator, salary-to-hourly converter, paycheck calculator, and equity calculator.',
       applicationCategory: 'FinanceApplication',
       operatingSystem: 'Web',
@@ -77,8 +77,8 @@ const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.gethayven.com' },
-    { '@type': 'ListItem', position: 2, name: 'Salary Calculator', item: 'https://www.gethayven.com/salary-calculator' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://gethayven.com' },
+    { '@type': 'ListItem', position: 2, name: 'Salary Calculator', item: 'https://gethayven.com/salary-calculator' },
   ],
 }
 

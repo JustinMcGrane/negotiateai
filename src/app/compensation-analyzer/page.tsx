@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Salary Market Rate Tool — See What You Should Be Earning | Hayven',
   description: 'Find out if you\'re underpaid in 60 seconds. Enter your role, city, and level — get your p25–p90 salary range and a negotiation tip tailored to your market. Free.',
-  alternates: { canonical: 'https://www.gethayven.com/compensation-analyzer' },
+  alternates: { canonical: 'https://gethayven.com/compensation-analyzer' },
   openGraph: {
     title: 'Salary Market Rate Tool — See What You Should Be Earning | Hayven',
     description: 'Find out if you\'re underpaid in 60 seconds. Get your salary range by role, city, and level. Free.',
@@ -23,7 +23,7 @@ const softwareSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Salary Market Rate Analyzer',
-  url: 'https://www.gethayven.com/compensation-analyzer',
+  url: 'https://gethayven.com/compensation-analyzer',
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   offers: [

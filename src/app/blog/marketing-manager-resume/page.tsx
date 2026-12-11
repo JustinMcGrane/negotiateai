@@ -4,12 +4,12 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Marketing Manager Resume: Examples, Templates & Tips (2026) | Hayven',
   description: 'Marketing manager resume examples that get interviews. Learn what metrics to include, how to write bullets that prove ROI, and what hiring managers actually want to see.',
-  alternates: { canonical: 'https://www.gethayven.com/blog/marketing-manager-resume' },
+  alternates: { canonical: 'https://gethayven.com/blog/marketing-manager-resume' },
   openGraph: {
     type: 'article',
-    images: [{ url: 'https://www.gethayven.com/blog/marketing-manager-resume/opengraph-image' }],
+    images: [{ url: 'https://gethayven.com/blog/marketing-manager-resume/opengraph-image' }],
   },
-  twitter: { card: 'summary_large_image', images: ['https://www.gethayven.com/blog/marketing-manager-resume/opengraph-image'] },
+  twitter: { card: 'summary_large_image', images: ['https://gethayven.com/blog/marketing-manager-resume/opengraph-image'] },
 }
 
 
@@ -20,10 +20,10 @@ const articleSchema = {
   description: 'Marketing manager resume examples that get interviews.',
   datePublished: '2026-08-01',
   dateModified: '2026-09-23',
-  url: 'https://www.gethayven.com/blog/marketing-manager-resume',
-  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://www.gethayven.com' },
+  url: 'https://gethayven.com/blog/marketing-manager-resume',
+  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://gethayven.com' },
   author: { '@type': 'Organization', name: 'Hayven' },
-  image: { '@type': 'ImageObject', url: 'https://www.gethayven.com/og-image.png', width: 1200, height: 630 },
+  image: { '@type': 'ImageObject', url: 'https://gethayven.com/og-image.png', width: 1200, height: 630 },
 }
 export default function Article() {
   return (

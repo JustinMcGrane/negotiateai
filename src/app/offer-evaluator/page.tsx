@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Job Offer Evaluator — Score & Know What to Counter | Hayven',
   description: 'Is the offer good? Get a 0–100 score across salary, equity, benefits, and total comp. See exactly what\'s below market, what to push on, and what to say. Free.',
-  alternates: { canonical: 'https://www.gethayven.com/offer-evaluator' },
+  alternates: { canonical: 'https://gethayven.com/offer-evaluator' },
   openGraph: {
     title: 'Job Offer Evaluator — Score & Know What to Counter | Hayven',
     description: 'Score any offer 0–100. See what\'s below market and exactly what to push on before you sign.',
@@ -23,7 +23,7 @@ const softwareSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Job Offer Evaluator',
-  url: 'https://www.gethayven.com/offer-evaluator',
+  url: 'https://gethayven.com/offer-evaluator',
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   offers: [

@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Project Manager Resume — AI Builder & Templates | Hayven',
   description: 'Build a project manager resume that gets interviews. AI-powered ATS scoring, bullet rewrites, and PM-specific keyword analysis. Free to start.',
-  alternates: { canonical: 'https://www.gethayven.com/resume-builder/project-manager' },
+  alternates: { canonical: 'https://gethayven.com/resume-builder/project-manager' },
   openGraph: { title: 'Project Manager Resume Builder | Hayven', description: 'AI resume builder for project managers. ATS scoring, bullet rewrites, and PM templates.' },
 }
 

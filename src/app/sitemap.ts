@@ -6,7 +6,7 @@ import { SALARY_ROLES } from '@/lib/salaries/roles'
 const D = (s: string) => new Date(s)
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = 'https://www.gethayven.com'
+  const base = 'https://gethayven.com'
 
   return [
     // Core

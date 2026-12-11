@@ -4,12 +4,12 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'How to Negotiate a SaaS Job Offer: Scripts & Strategy | Hayven',
   description: 'A complete guide to negotiating a SaaS job offer. Scripts, objection handlers, what to ask for beyond base salary, and how to get the most out of your tech offer.',
-  alternates: { canonical: 'https://www.gethayven.com/blog/how-to-negotiate-saas-job-offer' },
+  alternates: { canonical: 'https://gethayven.com/blog/how-to-negotiate-saas-job-offer' },
   openGraph: {
     type: 'article',
-    images: [{ url: 'https://www.gethayven.com/blog/how-to-negotiate-saas-job-offer/opengraph-image' }],
+    images: [{ url: 'https://gethayven.com/blog/how-to-negotiate-saas-job-offer/opengraph-image' }],
   },
-  twitter: { card: 'summary_large_image', images: ['https://www.gethayven.com/blog/how-to-negotiate-saas-job-offer/opengraph-image'] },
+  twitter: { card: 'summary_large_image', images: ['https://gethayven.com/blog/how-to-negotiate-saas-job-offer/opengraph-image'] },
 }
 
 
@@ -20,10 +20,10 @@ const articleSchema = {
   description: 'A complete guide to negotiating a SaaS job offer.',
   datePublished: '2026-08-01',
   dateModified: '2026-09-23',
-  url: 'https://www.gethayven.com/blog/how-to-negotiate-saas-job-offer',
-  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://www.gethayven.com' },
+  url: 'https://gethayven.com/blog/how-to-negotiate-saas-job-offer',
+  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://gethayven.com' },
   author: { '@type': 'Organization', name: 'Hayven' },
-  image: { '@type': 'ImageObject', url: 'https://www.gethayven.com/og-image.png', width: 1200, height: 630 },
+  image: { '@type': 'ImageObject', url: 'https://gethayven.com/og-image.png', width: 1200, height: 630 },
 }
 export default function Article() {
   return (

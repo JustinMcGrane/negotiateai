@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
 
     // Send welcome email via Resend
     const resendKey = process.env.RESEND_API_KEY
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.gethayven.com'
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://gethayven.com'
     if (resendKey) {
       const html = `<!DOCTYPE html>
 <html lang="en">
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
 
         <!-- Footer -->
         <tr><td style="padding:24px 0 0;">
-          <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.6;">You received this because you signed up for early access at <a href="https://www.gethayven.com" style="color:#94a3b8;text-decoration:none;">gethayven.com</a>. &nbsp;<a href="${appUrl}/unsubscribe" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a></p>
+          <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.6;">You received this because you signed up for early access at <a href="https://gethayven.com" style="color:#94a3b8;text-decoration:none;">gethayven.com</a>. &nbsp;<a href="${appUrl}/unsubscribe" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a></p>
         </td></tr>
 
       </table>

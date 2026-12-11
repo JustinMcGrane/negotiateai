@@ -5,11 +5,11 @@ import { ArrowRight, CheckCircle } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'Salary Negotiation: The Complete Guide | Hayven',
   description: 'Learn how to negotiate salary with confidence. Step-by-step guide covering market research, counter-offer strategies, negotiation scripts, email templates, and how to handle pushback.',
-  alternates: { canonical: 'https://www.gethayven.com/salary-negotiation' },
+  alternates: { canonical: 'https://gethayven.com/salary-negotiation' },
   openGraph: {
     title: 'Salary Negotiation: The Complete Guide | Hayven',
     description: 'Step-by-step guide to negotiating your salary. Market research, counter-offer strategies, negotiation scripts, and email templates.',
-    url: 'https://www.gethayven.com/salary-negotiation',
+    url: 'https://gethayven.com/salary-negotiation',
     type: 'article',
   },
   twitter: {
@@ -53,13 +53,13 @@ const jsonLd = {
       '@type': 'Article',
       headline: 'Salary Negotiation: The Complete Guide to Getting Paid What You\'re Worth',
       description: 'A comprehensive guide to salary negotiation — from market research to counter-offer scripts and handling objections.',
-      url: 'https://www.gethayven.com/salary-negotiation',
+      url: 'https://gethayven.com/salary-negotiation',
       datePublished: '2026-10-16',
       dateModified: '2026-10-16',
       publisher: {
         '@type': 'Organization',
         name: 'Hayven',
-        url: 'https://www.gethayven.com',
+        url: 'https://gethayven.com',
       },
       author: {
         '@type': 'Organization',
@@ -81,8 +81,8 @@ const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.gethayven.com' },
-    { '@type': 'ListItem', position: 2, name: 'Salary Negotiation', item: 'https://www.gethayven.com/salary-negotiation' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://gethayven.com' },
+    { '@type': 'ListItem', position: 2, name: 'Salary Negotiation', item: 'https://gethayven.com/salary-negotiation' },
   ],
 }
 

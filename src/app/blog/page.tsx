@@ -6,11 +6,11 @@ import { ArrowRight } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'Salary Negotiation Blog — Tips, Scripts & Guides | Hayven',
   description: 'Practical guides on salary negotiation, counter-offers, job offer evaluation, and career compensation. Scripts, templates, and strategies that actually work.',
-  alternates: { canonical: 'https://www.gethayven.com/blog' },
+  alternates: { canonical: 'https://gethayven.com/blog' },
   openGraph: {
     title: 'Salary Negotiation Blog — Tips, Scripts & Guides | Hayven',
     description: 'Practical guides on salary negotiation, counter-offers, job offer evaluation, and career compensation.',
-    url: 'https://www.gethayven.com/blog',
+    url: 'https://gethayven.com/blog',
     siteName: 'Hayven',
     type: 'website',
   },

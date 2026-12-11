@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'About Hayven — AI-Powered Salary Negotiation',
   description: 'Hayven is an AI compensation platform that helps professionals know their market rate, build counter-offers, and negotiate with confidence. Learn about our mission.',
-  alternates: { canonical: 'https://www.gethayven.com/about' },
+  alternates: { canonical: 'https://gethayven.com/about' },
   openGraph: {
     title: 'About Hayven — AI-Powered Salary Negotiation',
     description: 'Hayven helps professionals stop leaving money on the table. AI-powered tools for market rates, counter-offers, and negotiation practice.',
@@ -17,12 +17,12 @@ const schema = {
   '@context': 'https://schema.org',
   '@type': 'AboutPage',
   name: 'About Hayven',
-  url: 'https://www.gethayven.com/about',
+  url: 'https://gethayven.com/about',
   description: 'Hayven is an AI compensation platform that helps professionals know their market rate, build counter-offers, and negotiate with confidence.',
   mainEntity: {
     '@type': 'Organization',
     name: 'Hayven',
-    url: 'https://www.gethayven.com',
+    url: 'https://gethayven.com',
     foundingDate: '2024',
     description: 'AI-powered salary negotiation and compensation tools for professionals.',
     sameAs: [

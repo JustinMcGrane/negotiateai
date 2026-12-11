@@ -53,6 +53,6 @@ Disallow: /tools/competing-offer
 Disallow: /tools/career-timeline
 Disallow: /tools/cover-letter
 
-Sitemap: https://www.gethayven.com/sitemap.xml`
+Sitemap: https://gethayven.com/sitemap.xml`
   return new Response(body, { headers: { 'Content-Type': 'text/plain' } })
 }

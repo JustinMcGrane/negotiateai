@@ -5,11 +5,11 @@ import { ArrowRight, CheckCircle } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'How to Ask for a Raise (The Complete 2026 Guide) | Hayven',
   description: 'Learn how to ask for a raise at work with scripts that actually work. Covers when to ask, how much to request, documenting your case, the conversation itself, and handling rejection.',
-  alternates: { canonical: 'https://www.gethayven.com/how-to-ask-for-a-raise' },
+  alternates: { canonical: 'https://gethayven.com/how-to-ask-for-a-raise' },
   openGraph: {
     title: 'How to Ask for a Raise (The Complete 2026 Guide) | Hayven',
     description: 'Step-by-step guide to asking for a raise — when to ask, how much, what to say, and how to handle every response from your manager.',
-    url: 'https://www.gethayven.com/how-to-ask-for-a-raise',
+    url: 'https://gethayven.com/how-to-ask-for-a-raise',
     type: 'article',
   },
   twitter: {
@@ -53,13 +53,13 @@ const jsonLd = {
       '@type': 'Article',
       headline: 'How to Ask for a Raise: A Step-by-Step Guide That Actually Works',
       description: 'A comprehensive guide to asking for a raise — timing, documentation, conversation scripts, email templates, and how to handle rejection.',
-      url: 'https://www.gethayven.com/how-to-ask-for-a-raise',
+      url: 'https://gethayven.com/how-to-ask-for-a-raise',
       datePublished: '2026-10-16',
       dateModified: '2026-10-16',
       publisher: {
         '@type': 'Organization',
         name: 'Hayven',
-        url: 'https://www.gethayven.com',
+        url: 'https://gethayven.com',
       },
       author: {
         '@type': 'Organization',
@@ -81,8 +81,8 @@ const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.gethayven.com' },
-    { '@type': 'ListItem', position: 2, name: 'How to Ask for a Raise', item: 'https://www.gethayven.com/how-to-ask-for-a-raise' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://gethayven.com' },
+    { '@type': 'ListItem', position: 2, name: 'How to Ask for a Raise', item: 'https://gethayven.com/how-to-ask-for-a-raise' },
   ],
 }
 

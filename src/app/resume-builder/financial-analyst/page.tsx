@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Financial Analyst Resume — AI Builder & Templates | Hayven',
   description: 'Build a financial analyst resume that gets interviews. AI-powered ATS scoring, bullet rewrites, and finance-specific keyword analysis. Free to start.',
-  alternates: { canonical: 'https://www.gethayven.com/resume-builder/financial-analyst' },
+  alternates: { canonical: 'https://gethayven.com/resume-builder/financial-analyst' },
   openGraph: { title: 'Financial Analyst Resume Builder | Hayven', description: 'AI resume builder for financial analysts. ATS scoring, bullet rewrites, and finance templates.' },
 }
 

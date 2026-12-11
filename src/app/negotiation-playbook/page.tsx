@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Salary Negotiation Playbook — Your Step-by-Step Strategy | Hayven',
   description: 'Stop winging it. Get a personalized negotiation strategy built for your exact offer — what to say at each stage, how to handle pushback, and when to push for more. Free.',
-  alternates: { canonical: 'https://www.gethayven.com/negotiation-playbook' },
+  alternates: { canonical: 'https://gethayven.com/negotiation-playbook' },
   openGraph: {
     title: 'Salary Negotiation Playbook — Your Step-by-Step Strategy | Hayven',
     description: 'A personalized negotiation strategy for your exact offer. Know what to say at every stage.',
@@ -57,7 +57,7 @@ const schema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Salary Negotiation Playbook',
-  url: 'https://www.gethayven.com/negotiation-playbook',
+  url: 'https://gethayven.com/negotiation-playbook',
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },

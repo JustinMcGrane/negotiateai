@@ -4,12 +4,12 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'What Your Startup Equity Is Actually Worth (Honestly) | Hayven',
   description: 'Most startup equity is worth far less than the offer letter implies. Here\'s how to calculate the real value of your options — and what to ask before you accept.',
-  alternates: { canonical: 'https://www.gethayven.com/blog/what-your-equity-is-actually-worth' },
+  alternates: { canonical: 'https://gethayven.com/blog/what-your-equity-is-actually-worth' },
   openGraph: {
     type: 'article',
-    images: [{ url: 'https://www.gethayven.com/blog/what-your-equity-is-actually-worth/opengraph-image' }],
+    images: [{ url: 'https://gethayven.com/blog/what-your-equity-is-actually-worth/opengraph-image' }],
   },
-  twitter: { card: 'summary_large_image', images: ['https://www.gethayven.com/blog/what-your-equity-is-actually-worth/opengraph-image'] },
+  twitter: { card: 'summary_large_image', images: ['https://gethayven.com/blog/what-your-equity-is-actually-worth/opengraph-image'] },
 }
 
 const tag = 'Equity & compensation'
@@ -23,10 +23,10 @@ const articleSchema = {
   description: 'How to assess your equity honestly and ask the right questions.',
   datePublished: '2026-08-01',
   dateModified: '2026-09-23',
-  url: 'https://www.gethayven.com/blog/what-your-equity-is-actually-worth',
-  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://www.gethayven.com' },
+  url: 'https://gethayven.com/blog/what-your-equity-is-actually-worth',
+  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://gethayven.com' },
   author: { '@type': 'Organization', name: 'Hayven' },
-  image: { '@type': 'ImageObject', url: 'https://www.gethayven.com/og-image.png', width: 1200, height: 630 },
+  image: { '@type': 'ImageObject', url: 'https://gethayven.com/og-image.png', width: 1200, height: 630 },
 }
 export default function Article() {
   return (

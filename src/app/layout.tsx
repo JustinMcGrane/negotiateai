@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: 'Hayven — The compensation platform that pays for itself',
   description: "Know your market rate. Build your strategy. Practice until you're ready.",
   icons: { icon: '/favicon.svg', shortcut: '/favicon.svg' },
-  metadataBase: new URL('https://www.gethayven.com'),
+  metadataBase: new URL('https://gethayven.com'),
   openGraph: {
     siteName: 'Hayven',
     type: 'website',

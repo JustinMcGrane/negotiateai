@@ -8,8 +8,8 @@ const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.gethayven.com' },
-    { '@type': 'ListItem', position: 2, name: 'Raise Calculator', item: 'https://www.gethayven.com/raise-calculator' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://gethayven.com' },
+    { '@type': 'ListItem', position: 2, name: 'Raise Calculator', item: 'https://gethayven.com/raise-calculator' },
   ],
 }
 
@@ -67,7 +67,7 @@ export default function RaiseCalculator() {
     return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })
   }
 
-  const schema = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Raise Calculator', url: 'https://www.gethayven.com/raise-calculator', applicationCategory: 'FinanceApplication', operatingSystem: 'Windows, macOS, iOS, Android', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: 'Free salary raise calculator. Calculate your new salary after a percent or dollar raise.' }
+  const schema = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Raise Calculator', url: 'https://gethayven.com/raise-calculator', applicationCategory: 'FinanceApplication', operatingSystem: 'Windows, macOS, iOS, Android', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: 'Free salary raise calculator. Calculate your new salary after a percent or dollar raise.' }
 
   return (
     <>
