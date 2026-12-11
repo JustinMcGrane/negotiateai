@@ -92,7 +92,16 @@ function SarahChat() {
   )
   const intro = worthContext?.intro ?? DEFAULT_INTRO
 
-  const [messages, setMessages] = useState<Message[]>([{ role: 'assistant', content: intro }])
+  const [messages, setMessages] = useState<Message[]>(() => {
+    try {
+      const saved = sessionStorage.getItem('sarah_messages')
+      if (saved) {
+        const parsed = JSON.parse(saved) as Message[]
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed
+      }
+    } catch {}
+    return [{ role: 'assistant', content: intro }]
+  })
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [userMessageCount, setUserMessageCount] = useState(0)
@@ -126,6 +135,11 @@ function SarahChat() {
   const sessionEndedRef = useRef(sessionEnded)
 
   useEffect(() => { messagesRef.current = messages }, [messages])
+  useEffect(() => {
+    if (messages.length > 1) {
+      try { sessionStorage.setItem('sarah_messages', JSON.stringify(messages)) } catch {}
+    }
+  }, [messages])
   useEffect(() => { isProRef.current = isPro }, [isPro])
   useEffect(() => { sessionEndedRef.current = sessionEnded }, [sessionEnded])
 
@@ -410,7 +424,7 @@ function SarahChat() {
       setMessages(prev => {
         const next = [...prev, { role: 'assistant' as const, content: replyContent }]
         if (looksLikeResume(replyContent)) {
-          saveResume(replyContent, next.length - 1)
+          setTimeout(() => saveResume(replyContent, next.length - 1), 0)
         }
         return next
       })
