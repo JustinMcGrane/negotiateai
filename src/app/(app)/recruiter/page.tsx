@@ -24,10 +24,11 @@ async function readStream(res: Response): Promise<Record<string, unknown>> {
 }
 
 function looksLikeResume(text: string) {
-  if (text.toLowerCase().includes('download pdf button')) return true
-  const markers = ['experience', 'education', 'skills', 'summary', 'work history', 'professional experience', 'technical skills', 'professional summary']
-  const lower = text.toLowerCase()
-  return markers.filter(m => lower.includes(m)).length >= 3 && text.length > 500
+  // Must contain actual resume section headings as standalone lines (not just mentioned in prose)
+  const lines = text.split('\n').map(l => l.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim().toLowerCase())
+  const SECTION_HEADINGS = ['experience', 'education', 'skills', 'summary', 'work history', 'professional experience', 'technical skills', 'professional summary', 'work experience', 'projects', 'certifications']
+  const headingLines = lines.filter(l => SECTION_HEADINGS.some(h => l === h || l === h + ':'))
+  return headingLines.length >= 2 && text.length > 400
 }
 
 const FREE_LIMIT = 10
