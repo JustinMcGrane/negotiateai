@@ -804,6 +804,9 @@ function SarahChat() {
             </div>
           </div>
         )}
+        {uploadLoading && (
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 8, textAlign: 'center' }}>Reading file…</div>
+        )}
         {uploadError && (
           <div style={{ fontSize: 12, color: '#fca5a5', marginBottom: 8, textAlign: 'center' }}>{uploadError}</div>
         )}
@@ -844,13 +847,15 @@ function SarahChat() {
           borderRadius: 12, padding: '8px 12px',
         }}>
           <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploadLoading}
-            title="Upload resume (PDF or DOCX)"
+            onClick={() => !uploadLoading && fileInputRef.current?.click()}
+            title={uploadLoading ? 'Uploading…' : 'Upload resume (PDF or DOCX)'}
             style={{
-              background: 'none', border: 'none', color: resumeFilename ? '#667eea' : 'rgba(255,255,255,0.35)',
-              cursor: 'pointer', padding: '4px 2px', display: 'flex', alignItems: 'center', flexShrink: 0,
-              opacity: uploadLoading ? 0.5 : 1,
+              background: 'none', border: 'none',
+              color: uploadLoading ? '#667eea' : resumeFilename ? '#667eea' : 'rgba(255,255,255,0.35)',
+              cursor: uploadLoading ? 'default' : 'pointer',
+              padding: '4px 2px', display: 'flex', alignItems: 'center', flexShrink: 0,
+              transition: 'color 0.15s',
+              animation: uploadLoading ? 'spin 1s linear infinite' : 'none',
             }}
           >
             <Paperclip size={17} />
