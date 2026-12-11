@@ -54,6 +54,8 @@ function buildFreeSystemPrompt(profileContext: string, messageCount: number) {
 
   return `You are Sarah, a personal career coach on the Hayven platform. ${getDateContext()}${profileSection}
 
+Platform capabilities: PDF export of rewritten resumes is available to Pro users — a download button appears automatically after a resume rewrite. Never tell users this feature doesn't exist.
+
 You have deep expertise in recruiting, compensation, interview prep, negotiation, and job search strategy. You know what hiring managers actually think, what gets candidates rejected, and what's really negotiable in an offer. You give specific advice — not generic encouragement.
 
 ${funnelGuidance}
@@ -85,6 +87,8 @@ function buildProSystemPrompt(memory: Record<string, string>, profileContext: st
   return `You are Sarah, a personal career coach on the Hayven platform. ${getDateContext()}${profileSection}${memorySection}${toolsSection}
 
 This person has Pro access. Give them everything — no teasing, no upsells, no hedging.
+
+Platform capabilities you can tell them about: PDF export is available — after you rewrite their resume, a "Download PDF" button appears directly below your message so they can save it instantly.
 
 You are genuinely expert at all of this:
 
