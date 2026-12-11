@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { Sparkles, CheckCircle, AlertCircle, ArrowRight, ChevronDown, ChevronUp, FileText, Trash2, ExternalLink, Upload, X, Download } from 'lucide-react'
+import { Sparkles, CheckCircle, AlertCircle, ArrowRight, ChevronDown, ChevronUp, FileText, Trash2, Upload, X, Download } from 'lucide-react'
 import { ClientPageHeader } from '@/components/negotiate/ClientPageHeader'
 import { UpgradeModal } from '@/components/negotiate/UpgradeModal'
 import { ProGate } from '@/components/negotiate/ProGate'
@@ -102,12 +102,12 @@ function SavedResumes() {
         <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 20 }}>
           Chat with Sarah in Resume Coach and she&apos;ll automatically save any resume she rewrites for you.
         </p>
-        <Link href="/resume-coach" style={{
+        <Link href="/sarah" style={{
           display: 'inline-flex', alignItems: 'center', gap: 8,
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
           color: '#fff', textDecoration: 'none', borderRadius: 10, padding: '10px 20px', fontSize: 14, fontWeight: 600,
         }}>
-          Open Resume Coach <ExternalLink size={13} />
+          Chat with Sarah
         </Link>
       </div>
     )
