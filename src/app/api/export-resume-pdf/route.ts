@@ -185,10 +185,7 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           const date = (dateMatch[2] || dateMatch[4] || '').trim()
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
           if (date) {
-            const savedY = doc.y
-            doc.text(title, { width: W - doc.widthOfString(date) - 10, continued: false })
-            doc.font('Helvetica').fontSize(9).fillColor('#666')
-            doc.text(date, 52 + W - doc.widthOfString(date), savedY, { lineBreak: false })
+            doc.text(title + '    ' + date, { width: W })
           } else {
             doc.text(title, { width: W })
           }
