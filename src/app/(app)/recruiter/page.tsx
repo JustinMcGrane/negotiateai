@@ -476,31 +476,6 @@ function RecruiterPageInner() {
             </p>
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-            {savedResumes.length > 0 && (
-              <button
-                onClick={async () => {
-                  const r = savedResumes[0]
-                  try {
-                    const res = await fetch(`/api/resumes/${r.id}`)
-                    if (!res.ok) return
-                    const data = await res.json()
-                    exportPDF(data.content)
-                  } catch {}
-                }}
-                disabled={exportLoading}
-                title="Download latest resume as PDF"
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 5,
-                  background: 'rgba(102,126,234,0.1)', border: '1px solid rgba(102,126,234,0.3)',
-                  borderRadius: 7, padding: '5px 10px', fontSize: 11, color: '#667eea',
-                  cursor: exportLoading ? 'default' : 'pointer', opacity: exportLoading ? 0.5 : 1,
-                  fontWeight: 500,
-                }}
-              >
-                <Download size={12} />
-                {exportLoading ? 'Exporting…' : 'Download PDF'}
-              </button>
-            )}
             {isPro && memoryEntries.length > 0 && (
               <button
                 onClick={() => setShowMemory(v => !v)}

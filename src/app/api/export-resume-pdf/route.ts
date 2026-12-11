@@ -42,7 +42,7 @@ function findResumeStart(lines: string[]): number {
 }
 
 // Sarah's trailing chat phrases that follow the resume
-const CHAT_TAIL_RE = /^(download|you'?ve|you now|grab it|you're|when you'?re|that resume|the pdf|here's where|give me \d|want to run|say the word|on your plate|worth far|every year|the real money|i'll play|ready when)/i
+const CHAT_TAIL_RE = /^(download|you'?ve|you now|grab it|you're|when you'?re|that resume|the pdf|here's where|give me \d|want to run|say the word|on your plate|worth far|every year|the real money|i'll play|ready when|what changed|here'?s what|changes made|why i|i made|i updated|i rewrote|i restructured|key changes|here are the|what i changed|the changes)/i
 
 // Find where the resume ends — strip Sarah's trailing chat text.
 function findResumeEnd(lines: string[]): number {
