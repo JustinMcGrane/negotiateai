@@ -228,6 +228,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No content provided' }, { status: 400 })
     }
 
+    // Debug: return parse info if ?debug=1
+    const url = new URL(req.url)
+    if (url.searchParams.get('debug') === '1') {
+      const allLines = content.split('\n')
+      const startIdx = findResumeStart(allLines)
+      const lines = allLines.slice(startIdx)
+      const CONTACT_RE = /[@·•]|linkedin|github|http|\.com|\+?[\d\s\-().]{7,}/i
+      const DATE_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i
+      const nameLines: string[] = [], contactLines: string[] = [], sections: string[] = []
+      let cur: string | null = null, headerDone = false
+      for (const rawLine of lines) {
+        const c = clean(rawLine)
+        if (!c || c === '---' || c === '—') continue
+        if (!headerDone) {
+          if (SECTION_RE.test(c)) { headerDone = true; cur = c.toUpperCase(); sections.push(cur + '(0L)'); continue }
+          if (CONTACT_RE.test(c) || DATE_RE.test(c)) contactLines.push(c)
+          else nameLines.push(c)
+          continue
+        }
+        if (SECTION_RE.test(c)) { cur = c.toUpperCase(); sections.push(cur); continue }
+      }
+      return NextResponse.json({ startIdx, firstLine: clean(allLines[startIdx] ?? ''), nameLines, contactLines, sections, preview: content.slice(0, 800) })
+    }
+
     const buffer = await renderToPDFBuffer(content)
 
     return new NextResponse(new Uint8Array(buffer), {
