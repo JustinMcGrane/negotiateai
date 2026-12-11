@@ -348,7 +348,7 @@ export async function POST(req: NextRequest) {
       memory = (memoryData?.context as Record<string, string>) ?? {}
       const toolResults = await getToolResults(user.id)
       const toolResultsContext = formatToolResultsForSarah(toolResults)
-      systemPrompt = buildProSystemPrompt(memory, [profileContext, sessionMemorySection].filter(Boolean).join('\n\n'), toolResultsContext)
+      systemPrompt = buildProSystemPrompt(memory, [profileContext, sessionMemorySection, resumeSection].filter(Boolean).join('\n\n'), toolResultsContext)
     }
 
     const anthropicMessages = messages
