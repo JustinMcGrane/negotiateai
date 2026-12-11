@@ -2,6 +2,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 
 const FREE_LIMITS: Record<string, number> = {
   recruiter: 10,
+  sarah: 10,
   resume: 1,
   'cover-letter': 1,
 }
@@ -24,6 +25,7 @@ export async function checkAndIncrementUsage(
   // recruiter uses lifetime count, others use monthly
   const isLifetime = feature === 'recruiter'
   const period = isLifetime ? 'lifetime' : getPeriod()
+  // sarah uses monthly
 
   const { data } = await supabase
     .from('usage_tracking')

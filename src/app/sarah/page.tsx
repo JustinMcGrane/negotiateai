@@ -111,6 +111,8 @@ function SarahChat() {
   const [suggestedPrompts, setSuggestedPrompts] = useState<string[]>([])
   const [sessionEnded, setSessionEnded] = useState(false)
   const [sideBySideMsg, setSideBySideMsg] = useState<number | null>(null)
+  const [limitReached, setLimitReached] = useState(false)
+  const [upgradeHook, setUpgradeHook] = useState<string | undefined>()
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -345,6 +347,12 @@ function SarahChat() {
           ...(resumeText ? { resumeContext: resumeText } : {}),
         }),
       })
+      if (res.status === 429) {
+        const errData = await res.json()
+        setLimitReached(true)
+        if (errData.upgradeHook) setUpgradeHook(errData.upgradeHook)
+        return
+      }
       if (!res.ok) {
         setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I ran into an issue. Try again in a moment." }])
         return
@@ -704,6 +712,35 @@ function SarahChat() {
           <div style={{ fontSize: 12, color: '#fca5a5', marginBottom: 8, textAlign: 'center' }}>{uploadError}</div>
         )}
         <input ref={fileInputRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style={{ display: 'none' }} onChange={handleFileUpload} />
+        {limitReached ? (
+          <div style={{
+            background: 'rgba(102,126,234,0.08)',
+            border: '1px solid rgba(102,126,234,0.3)',
+            borderRadius: 12, padding: '16px',
+            textAlign: 'center',
+          }}>
+            <div style={{ fontSize: 20, marginBottom: 8 }}>🔒</div>
+            {upgradeHook && (
+              <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginBottom: 12, lineHeight: 1.5 }}>
+                {upgradeHook}
+              </p>
+            )}
+            {!upgradeHook && (
+              <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginBottom: 12 }}>
+                You&apos;ve used your free messages for this month.
+              </p>
+            )}
+            <Link href="/upgrade" style={{
+              display: 'inline-block',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              color: '#fff', textDecoration: 'none',
+              borderRadius: 8, padding: '10px 20px',
+              fontSize: 14, fontWeight: 600,
+            }}>
+              Upgrade to Pro
+            </Link>
+          </div>
+        ) : (
         <div style={{
           display: 'flex', gap: 8, alignItems: 'flex-end',
           background: 'rgba(255,255,255,0.06)',
@@ -759,6 +796,7 @@ function SarahChat() {
             <Send size={15} />
           </button>
         </div>
+        )}
         <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', textAlign: 'center', marginTop: 8 }}>
           Hayven · <Link href="/privacy" style={{ color: 'rgba(255,255,255,0.25)', textDecoration: 'none' }}>Privacy</Link>
         </p>
