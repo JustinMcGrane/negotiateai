@@ -17,16 +17,24 @@ export async function POST(req: NextRequest) {
 
     const isPdf = type === 'application/pdf' || name.endsWith('.pdf')
     const isDocx = type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || name.endsWith('.docx')
+    const isTxt = type === 'text/plain' || name.endsWith('.txt')
 
-    if (!isPdf && !isDocx) {
-      return NextResponse.json({ error: 'Unsupported file type. Please upload a PDF or DOCX file.' }, { status: 400 })
+    if (!isPdf && !isDocx && !isTxt) {
+      return NextResponse.json({ error: 'Unsupported file type. Please upload a PDF, DOCX, or TXT file.' }, { status: 400 })
     }
 
     const bytes = await file.arrayBuffer()
     const buffer = Buffer.from(bytes)
     let text = ''
 
-    if (isPdf) {
+    if (isTxt) {
+      text = buffer.toString('utf-8').replace(/\s{3,}/g, '\n\n').trim()
+      if (!text || text.length < 10) {
+        return NextResponse.json({ error: 'Could not read the file. Please check it has content.' }, { status: 422 })
+      }
+      if (text.length > 12000) text = text.slice(0, 12000) + '\n[Truncated for length]'
+      return NextResponse.json({ text, filename: file.name })
+    } else if (isPdf) {
       const base64 = buffer.toString('base64')
       const stream = new ReadableStream({
         async start(controller) {
@@ -74,7 +82,7 @@ export async function POST(req: NextRequest) {
       return new Response(stream, {
         headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
       })
-    } else {
+    } else if (isDocx) {
       const mammoth = await import('mammoth')
       const result = await mammoth.extractRawText({ buffer })
       text = result.value

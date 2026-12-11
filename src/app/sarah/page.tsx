@@ -207,8 +207,8 @@ function SarahChat() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (!isPro && uploadCount >= 1) {
-      setUploadError('Free accounts can upload 1 resume. Upgrade to Pro for unlimited uploads.')
+    if (!isPro && uploadCount >= 2) {
+      setUploadError('Free accounts can upload up to 2 documents. Upgrade to Pro for unlimited uploads.')
       if (fileInputRef.current) fileInputRef.current.value = ''
       return
     }
@@ -224,10 +224,8 @@ function SarahChat() {
       setResumeText(data.text as string)
       setResumeFilename(data.filename as string)
       setUploadCount(c => c + 1)
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: `I've read your resume (${data.filename as string}). I can see your experience, skills, and background. What would you like help with — feedback on how it reads, rewriting specific sections, ATS optimization, or something else?`,
-      }])
+      // Focus textarea so user can immediately type their question about the file
+      setTimeout(() => textareaRef.current?.focus(), 50)
       // Auto-save to resume vault
       const title = (data.filename as string).replace(/\.[^.]+$/, '')
       fetch('/api/save-resume', {
@@ -795,7 +793,7 @@ function SarahChat() {
         {uploadError && (
           <div style={{ fontSize: 12, color: '#fca5a5', marginBottom: 8, textAlign: 'center' }}>{uploadError}</div>
         )}
-        <input ref={fileInputRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style={{ display: 'none' }} onChange={handleFileUpload} />
+        <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" style={{ display: 'none' }} onChange={handleFileUpload} />
         {limitReached ? (
           <div style={{
             background: 'rgba(102,126,234,0.08)',

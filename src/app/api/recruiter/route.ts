@@ -218,7 +218,7 @@ export async function POST(req: NextRequest) {
       if (!guest.allowed) {
         return NextResponse.json({ error: 'limit_reached', used: guest.used, limit: GUEST_LIMIT }, { status: 429 })
       }
-      const resumeSection = resumeContext ? `\n\nThe user has uploaded their resume. Here is the extracted text:\n---\n${resumeContext}\n---\nUse this to give specific, personalized feedback. Reference actual content from their resume, not generic advice.` : ''
+      const resumeSection = resumeContext ? `\n\nThe user has uploaded a document. Here is the extracted text:\n---\n${resumeContext}\n---\nRead it carefully and use it to give specific, grounded advice. Reference actual content from the document, not generic advice.` : ''
       const systemPrompt = buildAssessmentSystemPrompt((contextNote ?? '') + resumeSection)
       const anthropicMessages = messages
         .filter((m: { role: string }) => m.role !== 'system')
@@ -328,7 +328,7 @@ export async function POST(req: NextRequest) {
       sessionMemorySection += `\n\nReference this context naturally when it's relevant. Don't announce that you remember — just use it. Pick up where you left off if the conversation warrants it.`
     }
 
-    const resumeSection = resumeContext ? `\n\nThe user has uploaded their resume. Here is the extracted text:\n---\n${resumeContext}\n---\nUse this to give specific, personalized feedback. Reference actual content from their resume, not generic advice.` : ''
+    const resumeSection = resumeContext ? `\n\nThe user has uploaded a document. Here is the extracted text:\n---\n${resumeContext}\n---\nRead it carefully and use it to give specific, grounded advice. Reference actual content from the document, not generic advice.` : ''
     const combinedContext = [profileContext, sessionMemorySection, contextNote, resumeSection].filter(Boolean).join('\n\n')
     // Guests get the assessment funnel; logged-in free users get the full conversational coach
     let systemPrompt = buildFreeSystemPrompt(combinedContext, messages.length)
