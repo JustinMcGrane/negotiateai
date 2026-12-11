@@ -220,10 +220,16 @@ function SarahChat() {
       form.append('file', file)
       const res = await fetch('/api/parse-resume', { method: 'POST', body: form })
       if (!res.ok) { setUploadError('Failed to read file.'); return }
-      const data = await readStream(res)
+      const contentType = res.headers.get('content-type') ?? ''
+      const data = contentType.includes('text/plain') ? await readStream(res) : await res.json()
       setResumeText(data.text as string)
       setResumeFilename(data.filename as string)
       setUploadCount(c => c + 1)
+      // Show a lightweight system note — not an AI turn, just confirmation
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: `📎 *${data.filename as string}* uploaded. Ask me anything about it.`,
+      }])
       // Focus textarea so user can immediately type their question about the file
       setTimeout(() => textareaRef.current?.focus(), 50)
       // Auto-save to resume vault
