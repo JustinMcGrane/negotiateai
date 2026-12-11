@@ -25,18 +25,13 @@ function isPreambleLine(s: string): boolean {
 }
 
 // Find where the actual resume starts — skip AI preamble lines.
-// Strategy: find the first section heading, then walk backward past
-// contact/name lines until we hit a preamble or the top.
 function findResumeStart(lines: string[]): number {
   for (let i = 0; i < lines.length; i++) {
     const c = clean(lines[i])
     if (!SECTION_RE.test(c)) continue
-
-    // Found a section. Walk backward to include name + contact block.
     let start = i
     for (let j = i - 1; j >= 0; j--) {
-      const raw = lines[j]
-      const c2 = clean(raw)
+      const c2 = clean(lines[j])
       if (!c2) continue
       if (isPreambleLine(c2)) break
       start = j
@@ -44,6 +39,20 @@ function findResumeStart(lines: string[]): number {
     return start
   }
   return 0
+}
+
+// Sarah's trailing chat phrases that follow the resume
+const CHAT_TAIL_RE = /^(download|you'?ve|you now|grab it|you're|when you'?re|that resume|the pdf|here's where|give me \d|want to run|say the word|on your plate|worth far|every year|the real money|i'll play|ready when)/i
+
+// Find where the resume ends — strip Sarah's trailing chat text.
+function findResumeEnd(lines: string[]): number {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const c = clean(lines[i])
+    if (!c) continue
+    if (isPreambleLine(c) || CHAT_TAIL_RE.test(c)) continue
+    return i + 1
+  }
+  return lines.length
 }
 
 function renderToPDFBuffer(content: string): Promise<Buffer> {
@@ -67,7 +76,8 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
 
     const allLines = content.split('\n')
     const startIdx = findResumeStart(allLines)
-    const lines = allLines.slice(startIdx)
+    const endIdx = findResumeEnd(allLines)
+    const lines = allLines.slice(startIdx, endIdx)
 
     const CONTACT_RE = /[@·•]|linkedin|github|http|\.com|\+?[\d\s\-().]{7,}/i
     const DATE_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i
@@ -230,7 +240,8 @@ export async function POST(req: NextRequest) {
     if (url.searchParams.get('debug') === '1') {
       const allLines = content.split('\n')
       const startIdx = findResumeStart(allLines)
-      const lines = allLines.slice(startIdx)
+      const endIdx = findResumeEnd(allLines)
+      const lines = allLines.slice(startIdx, endIdx)
       const CONTACT_RE = /[@·•]|linkedin|github|http|\.com|\+?[\d\s\-().]{7,}/i
       const DATE_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i
       const nameLines: string[] = [], contactLines: string[] = [], sections: string[] = []
@@ -246,7 +257,7 @@ export async function POST(req: NextRequest) {
         }
         if (SECTION_RE.test(c)) { cur = c.toUpperCase(); sections.push(cur); continue }
       }
-      return NextResponse.json({ startIdx, firstLine: clean(allLines[startIdx] ?? ''), nameLines, contactLines, sections, preview: content.slice(0, 800) })
+      return NextResponse.json({ startIdx, endIdx, firstLine: clean(allLines[startIdx] ?? ''), lastLine: clean(allLines[endIdx - 1] ?? ''), nameLines, contactLines, sections, preview: content.slice(0, 800) })
     }
 
     const buffer = await renderToPDFBuffer(content)
