@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { Sparkles, CheckCircle, AlertCircle, ArrowRight, ChevronDown, ChevronUp, FileText, Trash2, ExternalLink, Upload, X } from 'lucide-react'
+import { Sparkles, CheckCircle, AlertCircle, ArrowRight, ChevronDown, ChevronUp, FileText, Trash2, ExternalLink, Upload, X, Download } from 'lucide-react'
 import { ClientPageHeader } from '@/components/negotiate/ClientPageHeader'
 import { UpgradeModal } from '@/components/negotiate/UpgradeModal'
 import { ProGate } from '@/components/negotiate/ProGate'
@@ -14,6 +14,7 @@ function SavedResumes() {
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState<{ id: string; title: string; content: string } | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [pdfLoading, setPdfLoading] = useState<string | null>(null)
 
   useEffect(() => {
     fetch('/api/resumes')
@@ -38,6 +39,26 @@ function SavedResumes() {
     setDeleting(null)
   }
 
+  async function exportPDF(content: string, title: string, id: string) {
+    setPdfLoading(id)
+    try {
+      const res = await fetch('/api/export-resume-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      })
+      if (!res.ok) return
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.pdf`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch {}
+    finally { setPdfLoading(null) }
+  }
+
   if (loading) return <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-tertiary)', fontSize: 14 }}>Loading saved resumes…</div>
 
   if (selected) {
@@ -45,7 +66,22 @@ function SavedResumes() {
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
           <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 13, padding: 0 }}>← Back</button>
-          <span style={{ fontSize: 16, fontWeight: 600 }}>{selected.title}</span>
+          <span style={{ fontSize: 16, fontWeight: 600, flex: 1 }}>{selected.title}</span>
+          <button
+            onClick={() => exportPDF(selected.content, selected.title, selected.id)}
+            disabled={pdfLoading === selected.id}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              background: 'var(--color-background-secondary)',
+              border: '0.5px solid var(--color-border-tertiary)',
+              borderRadius: 8, padding: '7px 14px', fontSize: 13, fontWeight: 500,
+              color: 'var(--color-text-primary)', cursor: 'pointer',
+              opacity: pdfLoading === selected.id ? 0.5 : 1,
+            }}
+          >
+            <Download size={13} />
+            {pdfLoading === selected.id ? 'Generating…' : 'Download PDF'}
+          </button>
         </div>
         <pre style={{
           whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 13, lineHeight: 1.7,
@@ -96,6 +132,17 @@ function SavedResumes() {
           <button onClick={() => loadResume(r.id, r.title)} style={{
             fontSize: 13, color: '#667eea', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500,
           }}>View</button>
+          <button
+            onClick={async () => {
+              const res = await fetch(`/api/resumes/${r.id}`)
+              if (res.ok) { const d = await res.json(); exportPDF(d.content, r.title, r.id) }
+            }}
+            disabled={pdfLoading === r.id}
+            title="Download PDF"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-secondary)', padding: 4, opacity: pdfLoading === r.id ? 0.4 : 1, display: 'flex', alignItems: 'center' }}
+          >
+            <Download size={14} />
+          </button>
           <button onClick={() => deleteResume(r.id)} disabled={deleting === r.id} style={{
             background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-tertiary)', padding: 4,
             opacity: deleting === r.id ? 0.4 : 1,

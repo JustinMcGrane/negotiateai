@@ -474,19 +474,31 @@ function SarahChat() {
               />
               {msg.role === 'assistant' && looksLikeResume(msg.content) && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button
-                    onClick={() => exportPDF(msg.content)}
-                    disabled={exportLoading}
-                    style={{
+                  {isPro ? (
+                    <button
+                      onClick={() => exportPDF(msg.content)}
+                      disabled={exportLoading}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 6,
+                        background: 'rgba(102,126,234,0.2)', border: '1px solid rgba(102,126,234,0.4)',
+                        borderRadius: 8, padding: '6px 12px', fontSize: 12, color: '#a5b4fc',
+                        cursor: 'pointer', opacity: exportLoading ? 0.5 : 1,
+                      }}
+                    >
+                      <Download size={12} />
+                      {exportLoading ? 'Exporting…' : 'Download PDF'}
+                    </button>
+                  ) : (
+                    <Link href="/upgrade" style={{
                       display: 'flex', alignItems: 'center', gap: 6,
-                      background: 'rgba(102,126,234,0.2)', border: '1px solid rgba(102,126,234,0.4)',
+                      background: 'rgba(102,126,234,0.1)', border: '1px solid rgba(102,126,234,0.3)',
                       borderRadius: 8, padding: '6px 12px', fontSize: 12, color: '#a5b4fc',
-                      cursor: 'pointer', opacity: exportLoading ? 0.5 : 1,
-                    }}
-                  >
-                    <Download size={12} />
-                    {exportLoading ? 'Exporting…' : 'Export as PDF'}
-                  </button>
+                      textDecoration: 'none',
+                    }}>
+                      <Download size={12} />
+                      Download PDF (Pro)
+                    </Link>
+                  )}
                   {isPro && resumeText && (
                     <button
                       onClick={() => setSideBySideMsg(sideBySideMsg === i ? null : i)}
