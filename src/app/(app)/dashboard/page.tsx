@@ -118,6 +118,13 @@ export default async function DashboardPage() {
 
   const userInitial = (profile?.name || user.email || '?')[0].toUpperCase()
 
+  const cardStyle = {
+    background: 'var(--color-background-secondary)',
+    border: '0.5px solid var(--color-border-tertiary)',
+    borderRadius: 12,
+    textDecoration: 'none' as const,
+  }
+
   return (
     <div>
       <PageHeader
@@ -126,66 +133,62 @@ export default async function DashboardPage() {
         plan={plan}
       />
 
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '28px 24px 80px' }}>
+    <div style={{ maxWidth: 860, margin: '0 auto', padding: '24px 24px 80px' }}>
 
-      {/* Compensation Health Score */}
-      <div style={{
-        background: '#fff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 16, padding: '28px 32px',
-        marginBottom: 28,
-        boxShadow: '0 1px 6px rgba(0,0,0,0.05)',
-        display: 'flex', alignItems: 'center', gap: 32,
-      }}>
-        <div>
-          <div style={{ fontSize: 72, fontWeight: 900, lineHeight: 1, color: 'var(--color-text-primary)', letterSpacing: '-2px' }}>
-            {healthScore}
+      {/* Health score + check-in row */}
+      <div style={{ display: 'grid', gridTemplateColumns: checkinDue ? '1fr 1fr' : '1fr', gap: 12, marginBottom: 20 }}>
+        {/* Health score */}
+        <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 20 }}>
+          <div style={{ textAlign: 'center', flexShrink: 0 }}>
+            <div style={{ fontSize: 48, fontWeight: 800, lineHeight: 1, color: healthColor, letterSpacing: '-1px' }}>{healthScore}</div>
+            <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 2 }}>/ 100</div>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 4, fontWeight: 500 }}>out of 100</div>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-tertiary)', letterSpacing: '0.05em', marginBottom: 4 }}>COMP HEALTH</div>
+            <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: healthBg, color: healthColor, marginBottom: 6 }}>
+              {healthLabelText}
+            </span>
+            <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+              {healthScore < 60
+                ? 'Complete your profile to improve your position.'
+                : healthScore < 80
+                ? 'Use the tools below to sharpen your position.'
+                : 'Keep your skills and offer data current.'}
+            </p>
+          </div>
         </div>
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.07em', color: 'var(--color-text-tertiary)', marginBottom: 6 }}>COMPENSATION HEALTH SCORE</div>
-          <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 20, background: healthBg, color: healthColor, marginBottom: 8 }}>
-            {healthLabelText}
-          </span>
-          <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.6, maxWidth: 340 }}>
-            {healthScore < 60
-              ? 'Your profile suggests you may be leaving money on the table. Complete your profile and analyze your offer to improve your score.'
-              : healthScore < 80
-              ? 'You have a solid foundation. Use the tools below to sharpen your negotiation position.'
-              : 'You are in a strong position. Keep your skills and offer data up to date to stay ahead.'}
-          </p>
-        </div>
+
+        {/* Check-in due */}
+        {checkinDue && (
+          <div style={{
+            background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
+            border: '0.5px solid #86efac',
+            borderRadius: 12, padding: '20px 24px',
+            display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12,
+          }}>
+            <div>
+              <div style={{ fontSize: 11, color: '#166534', fontWeight: 700, letterSpacing: '0.05em', marginBottom: 4 }}>QUARTERLY CHECK-IN</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: '#14532d', marginBottom: 4 }}>
+                {daysSinceCheckin === null ? "Time for your first check-in." : `${daysSinceCheckin} days since last check-in.`}
+              </div>
+              <div style={{ fontSize: 13, color: '#166534' }}>Let Sarah reassess your market value.</div>
+            </div>
+            <Link href="/recruiter?checkin=true" style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              background: '#16a34a', color: '#fff',
+              padding: '9px 16px', borderRadius: 8,
+              fontSize: 13, fontWeight: 600, textDecoration: 'none', alignSelf: 'flex-start',
+            }}>
+              Start check-in <ArrowRight size={13} />
+            </Link>
+          </div>
+        )}
       </div>
 
-      {/* Check-in due card */}
-      {checkinDue && (
-        <div style={{
-          background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-          border: '1px solid #86efac',
-          borderRadius: 14, padding: '20px 24px', marginBottom: 20,
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12,
-        }}>
-          <div>
-            <div style={{ fontSize: 12, color: '#166534', fontWeight: 700, letterSpacing: '0.05em', marginBottom: 4 }}>QUARTERLY CHECK-IN DUE</div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: '#14532d', marginBottom: 4 }}>
-              {daysSinceCheckin === null ? "It's time for your first check-in with Sarah." : `It has been ${daysSinceCheckin} days since your last check-in.`}
-            </div>
-            <div style={{ fontSize: 13, color: '#166534' }}>A lot can change in 3 months. Let Sarah reassess your market value.</div>
-          </div>
-          <Link href="/recruiter?checkin=true" style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6,
-            background: '#16a34a', color: '#fff',
-            padding: '10px 18px', borderRadius: 9,
-            fontSize: 13, fontWeight: 700, textDecoration: 'none', flexShrink: 0,
-          }}>
-            Start check-in <ArrowRight size={13} />
-          </Link>
-        </div>
-      )}
-
-      {/* Market alert card */}
-      <MarketAlertCard role={role} />
+      {/* Market alert */}
+      <div style={{ marginBottom: 20 }}>
+        <MarketAlertCard role={role} />
+      </div>
 
       {/* Next step card — personalized for new users */}
       {isNew && (() => {
@@ -204,21 +207,21 @@ export default async function DashboardPage() {
           if (situation === 'actively_looking' || situation === 'casually_looking' || goal === 'new_job') return {
             label: 'YOUR NEXT STEP',
             heading: `Let's get your resume ready to land interviews.`,
-            body: `Before you apply anywhere, make sure your resume passes ATS screening and positions you for the salary you want. Get a recruiter-grade review in 60 seconds.`,
+            body: `Before you apply anywhere, make sure your resume passes ATS screening and positions you for the salary you want.`,
             href: '/resume',
             cta: 'Analyze my resume →',
           }
           if (goal === 'raise') return {
             label: 'YOUR NEXT STEP',
             heading: `Ready to ask for a raise? Let's build your case.`,
-            body: `The raise request builder helps you put together a compelling argument backed by market data — so you walk in confident and walk out with more money.`,
+            body: `The raise request builder helps you put together a compelling argument backed by market data.`,
             href: '/tools/raise-builder',
             cta: 'Build my raise request →',
           }
           return {
             label: 'YOUR NEXT STEP',
             heading: `Start with your compensation health score.`,
-            body: `Your score is ${healthScore}/100. Let's figure out what's holding it back and what you can do this week to improve your position.`,
+            body: `Your score is ${healthScore}/100. Let's figure out what's holding it back and improve your position.`,
             href: '/tools/comp-analyzer',
             cta: 'Analyze my compensation →',
           }
@@ -227,20 +230,20 @@ export default async function DashboardPage() {
         return (
           <div style={{
             background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
-            borderRadius: 16, padding: '28px 32px', marginBottom: 28,
+            borderRadius: 14, padding: '24px 28px', marginBottom: 20,
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            flexWrap: 'wrap', gap: 20,
+            flexWrap: 'wrap', gap: 16,
           }}>
             <div>
-              <div style={{ fontSize: 11, color: '#a5b4fc', fontWeight: 600, letterSpacing: '0.06em', marginBottom: 8 }}>{nextStep.label}</div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: '0 0 8px', maxWidth: 420 }}>{nextStep.heading}</h2>
-              <p style={{ fontSize: 14, color: '#c7d2fe', margin: 0, lineHeight: 1.6, maxWidth: 400 }}>{nextStep.body}</p>
+              <div style={{ fontSize: 10, color: '#a5b4fc', fontWeight: 700, letterSpacing: '0.07em', marginBottom: 6 }}>{nextStep.label}</div>
+              <h2 style={{ fontSize: 17, fontWeight: 700, color: '#fff', margin: '0 0 6px', maxWidth: 420 }}>{nextStep.heading}</h2>
+              <p style={{ fontSize: 13, color: '#c7d2fe', margin: 0, lineHeight: 1.6, maxWidth: 400 }}>{nextStep.body}</p>
             </div>
             <Link href={nextStep.href} style={{
               display: 'inline-flex', alignItems: 'center', gap: 8,
               background: '#fff', color: '#1e1b4b',
-              padding: '12px 22px', borderRadius: 10,
-              fontSize: 14, fontWeight: 700, textDecoration: 'none',
+              padding: '11px 20px', borderRadius: 9,
+              fontSize: 13, fontWeight: 700, textDecoration: 'none',
               flexShrink: 0,
             }}>
               {nextStep.cta}
@@ -249,76 +252,46 @@ export default async function DashboardPage() {
         )
       })()}
 
-      {/* Stats */}
+      {/* Stats for returning users */}
       {!isNew && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12, marginBottom: 28 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 20 }}>
           {[
             { value: profile?.tools_used?.length || 0, label: 'Tools used' },
             { value: profile?.sessions_used || 0, label: 'Sessions' },
             { value: bestScore || '—', label: 'Best score' },
             { value: avgScore || '—', label: 'Avg score' },
           ].map((m) => (
-            <div key={m.label} style={{
-              background: '#fff',
-              border: '1px solid #e2e8f0',
-              borderRadius: 10, padding: '16px 18px', textAlign: 'center',
-              boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-            }}>
-              <div style={{ fontSize: 24, fontWeight: 700 }}>{m.value}</div>
-              <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 3 }}>{m.label}</div>
+            <div key={m.label} style={{ ...cardStyle, padding: '14px 16px', textAlign: 'center' }}>
+              <div style={{ fontSize: 22, fontWeight: 700 }}>{m.value}</div>
+              <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 2 }}>{m.label}</div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Career Hub */}
-      <div style={{ marginBottom: 28 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 14, color: 'var(--color-text-tertiary)', letterSpacing: '0.04em' }}>CAREER HUB</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
+      {/* Tools grid — Career Hub + Negotiation Tools merged */}
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 12, color: 'var(--color-text-tertiary)', letterSpacing: '0.05em' }}>TOOLS</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 8 }}>
           {[
-            { href: '/recruiter', icon: UserCircle, color: '#6366f1', bg: '#eef2ff', name: 'Career Coach — Sarah', desc: 'Get personalized career advice' },
-            { href: '/resume', icon: FileText, color: '#0891b2', bg: '#e0f2fe', name: 'Resume Analyzer', desc: 'Get recruiter-grade feedback' },
+            { href: '/recruiter', icon: UserCircle, color: '#6366f1', bg: '#eef2ff', name: 'Career Coach', desc: 'Chat with Sarah' },
+            { href: '/resume', icon: FileText, color: '#0891b2', bg: '#e0f2fe', name: 'Resume', desc: 'Analyze & save resumes' },
             { href: '/jobs', icon: Search, color: '#059669', bg: '#ecfdf5', name: 'Job Search', desc: 'Find roles that fit you' },
+            { href: '/tools/comp-analyzer', icon: TrendingUp, color: '#4A90D9', bg: '#EBF5FB', name: 'Comp Analyzer', desc: 'See your market rate' },
+            { href: '/tools/offer-evaluator', icon: FileSearch, color: '#7c3aed', bg: '#f5f3ff', name: 'Offer Evaluator', desc: 'Score any job offer' },
+            { href: '/tools/simulator', icon: Play, color: '#d97706', bg: '#fffbeb', name: 'Negotiation Sim', desc: 'Practice with AI' },
           ].map((t) => (
             <Link key={t.href} href={t.href} className="portal-card" style={{
-              background: '#fff', border: '1px solid #e2e8f0',
-              borderRadius: 12, padding: 16,
-              display: 'flex', gap: 12, textDecoration: 'none',
-              boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
+              ...cardStyle,
+              padding: '14px 16px',
+              display: 'flex', gap: 12, alignItems: 'center',
             }}>
-              <div style={{ width: 36, height: 36, background: t.bg, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <t.icon size={16} color={t.color} />
+              <div style={{ width: 34, height: 34, background: t.bg, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <t.icon size={15} color={t.color} />
               </div>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)' }}>{t.name}</div>
-                <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>{t.desc}</div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* Negotiation Tools */}
-      <div style={{ marginBottom: 28 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 14, color: 'var(--color-text-tertiary)', letterSpacing: '0.04em' }}>NEGOTIATION TOOLS</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
-          {[
-            { href: '/tools/comp-analyzer', icon: TrendingUp, color: '#4A90D9', bg: '#EBF5FB', name: 'Compensation analyzer', desc: 'See your market rate' },
-            { href: '/tools/offer-evaluator', icon: FileSearch, color: '#4A90D9', bg: '#EBF5FB', name: 'Offer evaluator', desc: 'Score any job offer 0–100' },
-            { href: '/tools/simulator', icon: Play, color: '#6366f1', bg: '#eef2ff', name: 'Negotiation simulator', desc: 'Practice with an AI coach' },
-          ].map((t) => (
-            <Link key={t.href} href={t.href} className="portal-card" style={{
-              background: '#fff', border: '1px solid #e2e8f0',
-              borderRadius: 12, padding: 16,
-              display: 'flex', gap: 12, textDecoration: 'none',
-              boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-            }}>
-              <div style={{ width: 36, height: 36, background: t.bg, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <t.icon size={16} color={t.color} />
-              </div>
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)' }}>{t.name}</div>
-                <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>{t.desc}</div>
+                <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 1 }}>{t.desc}</div>
               </div>
             </Link>
           ))}
@@ -335,41 +308,38 @@ export default async function DashboardPage() {
           'Career Timeline': '/tools/career-timeline',
         }
         return (
-          <div style={{ marginBottom: 28 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-tertiary)', letterSpacing: '0.04em' }}>
+          <div style={{ marginBottom: 20 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-tertiary)', letterSpacing: '0.05em' }}>
                 {isElite ? 'PRO TOOLS' : 'PRO FEATURES'}
               </div>
-              {!isElite && <Link href="/signup" style={{ fontSize: 12, color: 'var(--color-text-tertiary)', textDecoration: 'underline' }}>Upgrade to Pro</Link>}
+              {!isElite && <Link href="/account/billing" style={{ fontSize: 12, color: '#6366f1', textDecoration: 'none', fontWeight: 500 }}>Upgrade →</Link>}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 8 }}>
               {FEATURE_CARDS.map((card) => (
-                <Link key={card.title} href={isElite ? (cardLinks[card.title] || '/upgrade') : '/upgrade'} style={{ textDecoration: 'none' }}>
+                <Link key={card.title} href={isElite ? (cardLinks[card.title] || '/upgrade') : '/account/billing'} style={{ textDecoration: 'none' }}>
                   <div className="portal-card" style={{
-                    background: '#fff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 12, padding: 16,
-                    boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-                    opacity: isElite ? 1 : 0.85,
+                    ...cardStyle,
+                    padding: 16,
+                    opacity: isElite ? 1 : 0.8,
                     position: 'relative',
-                    height: '100%',
                   }}>
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
-                      <div style={{ width: 36, height: 36, background: card.iconBg, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <card.icon size={16} color={card.iconColor} />
+                      <div style={{ width: 34, height: 34, background: card.iconBg, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <card.icon size={15} color={card.iconColor} />
                       </div>
                       {!isElite && (
                         <span style={{
-                          display: 'inline-flex', alignItems: 'center', gap: 4,
-                          fontSize: 10, fontWeight: 700, color: '#92400e',
-                          background: '#fef3c7', borderRadius: 20, padding: '2px 8px',
+                          display: 'inline-flex', alignItems: 'center', gap: 3,
+                          fontSize: 10, fontWeight: 700, color: '#6366f1',
+                          background: '#eef2ff', borderRadius: 20, padding: '2px 7px',
                         }}>
-                          <Lock size={9} /> PRO
+                          <Lock size={8} /> PRO
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 4 }}>{card.title}</div>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 3 }}>{card.title}</div>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', lineHeight: 1.5 }}>
                       {card.copy(role, experience)}
                     </div>
                   </div>
@@ -399,12 +369,12 @@ export default async function DashboardPage() {
           'career-timeline': 'Career Timeline',
         }
         return (
-          <div style={{ marginBottom: 28 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 14, color: 'var(--color-text-tertiary)', letterSpacing: '0.04em' }}>RECENT ACTIVITY</div>
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden', boxShadow: '0 1px 6px rgba(0,0,0,0.05)' }}>
+          <div style={{ marginBottom: 20 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 12, color: 'var(--color-text-tertiary)', letterSpacing: '0.05em' }}>RECENT ACTIVITY</div>
+            <div style={{ ...cardStyle, overflow: 'hidden' }}>
               {toolUses?.map((use: { feature: string; period: string; count: number }, i: number) => (
                 <div key={`${use.feature}-${use.period}`} style={{
-                  padding: '12px 16px',
+                  padding: '11px 16px',
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                   borderBottom: i < (toolUses.length - 1) ? '0.5px solid var(--color-border-tertiary)' : 'none',
                 }}>
@@ -422,19 +392,19 @@ export default async function DashboardPage() {
       {/* Upgrade banner */}
       {plan === 'free' && !isNew && (
         <div style={{
-          background: '#141414', color: '#fff', borderRadius: 14, padding: '22px 28px',
+          background: '#141414', color: '#fff', borderRadius: 12, padding: '20px 24px',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12,
         }}>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>You are on the free plan</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>
-              Upgrade for unlimited Sarah, resume builder, cover letters, and all Pro tools.
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 3 }}>You are on the free plan</div>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>
+              Upgrade for unlimited Sarah, resume builder, and all Pro tools.
             </div>
           </div>
           <Link href="/account/billing" style={{
             display: 'inline-flex', alignItems: 'center', gap: 6,
             background: '#fff', color: '#141414',
-            padding: '9px 18px', borderRadius: 9,
+            padding: '9px 16px', borderRadius: 8,
             fontSize: 13, fontWeight: 700, textDecoration: 'none',
           }}>
             Upgrade to Pro <ArrowRight size={13} />
