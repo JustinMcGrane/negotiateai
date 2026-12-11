@@ -299,7 +299,11 @@ function RecruiterPageInner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content }),
       })
-      if (!res.ok) throw new Error('Export failed')
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '')
+        console.error('PDF export failed:', res.status, errText)
+        throw new Error(`Export failed: ${res.status}`)
+      }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -307,7 +311,8 @@ function RecruiterPageInner() {
       a.download = 'resume-hayven.pdf'
       a.click()
       URL.revokeObjectURL(url)
-    } catch {
+    } catch (err) {
+      console.error('PDF export error:', err)
       alert('PDF export failed. Please try again.')
     } finally {
       setExportLoading(false)
