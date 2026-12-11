@@ -1,6 +1,6 @@
 'use client'
 import { useState, useRef, useEffect, Suspense } from 'react'
-import { Send, Briefcase, Sparkles, ChevronDown, ChevronUp, Brain, Paperclip, FileText, X } from 'lucide-react'
+import { Send, Briefcase, Sparkles, ChevronDown, ChevronUp, Brain, Paperclip, FileText, X, Download, BookmarkCheck, Columns2, ClipboardList } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { UpgradeModal } from '@/components/negotiate/UpgradeModal'
 import posthog from 'posthog-js'
@@ -21,6 +21,13 @@ async function readStream(res: Response): Promise<Record<string, unknown>> {
   const errMarker = buffer.lastIndexOf('\n\nERROR:')
   if (errMarker !== -1) throw new Error(buffer.slice(errMarker + 8))
   throw new Error('No result in stream')
+}
+
+function looksLikeResume(text: string) {
+  if (text.toLowerCase().includes('download pdf button')) return true
+  const markers = ['experience', 'education', 'skills', 'summary', 'work history', 'professional experience', 'technical skills', 'professional summary']
+  const lower = text.toLowerCase()
+  return markers.filter(m => lower.includes(m)).length >= 3 && text.length > 500
 }
 
 const FREE_LIMIT = 10
@@ -52,7 +59,19 @@ const PRO_STARTERS = [
 ]
 
 function RecruiterPageInner() {
-  const [messages, setMessages] = useState<Message[]>([])
+  const searchParams = useSearchParams()
+  const isCheckin = searchParams.get('checkin') === 'true'
+
+  const [messages, setMessages] = useState<Message[]>(() => {
+    try {
+      const saved = sessionStorage.getItem('recruiter_messages')
+      if (saved) {
+        const parsed = JSON.parse(saved) as Message[]
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed
+      }
+    } catch {}
+    return []
+  })
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [used, setUsed] = useState(0)
@@ -70,27 +89,47 @@ function RecruiterPageInner() {
   const [uploadLoading, setUploadLoading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [exportLoading, setExportLoading] = useState(false)
+  const [savedIds, setSavedIds] = useState<Record<number, string>>({})
+  const [savedResumes, setSavedResumes] = useState<{ id: string; title: string }[]>([])
+  const [showResumePicker, setShowResumePicker] = useState(false)
+  const [resumePickerLoading, setResumePickerLoading] = useState(false)
+  const [sideBySideMsg, setSideBySideMsg] = useState<number | null>(null)
+  const [jobDescription, setJobDescription] = useState('')
+  const [showJobInput, setShowJobInput] = useState(false)
+  const [jobDescriptionSaved, setJobDescriptionSaved] = useState('')
+  const [atsScore, setAtsScore] = useState<null | { overallScore: number; sections: Record<string, { score: number; label: string; issue: string | null }>; topIssues: string[]; missingKeywords: string[] }>(null)
+  const [atsLoading, setAtsLoading] = useState(false)
+  const [suggestedPrompts, setSuggestedPrompts] = useState<string[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const searchParams = useSearchParams()
-  const isCheckin = searchParams.get('checkin') === 'true'
+  const messagesRef = useRef(messages)
+  const isProRef = useRef(isPro)
+
+  useEffect(() => { messagesRef.current = messages }, [messages])
+  useEffect(() => { isProRef.current = isPro }, [isPro])
+
+  // Persist conversation across navigation
+  useEffect(() => {
+    if (messages.length > 1) {
+      try { sessionStorage.setItem('recruiter_messages', JSON.stringify(messages)) } catch {}
+    }
+  }, [messages])
 
   useEffect(() => {
     function getHandoffMessage(): string | null {
       try {
-        // Check URL param first (counter-offer uses this)
         const urlParam = new URLSearchParams(window.location.search).get('handoff')
         if (urlParam === 'counter-offer') {
           return `I see you just built a counter-offer script. Want to roleplay the negotiation? I'll play the recruiter — you practice your ask and I'll push back the way they will in real life. Ready when you are.`
         }
-        // Check URL param for offer context
         if (urlParam) {
           const urlData = JSON.parse(urlParam)
           if (urlData.context === 'offer') {
             return `I've looked at your offer evaluation — it came back as **${urlData.verdict}** with a score of ${urlData.score}/100. Here's what I'd focus on negotiating:\n\n${urlData.negotiate?.map((n: string, i: number) => `${i + 1}. ${n}`).join('\n')}\n\nWant to roleplay the negotiation conversation, or would you like help crafting the actual ask?`
           }
         }
-        // Check localStorage for resume handoff
         const stored = localStorage.getItem('sarah_handoff')
         if (stored) {
           localStorage.removeItem('sarah_handoff')
@@ -104,13 +143,46 @@ function RecruiterPageInner() {
     }
 
     async function init() {
+      // If messages restored from sessionStorage, skip the intro fetch
+      if (messagesRef.current.length > 0) {
+        try {
+          const res = await fetch('/api/sarah-memory')
+          const data = await res.json()
+          setMemory(data.memory ?? {})
+          setIsPro(data.isPro === true)
+          fetch('/api/resumes').then(r => r.json()).then(d => setSavedResumes(d.resumes ?? [])).catch(() => {})
+        } catch {}
+        setInitialized(true)
+        return
+      }
+
       const handoffMsg = getHandoffMessage()
       try {
-        const res = await fetch('/api/sarah-memory')
-        const data = await res.json()
+        const [memRes, resumesRes] = await Promise.all([
+          fetch('/api/sarah-memory'),
+          fetch('/api/resumes'),
+        ])
+        const data = await memRes.json()
         setMemory(data.memory ?? {})
         const proUser = data.isPro === true
         setIsPro(proUser)
+        const resumesData = await resumesRes.json().catch(() => ({}))
+        setSavedResumes(resumesData.resumes ?? [])
+
+        // Check for returning-user context
+        const profileRes = await fetch('/api/profile-context').catch(() => null)
+        if (profileRes?.ok) {
+          const pd = await profileRes.json()
+          if (pd.profile?.lastSessionSummary && !handoffMsg) {
+            const { lastSessionSummary, lastSessionAt } = pd.profile
+            const daysSince = lastSessionAt ? Math.floor((Date.now() - new Date(lastSessionAt).getTime()) / 86400000) : null
+            const timeAgo = daysSince === 0 ? 'earlier today' : daysSince === 1 ? 'yesterday' : daysSince ? `${daysSince} days ago` : 'recently'
+            setMessages([{ role: 'assistant', content: `Welcome back! Last time (${timeAgo}) we covered: ${lastSessionSummary} Want to pick up where we left off, or is there something new on your mind?` }])
+            setInitialized(true)
+            return
+          }
+        }
+
         setMessages([{ role: 'assistant', content: handoffMsg ?? (proUser ? getProIntro(data.firstName) : getFreeIntro(data.firstName)) }])
       } catch {
         setMessages([{ role: 'assistant', content: handoffMsg ?? getFreeIntro() }])
@@ -142,19 +214,123 @@ function RecruiterPageInner() {
       form.append('file', file)
       const res = await fetch('/api/parse-resume', { method: 'POST', body: form })
       if (!res.ok) { setUploadError('Failed to read file.'); return }
-      const data = await readStream(res)
+      // PDF streams, DOCX/TXT returns JSON
+      const contentType = res.headers.get('content-type') ?? ''
+      const data = contentType.includes('text/plain') ? await readStream(res) : await res.json()
       setResumeText(data.text as string)
       setResumeFilename(data.filename as string)
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: `I've read your resume (${data.filename}). I can see your experience, skills, and background. What would you like help with — feedback on how it reads, rewriting specific sections, ATS optimization, or something else?`,
+        content: `📎 *${data.filename as string}* uploaded. Ask me anything about it.`,
       }])
+      setTimeout(() => textareaRef.current?.focus(), 50)
+      // Persist to Sarah's memory for next session (Pro users)
+      if (isPro) {
+        fetch('/api/save-resume-memory', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resumeText: data.text, filename: data.filename }),
+        }).catch(() => {})
+      }
+      // Auto-save to Resume Vault
+      const title = (data.filename as string).replace(/\.[^.]+$/, '')
+      fetch('/api/save-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: data.text, title }),
+      }).then(r => r.json()).then(d => {
+        if (d.id) setSavedResumes(prev => [{ id: d.id, title: d.title }, ...prev.filter(r => r.title !== d.title)])
+      }).catch(() => {})
+      // ATS score in background
+      setAtsLoading(true)
+      fetch('/api/ats-score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resumeText: data.text, jobDescription: jobDescriptionSaved || undefined }),
+      }).then(r => readStream(r)).then(d => { if (d.overallScore !== undefined) setAtsScore(d as Parameters<typeof setAtsScore>[0]) }).catch(() => {}).finally(() => setAtsLoading(false))
     } catch {
       setUploadError('Something went wrong. Please try again.')
     } finally {
       setUploadLoading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
+  }
+
+  async function loadSavedResume(id: string, title: string) {
+    setResumePickerLoading(true)
+    try {
+      const res = await fetch(`/api/resumes/${id}`)
+      if (!res.ok) return
+      const data = await res.json()
+      setResumeText(data.content)
+      setResumeFilename(title)
+      setShowResumePicker(false)
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: `I've loaded your resume "${title}". What would you like help with — feedback, rewriting sections, ATS optimization, or tailoring it for a specific role?`,
+      }])
+    } catch {}
+    finally { setResumePickerLoading(false) }
+  }
+
+  async function saveResume(content: string, msgIndex: number) {
+    try {
+      const res = await fetch('/api/save-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content,
+          title: resumeFilename ? `Resume – ${resumeFilename.replace(/\.[^.]+$/, '')}` : 'Resume',
+        }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setSavedIds(prev => ({ ...prev, [msgIndex]: data.id }))
+        if (data.id) setSavedResumes(prev => [{ id: data.id, title: data.title }, ...prev.filter(r => r.id !== data.id)])
+      }
+    } catch {}
+  }
+
+  async function exportPDF(content: string) {
+    setExportLoading(true)
+    try {
+      const res = await fetch('/api/export-resume-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      })
+      if (!res.ok) throw new Error('Export failed')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'resume-hayven.pdf'
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      alert('PDF export failed. Please try again.')
+    } finally {
+      setExportLoading(false)
+    }
+  }
+
+  async function generateFollowUps(lastReply: string) {
+    try {
+      const res = await fetch('/api/negotiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: `Based on this career coaching response, suggest 3 short follow-up questions the user might want to ask. Return ONLY a JSON array of 3 strings, each under 10 words.\n\nResponse:\n${lastReply.slice(0, 1000)}` }],
+          systemPrompt: 'You generate short follow-up question suggestions. Return only a JSON array of 3 strings.',
+        }),
+      })
+      const data = await readStream(res)
+      const match = (data.reply as string | undefined)?.match(/\[[\s\S]*?\]/)
+      if (match) {
+        const prompts = JSON.parse(match[0])
+        if (Array.isArray(prompts)) setSuggestedPrompts(prompts.slice(0, 3))
+      }
+    } catch {}
   }
 
   async function send(text?: string) {
@@ -165,13 +341,21 @@ function RecruiterPageInner() {
     setUserHasSent(true)
     setInput('')
     setLoading(true)
+    setSuggestedPrompts([])
 
     try {
+      const jobContext = jobDescriptionSaved
+        ? `\n\nThe user has provided a job description they are targeting:\n---\n${jobDescriptionSaved}\n---\nWhen reviewing their resume or giving advice, compare it directly against this job description.`
+        : ''
       const allMessages = [...messages, userMsg]
       const res = await fetch('/api/recruiter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: allMessages, resumeContext: resumeText }),
+        body: JSON.stringify({
+          messages: allMessages,
+          resumeContext: resumeText,
+          ...(jobContext ? { contextNote: jobContext } : {}),
+        }),
       })
 
       if (res.status === 429) {
@@ -196,9 +380,7 @@ function RecruiterPageInner() {
 
       if (data.isPro && !isPro) {
         setIsPro(true)
-        // Refresh memory
         fetch('/api/sarah-memory').then(r => r.json()).then(d => setMemory(d.memory ?? {}))
-        // Replace intro with Pro intro if first exchange
         if (messages.length === 1) {
           setMessages([
             { role: 'assistant', content: getProIntro() },
@@ -209,7 +391,18 @@ function RecruiterPageInner() {
         }
       }
 
-      setMessages(prev => [...prev, { role: 'assistant', content: data.content as string }])
+      let replyContent = data.content as string
+      replyContent = replyContent.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim()
+
+      setMessages(prev => {
+        const next = [...prev, { role: 'assistant' as const, content: replyContent }]
+        if (looksLikeResume(replyContent)) {
+          setTimeout(() => saveResume(replyContent, next.length - 1), 0)
+        }
+        return next
+      })
+
+      generateFollowUps(replyContent)
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       setMessages(prev => [...prev, { role: 'assistant', content: `Error: ${msg}` }])
@@ -224,7 +417,15 @@ function RecruiterPageInner() {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
       .replace(/\n/g, '<br />')
+  }
+
+  function autoResize() {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px'
   }
 
   const remaining = Math.max(0, FREE_LIMIT - used)
@@ -346,19 +547,136 @@ function RecruiterPageInner() {
                 <Briefcase size={13} color="#fff" />
               </div>
             )}
-            <div
-              style={{
-                maxWidth: '75%',
-                background: msg.role === 'user' ? '#141414' : 'var(--color-background-secondary)',
-                color: msg.role === 'user' ? '#fff' : 'var(--color-text-primary)',
-                borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                padding: '12px 16px', fontSize: 14, lineHeight: 1.6,
-                border: msg.role === 'assistant' ? '0.5px solid var(--color-border-tertiary)' : 'none',
-              }}
-              dangerouslySetInnerHTML={{ __html: renderContent(msg.content) }}
-            />
+            <div style={{ maxWidth: '75%', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div
+                style={{
+                  background: msg.role === 'user' ? '#141414' : 'var(--color-background-secondary)',
+                  color: msg.role === 'user' ? '#fff' : 'var(--color-text-primary)',
+                  borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                  padding: '12px 16px', fontSize: 14, lineHeight: 1.6,
+                  border: msg.role === 'assistant' ? '0.5px solid var(--color-border-tertiary)' : 'none',
+                }}
+                dangerouslySetInnerHTML={{ __html: renderContent(msg.content) }}
+              />
+              {/* Resume action buttons */}
+              {msg.role === 'assistant' && looksLikeResume(msg.content) && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    onClick={() => exportPDF(msg.content)}
+                    disabled={exportLoading}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 6,
+                      background: 'rgba(102,126,234,0.1)', border: '1px solid rgba(102,126,234,0.3)',
+                      borderRadius: 8, padding: '6px 12px', fontSize: 12, color: '#667eea',
+                      cursor: 'pointer', opacity: exportLoading ? 0.5 : 1,
+                    }}
+                  >
+                    <Download size={12} />
+                    {exportLoading ? 'Exporting…' : 'Download PDF'}
+                  </button>
+                  {resumeText && (
+                    <button
+                      onClick={() => setSideBySideMsg(sideBySideMsg === i ? null : i)}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 6,
+                        background: sideBySideMsg === i ? 'rgba(74,222,128,0.1)' : 'var(--color-background-secondary)',
+                        border: `0.5px solid ${sideBySideMsg === i ? 'rgba(74,222,128,0.4)' : 'var(--color-border-tertiary)'}`,
+                        borderRadius: 8, padding: '6px 12px', fontSize: 12,
+                        color: sideBySideMsg === i ? '#4ade80' : 'var(--color-text-secondary)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Columns2 size={12} />
+                      {sideBySideMsg === i ? 'Close compare' : 'Compare'}
+                    </button>
+                  )}
+                  {savedIds[i] && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#10b981' }}>
+                      <BookmarkCheck size={12} />
+                      Saved to Resume Vault
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* Side-by-side compare view */}
+              {sideBySideMsg === i && resumeText && (
+                <div style={{
+                  display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 8,
+                  background: 'var(--color-background-secondary)',
+                  border: '0.5px solid var(--color-border-tertiary)',
+                  borderRadius: 12, padding: 14, fontSize: 12, lineHeight: 1.6,
+                }}>
+                  <div>
+                    <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Original</div>
+                    <pre style={{ whiteSpace: 'pre-wrap', color: 'var(--color-text-secondary)', fontFamily: 'inherit', margin: 0, fontSize: 11 }}>{resumeText.slice(0, 3000)}</pre>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 10, fontWeight: 600, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Sarah&apos;s version</div>
+                    <div style={{ fontSize: 11 }} dangerouslySetInnerHTML={{ __html: renderContent(msg.content) }} />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         ))}
+
+        {/* ATS Score panel */}
+        {(atsLoading || atsScore) && (
+          <div style={{
+            background: 'var(--color-background-secondary)',
+            border: '0.5px solid var(--color-border-tertiary)',
+            borderRadius: 14, padding: '16px 18px', marginTop: 4, marginLeft: 36,
+          }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>ATS Score</div>
+            {atsLoading ? (
+              <div style={{ fontSize: 13, color: 'var(--color-text-tertiary)' }}>Analyzing resume…</div>
+            ) : atsScore ? (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
+                  <div style={{
+                    width: 56, height: 56, borderRadius: '50%', flexShrink: 0,
+                    background: `conic-gradient(${atsScore.overallScore >= 70 ? '#10b981' : atsScore.overallScore >= 45 ? '#f59e0b' : '#ef4444'} ${atsScore.overallScore * 3.6}deg, var(--color-border-tertiary) 0deg)`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'var(--color-background-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <span style={{ fontSize: 13, fontWeight: 700 }}>{atsScore.overallScore}</span>
+                    </div>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    {Object.values(atsScore.sections).map((s) => (
+                      <div key={s.label} style={{ marginBottom: 6 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 3 }}>
+                          <span>{s.label}</span><span>{s.score}</span>
+                        </div>
+                        <div style={{ height: 4, borderRadius: 2, background: 'var(--color-border-tertiary)', overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${s.score}%`, borderRadius: 2, background: s.score >= 70 ? '#10b981' : s.score >= 45 ? '#f59e0b' : '#ef4444', transition: 'width 0.6s' }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                {atsScore.topIssues.length > 0 && (
+                  <div style={{ marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 6 }}>Top fixes</div>
+                    {atsScore.topIssues.slice(0, 2).map((issue, idx) => (
+                      <div key={idx} style={{ fontSize: 12, color: 'var(--color-text-primary)', marginBottom: 4, paddingLeft: 10, borderLeft: '2px solid #f59e0b' }}>{issue}</div>
+                    ))}
+                  </div>
+                )}
+                {atsScore.missingKeywords.length > 0 && (
+                  <div>
+                    <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 6 }}>Missing keywords</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {atsScore.missingKeywords.slice(0, 5).map((kw, idx) => (
+                        <span key={idx} style={{ fontSize: 11, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 6, padding: '2px 8px', color: '#ef4444' }}>{kw}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : null}
+          </div>
+        )}
 
         {loading && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -380,7 +698,22 @@ function RecruiterPageInner() {
           </div>
         )}
 
-        {/* Pro starter prompts — show after intro if no messages sent yet */}
+        {/* Suggested follow-up prompts */}
+        {suggestedPrompts.length > 0 && !loading && (
+          <div style={{ paddingLeft: 36, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {suggestedPrompts.map(p => (
+              <button key={p} onClick={() => { setSuggestedPrompts([]); send(p) }} style={{
+                background: 'rgba(102,126,234,0.08)', border: '0.5px solid rgba(102,126,234,0.3)',
+                borderRadius: 20, padding: '6px 13px', fontSize: 12, color: '#667eea',
+                cursor: 'pointer',
+              }}>
+                {p}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Pro starter prompts */}
         {isPro && messages.length === 1 && !loading && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingLeft: 36 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -401,40 +734,81 @@ function RecruiterPageInner() {
               ))}
             </div>
             {!resumeFilename && (
-              <div
-                onClick={() => !uploadLoading && fileInputRef.current?.click()}
-                onDragOver={e => { e.preventDefault(); setDragOver(true) }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={e => {
-                  e.preventDefault()
-                  setDragOver(false)
-                  const file = e.dataTransfer.files?.[0]
-                  if (file && fileInputRef.current) {
-                    const dt = new DataTransfer()
-                    dt.items.add(file)
-                    fileInputRef.current.files = dt.files
-                    fileInputRef.current.dispatchEvent(new Event('change', { bubbles: true }))
-                  }
-                }}
-                style={{
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                  gap: 8, background: dragOver ? 'rgba(102,126,234,0.15)' : 'rgba(102,126,234,0.06)',
-                  border: `1.5px dashed ${dragOver ? '#667eea' : 'rgba(102,126,234,0.35)'}`,
-                  borderRadius: 12, padding: '20px 24px', cursor: uploadLoading ? 'default' : 'pointer',
-                  transition: 'all 0.15s', maxWidth: 360,
-                }}
-              >
-                <Paperclip size={18} color="#667eea" style={{ opacity: uploadLoading ? 0.5 : 1 }} />
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#667eea' }}>
-                    {uploadLoading ? 'Uploading…' : 'Upload your resume'}
-                  </div>
-                  {!uploadLoading && (
-                    <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 2 }}>
-                      Drag & drop or click to browse · PDF or DOCX
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <div
+                  onClick={() => !uploadLoading && fileInputRef.current?.click()}
+                  onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={e => {
+                    e.preventDefault()
+                    setDragOver(false)
+                    const file = e.dataTransfer.files?.[0]
+                    if (file && fileInputRef.current) {
+                      const dt = new DataTransfer()
+                      dt.items.add(file)
+                      fileInputRef.current.files = dt.files
+                      fileInputRef.current.dispatchEvent(new Event('change', { bubbles: true }))
+                    }
+                  }}
+                  style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                    gap: 8, background: dragOver ? 'rgba(102,126,234,0.15)' : 'rgba(102,126,234,0.06)',
+                    border: `1.5px dashed ${dragOver ? '#667eea' : 'rgba(102,126,234,0.35)'}`,
+                    borderRadius: 12, padding: '20px 24px', cursor: uploadLoading ? 'default' : 'pointer',
+                    transition: 'all 0.15s', maxWidth: 360,
+                  }}
+                >
+                  <Paperclip size={18} color="#667eea" style={{ opacity: uploadLoading ? 0.5 : 1 }} />
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#667eea' }}>
+                      {uploadLoading ? 'Reading file…' : 'Upload your resume'}
                     </div>
-                  )}
+                    {!uploadLoading && (
+                      <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 2 }}>
+                        Drag & drop or click to browse · PDF, DOCX, or TXT
+                      </div>
+                    )}
+                  </div>
                 </div>
+                {savedResumes.length > 0 && (
+                  <button
+                    onClick={() => setShowResumePicker(v => !v)}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 8,
+                      background: 'rgba(16,185,129,0.08)', border: '0.5px solid rgba(16,185,129,0.3)',
+                      borderRadius: 12, padding: '10px 16px', fontSize: 13, fontWeight: 600,
+                      color: '#10b981', cursor: 'pointer', alignSelf: 'flex-start',
+                    }}
+                  >
+                    <FileText size={14} />
+                    Use saved resume
+                  </button>
+                )}
+              </div>
+            )}
+            {showResumePicker && savedResumes.length > 0 && (
+              <div style={{
+                background: 'var(--color-background-secondary)',
+                border: '0.5px solid var(--color-border-tertiary)',
+                borderRadius: 10, overflow: 'hidden', maxWidth: 360,
+              }}>
+                {savedResumes.map(r => (
+                  <button
+                    key={r.id}
+                    onClick={() => loadSavedResume(r.id, r.title)}
+                    disabled={resumePickerLoading}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 10,
+                      width: '100%', background: 'none', border: 'none',
+                      borderBottom: '0.5px solid var(--color-border-tertiary)',
+                      padding: '10px 14px', fontSize: 13, color: 'var(--color-text-primary)',
+                      cursor: 'pointer', textAlign: 'left',
+                    }}
+                  >
+                    <FileText size={13} color="#10b981" style={{ flexShrink: 0 }} />
+                    {r.title}
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -485,7 +859,7 @@ function RecruiterPageInner() {
         </div>
       ) : (
         <div style={{ padding: '12px 0 24px' }}>
-          <input ref={fileInputRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style={{ display: 'none' }} onChange={handleFileUpload} />
+          <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" style={{ display: 'none' }} onChange={handleFileUpload} />
           {uploadError && (
             <div style={{ fontSize: 12, color: '#ef4444', marginBottom: 8 }}>{uploadError}</div>
           )}
@@ -498,6 +872,46 @@ function RecruiterPageInner() {
               </button>
             </div>
           )}
+          {jobDescriptionSaved && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, background: 'rgba(16,185,129,0.08)', border: '0.5px solid rgba(16,185,129,0.3)', borderRadius: 8, padding: '6px 10px', width: 'fit-content' }}>
+              <ClipboardList size={13} color="#10b981" />
+              <span style={{ fontSize: 12, color: '#10b981', fontWeight: 500 }}>Job description added</span>
+              <button onClick={() => { setJobDescriptionSaved(''); setJobDescription('') }} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', color: '#10b981', opacity: 0.6 }}>
+                <X size={13} />
+              </button>
+            </div>
+          )}
+          {showJobInput && (
+            <div style={{ marginBottom: 8, background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 10, padding: 10 }}>
+              <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 6 }}>Paste job description — Sarah will compare your resume against it</div>
+              <textarea
+                value={jobDescription}
+                onChange={e => setJobDescription(e.target.value)}
+                placeholder="Paste the full job posting here…"
+                rows={5}
+                style={{ width: '100%', background: 'transparent', border: 'none', outline: 'none', fontSize: 13, color: 'var(--color-text-primary)', resize: 'none', lineHeight: 1.5, boxSizing: 'border-box' }}
+              />
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button
+                  onClick={() => { setJobDescriptionSaved(jobDescription); setShowJobInput(false) }}
+                  disabled={!jobDescription.trim()}
+                  style={{
+                    background: '#667eea', color: '#fff', border: 'none', borderRadius: 7,
+                    padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                    opacity: !jobDescription.trim() ? 0.5 : 1,
+                  }}
+                >
+                  Save
+                </button>
+                <button
+                  onClick={() => { setShowJobInput(false); setJobDescription('') }}
+                  style={{ background: 'none', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 7, padding: '6px 14px', fontSize: 12, cursor: 'pointer', color: 'var(--color-text-secondary)' }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           <div style={{
             display: 'flex', gap: 8,
             background: 'var(--color-background-secondary)',
@@ -505,23 +919,44 @@ function RecruiterPageInner() {
             borderRadius: 12, padding: '8px 12px',
           }}>
             <button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => !uploadLoading && fileInputRef.current?.click()}
               disabled={uploadLoading}
-              title="Upload resume (PDF or DOCX)"
-              style={{ background: 'none', border: 'none', color: resumeFilename ? '#667eea' : 'var(--color-text-secondary)', cursor: 'pointer', padding: '4px 6px', display: 'flex', alignItems: 'center', flexShrink: 0, opacity: uploadLoading ? 0.5 : 1 }}
+              title="Upload resume (PDF, DOCX, or TXT)"
+              style={{
+                background: 'none', border: 'none',
+                color: uploadLoading ? '#667eea' : resumeFilename ? '#667eea' : 'var(--color-text-secondary)',
+                cursor: uploadLoading ? 'default' : 'pointer',
+                padding: '4px 6px', display: 'flex', alignItems: 'center', flexShrink: 0,
+              }}
             >
-              <Paperclip size={17} />
+              {uploadLoading ? (
+                <span style={{ width: 17, height: 17, border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
+              ) : (
+                <Paperclip size={17} />
+              )}
+            </button>
+            <button
+              onClick={() => setShowJobInput(v => !v)}
+              title="Add job description"
+              style={{
+                background: 'none', border: 'none',
+                color: jobDescriptionSaved ? '#10b981' : 'var(--color-text-secondary)',
+                cursor: 'pointer', padding: '4px 6px', display: 'flex', alignItems: 'center', flexShrink: 0,
+              }}
+            >
+              <ClipboardList size={17} />
             </button>
             <textarea
+              ref={textareaRef}
               value={input}
-              onChange={e => setInput(e.target.value)}
+              onChange={e => { setInput(e.target.value); autoResize() }}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
               placeholder={isPro ? 'Ask Sarah anything — she remembers your context…' : 'Ask Sarah anything about your job search…'}
               rows={1}
               style={{
                 flex: 1, background: 'transparent', border: 'none', outline: 'none',
                 fontSize: 14, color: 'var(--color-text-primary)', resize: 'none',
-                lineHeight: 1.5, paddingTop: 4,
+                lineHeight: 1.5, paddingTop: 4, minHeight: 28, maxHeight: 120,
               }}
             />
             <button
