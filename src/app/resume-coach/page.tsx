@@ -7,6 +7,21 @@ import Image from 'next/image'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 
+async function readStream(res: Response): Promise<Record<string, unknown>> {
+  const reader = res.body?.getReader()
+  if (!reader) return {}
+  const decoder = new TextDecoder()
+  let buffer = ''
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+  }
+  const marker = buffer.lastIndexOf('\n\nRESULT:')
+  if (marker === -1) return {}
+  try { return JSON.parse(buffer.slice(marker + 9)) } catch { return {} }
+}
+
 type AnalysisResult = {
   overallScore: number
   atsScore: number
@@ -181,8 +196,9 @@ function ResumeCoachInner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: newMessages, contextNote: resumeSystemNote }),
       })
-      const data = await res.json()
-      const reply = data.content?.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim() ?? 'Something went wrong.'
+      if (!res.ok) throw new Error('API error')
+      const data = await readStream(res)
+      const reply = (data.content as string | undefined)?.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim() ?? 'Something went wrong.'
       setMessages(prev => [...prev, { role: 'assistant', content: reply }])
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
     } catch {
