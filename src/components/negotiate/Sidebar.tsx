@@ -23,7 +23,7 @@ const nav: NavEntry[] = [
     label: 'Career Hub',
     items: [
       { label: 'Career Coach', href: '/recruiter', icon: UserCircle },
-      { label: 'Resume Analyzer', href: '/resume', icon: FileText },
+      { label: 'Resume', href: '/resume', icon: FileText },
       { label: 'Job Search', href: '/jobs', icon: Search },
       { label: 'Cover Letter', href: '/tools/cover-letter', icon: PenSquare },
       { label: 'Application Tracker', href: '/tracker', icon: ClipboardList },
@@ -32,28 +32,28 @@ const nav: NavEntry[] = [
   {
     label: 'Intelligence',
     items: [
-      { label: 'Compensation analyzer', href: '/tools/comp-analyzer', icon: TrendingUp },
-      { label: 'Offer evaluator', href: '/tools/offer-evaluator', icon: FileSearch },
-      { label: 'Equity calculator', href: '/tools/equity-calc', icon: Calculator },
-      { label: 'Cost of not negotiating', href: '/tools/cost-calculator', icon: DollarSign },
+      { label: 'Comp Analyzer', href: '/tools/comp-analyzer', icon: TrendingUp },
+      { label: 'Offer Evaluator', href: '/tools/offer-evaluator', icon: FileSearch },
+      { label: 'Equity Calculator', href: '/tools/equity-calc', icon: Calculator },
+      { label: 'Cost of Not Negotiating', href: '/tools/cost-calculator', icon: DollarSign },
     ],
   },
   {
     label: 'Strategy',
     items: [
-      { label: 'Negotiation playbook', href: '/tools/playbook', icon: BookOpen },
-      { label: 'Counter-offer builder', href: '/tools/counter-offer', icon: Mail },
-      { label: 'Objection handler', href: '/tools/objections', icon: Shield },
-      { label: 'Raise request builder', href: '/tools/raise-builder', icon: PenLine },
+      { label: 'Negotiation Playbook', href: '/tools/playbook', icon: BookOpen },
+      { label: 'Counter-Offer Builder', href: '/tools/counter-offer', icon: Mail },
+      { label: 'Objection Handler', href: '/tools/objections', icon: Shield },
+      { label: 'Raise Request Builder', href: '/tools/raise-builder', icon: PenLine },
     ],
   },
   {
     label: 'Practice',
     items: [
-      { label: 'Negotiation simulator', href: '/tools/simulator', icon: Play },
-      { label: 'Interview salary coach', href: '/tools/interview-coach', icon: MessageSquare },
-      { label: 'Roleplay practice', href: '/roleplay', icon: Users },
-      { label: 'Live call coaching', href: '/live-coach', icon: Zap },
+      { label: 'Negotiation Simulator', href: '/tools/simulator', icon: Play },
+      { label: 'Interview Salary Coach', href: '/tools/interview-coach', icon: MessageSquare },
+      { label: 'Roleplay Practice', href: '/roleplay', icon: Users },
+      { label: 'Live Call Coaching', href: '/live-coach', icon: Zap },
     ],
   },
   {
@@ -86,10 +86,10 @@ export function Sidebar() {
     <aside
       className="no-print"
       style={{
-        width: 224,
+        width: 220,
         minHeight: '100vh',
-        background: '#EBF5FB',
-        borderRight: '1px solid #C9E2F5',
+        background: '#fff',
+        borderRight: '1px solid #e2e8f0',
         display: 'flex',
         flexDirection: 'column',
         flexShrink: 0,
@@ -97,18 +97,17 @@ export function Sidebar() {
     >
       {/* Logo */}
       <div style={{
-        padding: '18px 16px 16px',
-        borderBottom: '1px solid #C9E2F5',
+        padding: '16px 16px 14px',
+        borderBottom: '1px solid #e2e8f0',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
       }}>
-        <Link href="/dashboard" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Link href="/dashboard" style={{ display: 'flex', alignItems: 'center' }}>
           <Image
             src="/logo.svg"
             alt="Hayven"
-            width={150}
-            height={44}
+            width={130}
+            height={36}
             style={{ objectFit: 'contain' }}
             priority
           />
@@ -116,24 +115,23 @@ export function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav style={{ flex: 1, padding: '8px 0', overflowY: 'auto' }}>
+      <nav style={{ flex: 1, padding: '6px 0', overflowY: 'auto' }}>
         {nav.map((item) => {
           if ('href' in item) {
             const active = path === item.href
             const Icon = item.icon
             return (
               <Link key={item.href} href={item.href} className="sidebar-link" style={{
-                display: 'flex', alignItems: 'center', gap: 9,
-                padding: '7px 12px', fontSize: 13,
-                color: active ? '#2D6EA8' : '#4A7FAB',
-                background: active ? '#fff' : 'transparent',
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: '6px 10px', fontSize: 13,
+                color: active ? '#0f172a' : '#64748b',
+                background: active ? '#f1f5f9' : 'transparent',
                 textDecoration: 'none',
-                borderRadius: 8,
+                borderRadius: 7,
                 margin: '1px 8px',
                 fontWeight: active ? 600 : 400,
-                boxShadow: active ? '0 1px 3px rgba(30,58,138,0.12)' : 'none',
               }}>
-                <Icon size={15} color={active ? '#4A90D9' : '#7AB8E8'} />
+                <Icon size={14} color={active ? '#0f172a' : '#94a3b8'} />
                 {item.label}
               </Link>
             )
@@ -141,11 +139,11 @@ export function Sidebar() {
           return (
             <div key={item.label}>
               <div style={{
-                padding: '13px 20px 4px',
+                padding: '12px 18px 3px',
                 fontSize: 10,
-                color: '#4A90D9',
-                letterSpacing: '0.08em',
-                fontWeight: 700,
+                color: '#94a3b8',
+                letterSpacing: '0.07em',
+                fontWeight: 600,
               }}>
                 {item.label.toUpperCase()}
               </div>
@@ -154,17 +152,16 @@ export function Sidebar() {
                 const SubIcon = sub.icon
                 return (
                   <Link key={sub.href} href={sub.href} className="sidebar-link" style={{
-                    display: 'flex', alignItems: 'center', gap: 9,
-                    padding: '6px 12px', fontSize: 13,
-                    color: active ? '#2D6EA8' : '#4A7FAB',
-                    background: active ? '#fff' : 'transparent',
+                    display: 'flex', alignItems: 'center', gap: 8,
+                    padding: '5px 10px', fontSize: 13,
+                    color: active ? '#0f172a' : '#64748b',
+                    background: active ? '#f1f5f9' : 'transparent',
                     textDecoration: 'none',
-                    borderRadius: 8,
+                    borderRadius: 7,
                     margin: '1px 8px',
                     fontWeight: active ? 600 : 400,
-                    boxShadow: active ? '0 1px 3px rgba(30,58,138,0.12)' : 'none',
                   }}>
-                    <SubIcon size={14} color={active ? '#4A90D9' : '#7AB8E8'} />
+                    <SubIcon size={14} color={active ? '#0f172a' : '#94a3b8'} />
                     {sub.label}
                   </Link>
                 )
@@ -176,8 +173,8 @@ export function Sidebar() {
 
       {/* Footer */}
       <div style={{
-        padding: '10px 10px 12px',
-        borderTop: '1px solid #C9E2F5',
+        padding: '10px 10px 14px',
+        borderTop: '1px solid #e2e8f0',
         display: 'flex',
         flexDirection: 'column',
         gap: 4,
@@ -185,26 +182,25 @@ export function Sidebar() {
         {plan !== 'pro' && plan !== 'elite' && (
           <Link href="/upgrade" style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)',
+            background: '#0f172a',
             color: '#fff',
             borderRadius: 8,
-            padding: '8px 12px',
+            padding: '9px 12px',
             fontSize: 12,
-            fontWeight: 700,
+            fontWeight: 600,
             textDecoration: 'none',
-            boxShadow: '0 3px 10px rgba(239,68,68,0.3)',
           }}>
-            ✦ Upgrade to Pro Now
-            <ChevronRight size={14} />
+            Upgrade to Pro
+            <ChevronRight size={13} />
           </Link>
         )}
         <Link href="/" style={{
           display: 'flex', alignItems: 'center', gap: 6,
-          padding: '6px 8px', fontSize: 12,
-          color: '#4A90D9',
+          padding: '5px 8px', fontSize: 12,
+          color: '#94a3b8',
           textDecoration: 'none', borderRadius: 6,
         }}>
-          <ArrowUpLeft size={13} />
+          <ArrowUpLeft size={12} />
           Back to website
         </Link>
       </div>
