@@ -24,7 +24,9 @@ async function readStream(res: Response): Promise<Record<string, unknown>> {
 }
 
 function looksLikeResume(text: string) {
-  const markers = ['experience', 'education', 'skills', 'summary', 'work history']
+  // Sarah explicitly signals a resume rewrite with this phrase
+  if (text.toLowerCase().includes('download pdf button')) return true
+  const markers = ['experience', 'education', 'skills', 'summary', 'work history', 'professional experience', 'technical skills', 'professional summary']
   const lower = text.toLowerCase()
   return markers.filter(m => lower.includes(m)).length >= 3 && text.length > 500
 }
