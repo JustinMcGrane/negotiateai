@@ -113,6 +113,9 @@ function SarahChat() {
   const [sideBySideMsg, setSideBySideMsg] = useState<number | null>(null)
   const [limitReached, setLimitReached] = useState(false)
   const [upgradeHook, setUpgradeHook] = useState<string | undefined>()
+  const [savedResumes, setSavedResumes] = useState<{ id: string; title: string }[]>([])
+  const [showResumePicker, setShowResumePicker] = useState(false)
+  const [resumePickerLoading, setResumePickerLoading] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -166,6 +169,7 @@ function SarahChat() {
 
   useEffect(() => {
     fetch('/api/subscription-status').then(r => r.json()).then(d => setIsPro(!!d.subscribed)).catch(() => {})
+    fetch('/api/resumes').then(r => r.json()).then(d => setSavedResumes(d.resumes ?? [])).catch(() => {})
     // For new users with onboarding data, personalise the intro
     fetch('/api/profile-context').then(r => r.json()).then(d => {
       if (!d.profile) return
@@ -224,6 +228,15 @@ function SarahChat() {
         role: 'assistant',
         content: `I've read your resume (${data.filename as string}). I can see your experience, skills, and background. What would you like help with — feedback on how it reads, rewriting specific sections, ATS optimization, or something else?`,
       }])
+      // Auto-save to resume vault
+      const title = (data.filename as string).replace(/\.[^.]+$/, '')
+      fetch('/api/save-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: data.text, title }),
+      }).then(r => r.json()).then(d => {
+        if (d.id) setSavedResumes(prev => [{ id: d.id, title: d.title }, ...prev.filter(r => r.title !== d.title)])
+      }).catch(() => {})
       // Kick off ATS score in background
       setAtsLoading(true)
       fetch('/api/ats-score', {
@@ -237,6 +250,23 @@ function SarahChat() {
       setUploadLoading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
+  }
+
+  async function loadSavedResume(id: string, title: string) {
+    setResumePickerLoading(true)
+    try {
+      const res = await fetch(`/api/resumes/${id}`)
+      if (!res.ok) return
+      const data = await res.json()
+      setResumeText(data.content)
+      setResumeFilename(title)
+      setShowResumePicker(false)
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: `I've loaded your resume "${title}". What would you like help with — feedback, rewriting sections, ATS optimization, or tailoring it for a specific role?`,
+      }])
+    } catch {}
+    finally { setResumePickerLoading(false) }
   }
 
   async function saveResume(content: string, msgIndex: number) {
@@ -588,20 +618,62 @@ function SarahChat() {
               ))}
             </div>
             {!resumeFilename && (
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadLoading}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 8,
-                  background: 'rgba(102,126,234,0.12)', border: '1px dashed rgba(102,126,234,0.5)',
-                  borderRadius: 10, padding: '10px 16px', fontSize: 13, fontWeight: 600,
-                  color: '#a5b4fc', cursor: 'pointer', width: 'fit-content',
-                  opacity: uploadLoading ? 0.6 : 1,
-                }}
-              >
-                <Paperclip size={14} />
-                {uploadLoading ? 'Uploading…' : 'Upload your resume for personalized coaching'}
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadLoading}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 8,
+                      background: 'rgba(102,126,234,0.12)', border: '1px dashed rgba(102,126,234,0.5)',
+                      borderRadius: 10, padding: '10px 16px', fontSize: 13, fontWeight: 600,
+                      color: '#a5b4fc', cursor: 'pointer',
+                      opacity: uploadLoading ? 0.6 : 1,
+                    }}
+                  >
+                    <Paperclip size={14} />
+                    {uploadLoading ? 'Uploading…' : 'Upload resume'}
+                  </button>
+                  {savedResumes.length > 0 && (
+                    <button
+                      onClick={() => setShowResumePicker(v => !v)}
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 8,
+                        background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.3)',
+                        borderRadius: 10, padding: '10px 16px', fontSize: 13, fontWeight: 600,
+                        color: '#4ade80', cursor: 'pointer',
+                      }}
+                    >
+                      <FileText size={14} />
+                      Use saved resume
+                    </button>
+                  )}
+                </div>
+                {showResumePicker && (
+                  <div style={{
+                    background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)',
+                    borderRadius: 10, overflow: 'hidden',
+                  }}>
+                    {savedResumes.map(r => (
+                      <button
+                        key={r.id}
+                        onClick={() => loadSavedResume(r.id, r.title)}
+                        disabled={resumePickerLoading}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 10,
+                          width: '100%', background: 'none', border: 'none',
+                          borderBottom: '1px solid rgba(255,255,255,0.06)',
+                          padding: '10px 14px', fontSize: 13, color: 'rgba(255,255,255,0.85)',
+                          cursor: 'pointer', textAlign: 'left',
+                        }}
+                      >
+                        <FileText size={13} color="#4ade80" style={{ flexShrink: 0 }} />
+                        {r.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         )}
