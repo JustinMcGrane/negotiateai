@@ -126,9 +126,14 @@ function SarahChat() {
     const handleUnload = () => {
       const msgs = messagesRef.current
       if (msgs.length < 3 || sessionEndedRef.current) return
-      // Use sendBeacon so the request survives page unload
-      navigator.sendBeacon('/api/session-summary', JSON.stringify({ messages: msgs, sendEmail: isProRef.current }))
       sessionEndedRef.current = true
+      // keepalive ensures the request completes even after page unload
+      fetch('/api/session-summary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: msgs, sendEmail: isProRef.current }),
+        keepalive: true,
+      }).catch(() => {})
     }
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') handleUnload()
@@ -295,11 +300,12 @@ function SarahChat() {
     if (messages.length < 3 || sessionEnded) return
     setSessionEnded(true)
     try {
-      await fetch('/api/session-summary', {
+      const res = await fetch('/api/session-summary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages, sendEmail: isPro }),
       })
+      await readStream(res)
     } catch {}
   }
 
