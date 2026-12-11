@@ -4,7 +4,6 @@ import { Sparkles, CheckCircle, AlertCircle, ArrowRight, ChevronDown, ChevronUp,
 import { ClientPageHeader } from '@/components/negotiate/ClientPageHeader'
 import { UpgradeModal } from '@/components/negotiate/UpgradeModal'
 import { ProGate } from '@/components/negotiate/ProGate'
-import Link from 'next/link'
 import posthog from 'posthog-js'
 
 type SavedResume = { id: string; title: string; created_at: string; updated_at: string }
@@ -99,16 +98,9 @@ function SavedResumes() {
       <div style={{ textAlign: 'center', padding: '60px 24px' }}>
         <FileText size={36} color="var(--color-text-tertiary)" style={{ marginBottom: 12 }} />
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>No saved resumes yet</div>
-        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 20 }}>
-          Chat with Sarah in Resume Coach and she&apos;ll automatically save any resume she rewrites for you.
+        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+          Chat with Sarah and ask her to rewrite your resume — she&apos;ll automatically save it here.
         </p>
-        <Link href="/sarah" style={{
-          display: 'inline-flex', alignItems: 'center', gap: 8,
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          color: '#fff', textDecoration: 'none', borderRadius: 10, padding: '10px 20px', fontSize: 14, fontWeight: 600,
-        }}>
-          Chat with Sarah
-        </Link>
       </div>
     )
   }
