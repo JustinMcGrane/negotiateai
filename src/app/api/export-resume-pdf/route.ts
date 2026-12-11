@@ -5,12 +5,45 @@ import { Writable } from 'stream'
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
-const SECTION_RE = /^(EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EDUCATION|SKILLS|SUMMARY|PROFESSIONAL SUMMARY|OBJECTIVE|PROJECTS|CERTIFICATIONS|AWARDS|VOLUNTEER|LANGUAGES|INTERESTS|CONTACT|PUBLICATIONS|REFERENCES)\s*$/i
+const SECTION_RE = /^(EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EDUCATION|SKILLS|SUMMARY|PROFESSIONAL SUMMARY|OBJECTIVE|PROJECTS|CERTIFICATIONS|AWARDS|VOLUNTEER|LANGUAGES|INTERESTS|CONTACT|PUBLICATIONS|REFERENCES)\s*:?\s*$/i
 
-const W = 612 - 52 - 52 // usable width at 52pt margins
+const W = 612 - 52 - 52
 
 function clean(s: string) {
   return s.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim()
+}
+
+// AI preamble lines: full sentences, verb openers, or end with colon/punctuation
+const PREAMBLE_RE = /^(here|i've|i have|i've|below|this|the following|please|note|as requested|sure|absolutely|great|of course)/i
+
+function isPreambleLine(s: string): boolean {
+  if (!s) return false
+  if (PREAMBLE_RE.test(s)) return true
+  if (/[.!?]\s*$/.test(s) && s.length > 50) return true
+  if (s === '---' || s === '—') return true
+  return false
+}
+
+// Find where the actual resume starts — skip AI preamble lines.
+// Strategy: find the first section heading, then walk backward past
+// contact/name lines until we hit a preamble or the top.
+function findResumeStart(lines: string[]): number {
+  for (let i = 0; i < lines.length; i++) {
+    const c = clean(lines[i])
+    if (!SECTION_RE.test(c)) continue
+
+    // Found a section. Walk backward to include name + contact block.
+    let start = i
+    for (let j = i - 1; j >= 0; j--) {
+      const raw = lines[j]
+      const c2 = clean(raw)
+      if (!c2) continue
+      if (isPreambleLine(c2)) break
+      start = j
+    }
+    return start
+  }
+  return 0
 }
 
 function renderToPDFBuffer(content: string): Promise<Buffer> {
@@ -32,28 +65,28 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
     sink.on('error', reject)
     doc.on('error', reject)
 
-    const lines = content.split('\n')
-    let headerDone = false
-    let inSection = false
+    const allLines = content.split('\n')
+    const startIdx = findResumeStart(allLines)
+    const lines = allLines.slice(startIdx)
 
     const CONTACT_RE = /[@·•]|linkedin|github|http|\.com|\+?[\d\s\-().]{7,}/i
     const DATE_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i
 
-    // Collect header (name + contact) before first section
+    type Section = { heading: string; lines: string[] }
     const nameLines: string[] = []
     const contactLines: string[] = []
-    type Section = { heading: string; lines: string[] }
     const sections: Section[] = []
     let cur: Section | null = null
+    let headerDone = false
 
     for (const rawLine of lines) {
       const c = clean(rawLine)
-      if (!c) continue
+      if (!c || c === '---' || c === '—') continue
 
       if (!headerDone) {
         if (SECTION_RE.test(c)) {
           headerDone = true
-          cur = { heading: c.toUpperCase(), lines: [] }
+          cur = { heading: c.toUpperCase().replace(/:$/, ''), lines: [] }
           sections.push(cur)
           continue
         }
@@ -63,7 +96,7 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
       }
 
       if (SECTION_RE.test(c)) {
-        cur = { heading: c.toUpperCase(), lines: [] }
+        cur = { heading: c.toUpperCase().replace(/:$/, ''), lines: [] }
         sections.push(cur)
         continue
       }
@@ -85,10 +118,27 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
       doc.text(contactText, { lineGap: 1 })
     }
 
+    // If no structured sections found, just dump content as body text
+    if (sections.length === 0) {
+      doc.moveDown(0.5)
+      doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
+      for (const rawLine of lines) {
+        const c = clean(rawLine)
+        if (!c) { doc.moveDown(0.3); continue }
+        if (/^[-•*▪‣]/.test(c)) {
+          doc.text('•  ' + c.replace(/^[-•*▪‣]\s*/, ''), { width: W, lineGap: 1 })
+        } else {
+          doc.text(c, { width: W, lineGap: 1 })
+        }
+      }
+      doc.end()
+      return
+    }
+
     // ── Render sections ────────────────────────────────────────────────────────
+    const DATE_RANGE_RE = /(.+?)\s{2,}(.+?\d{4}.*)$|(.+?)\s*\|\s*(.+)$/
+
     for (const section of sections) {
-      inSection = true
-      // Section heading
       doc.moveDown(0.6)
       doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
         .text(section.heading.replace(/\*\*/g, ''))
@@ -109,46 +159,43 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
         if (/^[-•*▪‣]/.test(c) || /^\s{2,}[-•*]/.test(rawLine)) {
           const text = c.replace(/^[-•*▪‣]\s*/, '')
           doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
-          doc.text('•  ' + text, { indent: 0, lineGap: 1, width: W })
+            .text('•  ' + text, { width: W, lineGap: 1 })
           i++; continue
         }
 
-        // Skills row
+        // Skills
         if (isSkills) {
           const skills = c.split(/[,|·•]+/).map(s => s.trim()).filter(Boolean)
           if (skills.length > 1) {
-            doc.font('Helvetica').fontSize(9).fillColor('#333').text(skills.join('  ·  '), { lineGap: 2 })
+            doc.font('Helvetica').fontSize(9).fillColor('#333').text(skills.join('  ·  '), { lineGap: 2, width: W })
             i++; continue
           }
         }
 
         // Summary paragraph
         if (isSummary) {
-          doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(c, { lineGap: 2, width: W })
+          doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(c, { width: W, lineGap: 2 })
           i++; continue
         }
 
-        // Bold-only or section-like line = entry title or company
-        const isBoldLine = /^\*\*.*\*\*$/.test(rawLine.trim()) || /^\*\*/.test(rawLine.trim())
-        const DATE_RANGE_RE = /(.+?)\s{2,}(.+?\d{4}.*)$|(.+?)\s*\|\s*(.+)$/
+        // Entry with date range
         const dateMatch = DATE_RANGE_RE.exec(c)
-
         if (dateMatch) {
           const title = (dateMatch[1] || dateMatch[3] || '').trim()
           const date = (dateMatch[2] || dateMatch[4] || '').trim()
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
           if (date) {
-            const dateW = doc.widthOfString(date)
-            doc.text(title, 52, doc.y, { continued: false, width: W - dateW - 10 })
+            const savedY = doc.y
+            doc.text(title, { width: W - doc.widthOfString(date) - 10, continued: false })
             doc.font('Helvetica').fontSize(9).fillColor('#666')
-            doc.text(date, 52 + W - dateW, doc.y - doc.currentLineHeight(), { lineBreak: false })
+            doc.text(date, 52 + W - doc.widthOfString(date), savedY, { lineBreak: false })
           } else {
             doc.text(title, { width: W })
           }
           // Look ahead for subtitle
           if (i + 1 < section.lines.length) {
             const next = clean(section.lines[i + 1])
-            if (next && !/^[-•*▪‣]/.test(next) && !SECTION_RE.test(next) && !DATE_RANGE_RE.test(next)) {
+            if (next && !/^[-•*▪‣]/.test(next) && !SECTION_RE.test(next) && !DATE_RANGE_RE.test(next) && !next.startsWith('**')) {
               i++
               doc.font('Helvetica').fontSize(9.5).fillColor('#444').text(clean(section.lines[i]), { width: W, lineGap: 1 })
             }
@@ -156,18 +203,17 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           i++; continue
         }
 
-        if (isBoldLine) {
+        // Bold-only line
+        if (/^\*\*/.test(rawLine.trim())) {
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a').text(c, { width: W })
           i++; continue
         }
 
-        // Fallback body text
+        // Fallback
         doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(c, { width: W, lineGap: 1 })
         i++
       }
     }
-
-    void inSection
 
     doc.end()
   })
