@@ -1,309 +1,177 @@
 import { NextRequest, NextResponse } from 'next/server'
-import React from 'react'
-import { renderToBuffer, Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
+import PDFDocument from 'pdfkit'
+import { Writable } from 'stream'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
-const SECTION_HEADINGS = /^(EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EDUCATION|SKILLS|SUMMARY|PROFESSIONAL SUMMARY|OBJECTIVE|PROJECTS|CERTIFICATIONS|AWARDS|VOLUNTEER|LANGUAGES|INTERESTS|CONTACT|PUBLICATIONS|REFERENCES)/i
+const SECTION_RE = /^(EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EDUCATION|SKILLS|SUMMARY|PROFESSIONAL SUMMARY|OBJECTIVE|PROJECTS|CERTIFICATIONS|AWARDS|VOLUNTEER|LANGUAGES|INTERESTS|CONTACT|PUBLICATIONS|REFERENCES)\s*$/i
 
-const styles = StyleSheet.create({
-  page: {
-    fontFamily: 'Helvetica',
-    fontSize: 10,
-    paddingTop: 44,
-    paddingBottom: 44,
-    paddingLeft: 52,
-    paddingRight: 52,
-    color: '#1a1a1a',
-    lineHeight: 1.45,
-  },
-  // Name / header
-  name: {
-    fontFamily: 'Helvetica-Bold',
-    fontSize: 22,
-    color: '#1a1a1a',
-    marginBottom: 3,
-  },
-  contactRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 18,
-  },
-  contactItem: {
-    fontSize: 9,
-    color: '#555',
-  },
-  // Section
-  sectionHeading: {
-    fontFamily: 'Helvetica-Bold',
-    fontSize: 10,
-    color: '#1a1a1a',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginTop: 14,
-    marginBottom: 5,
-    paddingBottom: 3,
-    borderBottomWidth: 0.75,
-    borderBottomColor: '#d0d0d0',
-  },
-  // Job entry
-  entryHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 1,
-  },
-  entryTitle: {
-    fontFamily: 'Helvetica-Bold',
-    fontSize: 10,
-    color: '#1a1a1a',
-    flex: 1,
-  },
-  entryDate: {
-    fontSize: 9,
-    color: '#666',
-    marginLeft: 8,
-    flexShrink: 0,
-  },
-  entrySubtitle: {
-    fontSize: 9.5,
-    color: '#444',
-    marginBottom: 3,
-  },
-  bullet: {
-    flexDirection: 'row',
-    marginBottom: 2,
-    paddingLeft: 2,
-  },
-  bulletDot: {
-    fontSize: 10,
-    color: '#555',
-    marginRight: 5,
-    lineHeight: 1.45,
-  },
-  bulletText: {
-    flex: 1,
-    fontSize: 10,
-    color: '#1a1a1a',
-    lineHeight: 1.45,
-  },
-  bodyText: {
-    fontSize: 10,
-    color: '#1a1a1a',
-    lineHeight: 1.55,
-    marginBottom: 3,
-  },
-  skillsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 5,
-    marginBottom: 2,
-  },
-  skillChip: {
-    fontSize: 9,
-    color: '#333',
-    borderWidth: 0.5,
-    borderColor: '#ccc',
-    borderRadius: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  entryBlock: {
-    marginBottom: 8,
-  },
-})
+const W = 612 - 52 - 52 // usable width at 52pt margins
 
-// ─── Parser ──────────────────────────────────────────────────────────────────
+function clean(s: string) {
+  return s.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim()
+}
 
-type Line = { raw: string; clean: string }
-type Section = { heading: string; lines: Line[] }
+function renderToPDFBuffer(content: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({
+      size: 'LETTER',
+      margins: { top: 44, bottom: 44, left: 52, right: 52 },
+    })
 
-function parseResume(content: string): { nameLines: string[]; contactLines: string[]; sections: Section[] } {
-  const raw = content.split('\n')
-  const nameLines: string[] = []
-  const contactLines: string[] = []
-  const sections: Section[] = []
-  let current: Section | null = null
-  let headerDone = false
+    const chunks: Buffer[] = []
+    const sink = new Writable({
+      write(chunk: Buffer, _enc: BufferEncoding, cb: () => void) {
+        chunks.push(chunk)
+        cb()
+      },
+    })
+    doc.pipe(sink)
+    sink.on('finish', () => resolve(Buffer.concat(chunks)))
+    sink.on('error', reject)
+    doc.on('error', reject)
 
-  const CONTACT_RE = /[@|·|•]|linkedin|github|http|phone|tel:|email:|\.com|^\+?[\d\s\-().]{7,}/i
-  const DATE_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december|\d{4}|present|current)\b/i
+    const lines = content.split('\n')
+    let headerDone = false
+    let inSection = false
 
-  for (const rawLine of raw) {
-    const clean = rawLine.replace(/\*\*/g, '').trim()
-    if (!clean) continue
+    const CONTACT_RE = /[@·•]|linkedin|github|http|\.com|\+?[\d\s\-().]{7,}/i
+    const DATE_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i
 
-    if (!headerDone) {
-      if (SECTION_HEADINGS.test(clean)) {
-        headerDone = true
-        current = { heading: clean.toUpperCase(), lines: [] }
-        sections.push(current)
+    // Collect header (name + contact) before first section
+    const nameLines: string[] = []
+    const contactLines: string[] = []
+    type Section = { heading: string; lines: string[] }
+    const sections: Section[] = []
+    let cur: Section | null = null
+
+    for (const rawLine of lines) {
+      const c = clean(rawLine)
+      if (!c) continue
+
+      if (!headerDone) {
+        if (SECTION_RE.test(c)) {
+          headerDone = true
+          cur = { heading: c.toUpperCase(), lines: [] }
+          sections.push(cur)
+          continue
+        }
+        if (CONTACT_RE.test(c) || DATE_RE.test(c)) contactLines.push(c)
+        else nameLines.push(c)
         continue
       }
-      if (CONTACT_RE.test(clean) || DATE_RE.test(clean)) {
-        contactLines.push(clean)
-      } else {
-        nameLines.push(clean)
+
+      if (SECTION_RE.test(c)) {
+        cur = { heading: c.toUpperCase(), lines: [] }
+        sections.push(cur)
+        continue
       }
-      continue
+      cur?.lines.push(rawLine)
     }
 
-    if (SECTION_HEADINGS.test(clean)) {
-      current = { heading: clean.toUpperCase(), lines: [] }
-      sections.push(current)
-      continue
+    // ── Render header ──────────────────────────────────────────────────────────
+    if (nameLines.length > 0) {
+      doc.font('Helvetica-Bold').fontSize(22).fillColor('#1a1a1a').text(nameLines[0])
+    }
+    if (nameLines.length > 1) {
+      doc.font('Helvetica').fontSize(11).fillColor('#444').text(nameLines.slice(1).join(' · '))
+    }
+    if (contactLines.length > 0) {
+      doc.font('Helvetica').fontSize(9).fillColor('#555')
+      const contactText = contactLines
+        .flatMap(l => l.split(/\s{2,}|[|·•]/).map(s => s.trim()).filter(Boolean))
+        .join('   ')
+      doc.text(contactText, { lineGap: 1 })
     }
 
-    if (current) current.lines.push({ raw: rawLine, clean })
-  }
+    // ── Render sections ────────────────────────────────────────────────────────
+    for (const section of sections) {
+      inSection = true
+      // Section heading
+      doc.moveDown(0.6)
+      doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
+        .text(section.heading.replace(/\*\*/g, ''))
+      const y = doc.y + 2
+      doc.moveTo(52, y).lineTo(52 + W, y).lineWidth(0.75).strokeColor('#d0d0d0').stroke()
+      doc.moveDown(0.35)
 
-  return { nameLines, contactLines, sections }
-}
+      const isSkills = /SKILL/i.test(section.heading)
+      const isSummary = /SUMMARY|OBJECTIVE/i.test(section.heading)
 
-// ─── Renderers ───────────────────────────────────────────────────────────────
+      let i = 0
+      while (i < section.lines.length) {
+        const rawLine = section.lines[i]
+        const c = clean(rawLine)
+        if (!c) { i++; continue }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function renderBoldText(text: string, baseStyle: any, key: string | number) {
-  if (!/\*\*/.test(text)) {
-    return React.createElement(Text, { key, style: baseStyle }, text)
-  }
-  const parts = text.split(/(\*\*[^*]+\*\*)/)
-  const children = parts.map((p, j) =>
-    p.startsWith('**') && p.endsWith('**')
-      ? React.createElement(Text, { key: j, style: { fontFamily: 'Helvetica-Bold' } }, p.slice(2, -2))
-      : p
-  )
-  return React.createElement(Text, { key, style: baseStyle }, ...children)
-}
+        // Bullet
+        if (/^[-•*▪‣]/.test(c) || /^\s{2,}[-•*]/.test(rawLine)) {
+          const text = c.replace(/^[-•*▪‣]\s*/, '')
+          doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
+          doc.text('•  ' + text, { indent: 0, lineGap: 1, width: W })
+          i++; continue
+        }
 
-const DATE_RANGE_RE = /(.+?)\s{2,}(.+?\d{4}.*)$|(.+?)\s*\|\s*(.+)$/
+        // Skills row
+        if (isSkills) {
+          const skills = c.split(/[,|·•]+/).map(s => s.trim()).filter(Boolean)
+          if (skills.length > 1) {
+            doc.font('Helvetica').fontSize(9).fillColor('#333').text(skills.join('  ·  '), { lineGap: 2 })
+            i++; continue
+          }
+        }
 
-function renderSection(section: Section, idx: number) {
-  const heading = React.createElement(Text, { key: 'h', style: styles.sectionHeading },
-    section.heading.replace(/\*\*/g, '')
-  )
+        // Summary paragraph
+        if (isSummary) {
+          doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(c, { lineGap: 2, width: W })
+          i++; continue
+        }
 
-  const isSkills = /SKILL/i.test(section.heading)
-  const isSummary = /SUMMARY|OBJECTIVE/i.test(section.heading)
+        // Bold-only or section-like line = entry title or company
+        const isBoldLine = /^\*\*.*\*\*$/.test(rawLine.trim()) || /^\*\*/.test(rawLine.trim())
+        const DATE_RANGE_RE = /(.+?)\s{2,}(.+?\d{4}.*)$|(.+?)\s*\|\s*(.+)$/
+        const dateMatch = DATE_RANGE_RE.exec(c)
 
-  const blocks: React.ReactElement[] = []
-  let i = 0
-  const lines = section.lines
+        if (dateMatch) {
+          const title = (dateMatch[1] || dateMatch[3] || '').trim()
+          const date = (dateMatch[2] || dateMatch[4] || '').trim()
+          doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
+          if (date) {
+            const dateW = doc.widthOfString(date)
+            doc.text(title, 52, doc.y, { continued: false, width: W - dateW - 10 })
+            doc.font('Helvetica').fontSize(9).fillColor('#666')
+            doc.text(date, 52 + W - dateW, doc.y - doc.currentLineHeight(), { lineBreak: false })
+          } else {
+            doc.text(title, { width: W })
+          }
+          // Look ahead for subtitle
+          if (i + 1 < section.lines.length) {
+            const next = clean(section.lines[i + 1])
+            if (next && !/^[-•*▪‣]/.test(next) && !SECTION_RE.test(next) && !DATE_RANGE_RE.test(next)) {
+              i++
+              doc.font('Helvetica').fontSize(9.5).fillColor('#444').text(clean(section.lines[i]), { width: W, lineGap: 1 })
+            }
+          }
+          i++; continue
+        }
 
-  while (i < lines.length) {
-    const { raw, clean } = lines[i]
+        if (isBoldLine) {
+          doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a').text(c, { width: W })
+          i++; continue
+        }
 
-    // Bullet line
-    if (/^[-•*▪‣]/.test(clean) || /^\s{2,}[-•*]/.test(raw)) {
-      const text = clean.replace(/^[-•*▪‣]\s*/, '')
-      blocks.push(
-        React.createElement(View, { key: i, style: styles.bullet },
-          React.createElement(Text, { style: styles.bulletDot }, '•'),
-          renderBoldText(text, styles.bulletText, 'bt')
-        )
-      )
-      i++; continue
-    }
-
-    // Skills section — render as chips
-    if (isSkills) {
-      const skills = clean.split(/[,|·•]+/).map(s => s.trim()).filter(Boolean)
-      if (skills.length > 1) {
-        const chips = skills.map((s, j) =>
-          React.createElement(Text, { key: j, style: styles.skillChip }, s)
-        )
-        blocks.push(React.createElement(View, { key: i, style: styles.skillsRow }, ...chips))
-        i++; continue
-      }
-    }
-
-    // Summary section — body paragraph
-    if (isSummary) {
-      blocks.push(renderBoldText(clean, styles.bodyText, i))
-      i++; continue
-    }
-
-    // Try to parse as job/education entry header (title + date on same line)
-    const dateMatch = DATE_RANGE_RE.exec(clean)
-    if (dateMatch) {
-      const title = (dateMatch[1] || dateMatch[3] || '').trim()
-      const date = (dateMatch[2] || dateMatch[4] || '').trim()
-      const entryChildren: React.ReactElement[] = [
-        React.createElement(View, { key: 'eh', style: styles.entryHeader },
-          React.createElement(Text, { style: styles.entryTitle }, title.replace(/\*\*/g, '')),
-          date ? React.createElement(Text, { style: styles.entryDate }, date.replace(/\*\*/g, '')) : null as unknown as React.ReactElement
-        )
-      ]
-      // Look ahead for subtitle (company / institution)
-      if (i + 1 < lines.length && !/^[-•*▪‣]/.test(lines[i + 1].clean) && !SECTION_HEADINGS.test(lines[i + 1].clean) && !DATE_RANGE_RE.test(lines[i + 1].clean)) {
+        // Fallback body text
+        doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(c, { width: W, lineGap: 1 })
         i++
-        entryChildren.push(
-          React.createElement(Text, { key: 'es', style: styles.entrySubtitle }, lines[i].clean.replace(/\*\*/g, ''))
-        )
       }
-      blocks.push(React.createElement(View, { key: i, style: styles.entryBlock }, ...entryChildren))
-      i++; continue
     }
 
-    // Bold-only line = job title / company name
-    if (/^\*\*.*\*\*$/.test(clean.trim())) {
-      blocks.push(
-        React.createElement(Text, { key: i, style: styles.entryTitle }, clean.replace(/\*\*/g, ''))
-      )
-      i++; continue
-    }
+    void inSection
 
-    // Fallback body text
-    blocks.push(renderBoldText(clean, styles.bodyText, i))
-    i++
-  }
-
-  return React.createElement(View, { key: idx }, heading, ...blocks)
+    doc.end()
+  })
 }
-
-function buildDoc(content: string) {
-  const { nameLines, contactLines, sections } = parseResume(content)
-
-  const namePart = nameLines.length > 0
-    ? React.createElement(Text, { style: styles.name }, nameLines[0])
-    : null
-
-  const subtitleLine = nameLines.length > 1
-    ? React.createElement(Text, { style: { fontFamily: 'Helvetica', fontSize: 11, color: '#444', marginBottom: 4 } }, nameLines.slice(1).join(' · '))
-    : null
-
-  const contactPart = contactLines.length > 0
-    ? React.createElement(View, { style: styles.contactRow },
-        ...contactLines.flatMap((c, i) => {
-          const parts = c.split(/\s{2,}|[|·•]/).map(s => s.trim()).filter(Boolean)
-          return parts.map((p, j) =>
-            React.createElement(Text, { key: `${i}-${j}`, style: styles.contactItem }, p)
-          )
-        })
-      )
-    : null
-
-  const sectionElements = sections.map((s, i) => renderSection(s, i))
-
-  return React.createElement(
-    Document,
-    null,
-    React.createElement(
-      Page,
-      { size: 'LETTER', style: styles.page },
-      React.createElement(View, null,
-        namePart,
-        subtitleLine,
-        contactPart,
-        ...sectionElements
-      )
-    )
-  )
-}
-
-// ─── Route ───────────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
   try {
@@ -314,8 +182,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No content provided' }, { status: 400 })
     }
 
-    const doc = buildDoc(content)
-    const buffer = await renderToBuffer(doc)
+    const buffer = await renderToPDFBuffer(content)
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
