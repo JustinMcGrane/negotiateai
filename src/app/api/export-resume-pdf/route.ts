@@ -42,17 +42,38 @@ function findResumeStart(lines: string[]): number {
 }
 
 // Sarah's trailing chat phrases that follow the resume
-const CHAT_TAIL_RE = /^(download|you'?ve|you now|grab it|you're|when you'?re|that resume|the pdf|here's where|give me \d|want to run|say the word|on your plate|worth far|every year|the real money|i'll play|ready when|what changed|here'?s what|changes made|why i|i made|i updated|i rewrote|i restructured|key changes|here are the|what i changed|the changes)/i
+const CHAT_TAIL_RE = /^(download|you'?ve|you now|grab it|you're|when you'?re|that resume|that'?s your|the pdf|here's where|give me \d|want to run|say the word|on your plate|worth far|every year|the real money|i'll play|ready when|what changed|here'?s what|changes made|why i|i made|i updated|i rewrote|i restructured|key changes|here are the|what i changed|the changes|now —|now,)/i
 
-// Find where the resume ends — strip Sarah's trailing chat text.
+// Returns true if a line is clearly resume content (not chat).
+function looksLikeResumeContent(c: string): boolean {
+  if (/^[•\-*▪‣]/.test(c)) return true       // bullet point
+  if (c.includes('·')) return true             // skill category separator
+  if (/\$|%|\d+[KkMm]/.test(c)) return true   // metrics
+  if (/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i.test(c)) return true // dates
+  if (!/[.!?]\s*$/.test(c)) return true        // no sentence-ending punctuation = title/name/company
+  return false
+}
+
+// Find where the resume ends — anchored to the last section heading.
 function findResumeEnd(lines: string[]): number {
-  for (let i = lines.length - 1; i >= 0; i--) {
+  // Find the last recognized section heading
+  let lastSectionIdx = -1
+  for (let i = 0; i < lines.length; i++) {
+    if (SECTION_RE.test(clean(lines[i]))) lastSectionIdx = i
+  }
+
+  // Scan backward from end, stopping at the last line that looks like resume content
+  const scanFrom = lastSectionIdx >= 0 ? lastSectionIdx : 0
+  for (let i = lines.length - 1; i > scanFrom; i--) {
     const c = clean(lines[i])
     if (!c) continue
     if (isPreambleLine(c) || CHAT_TAIL_RE.test(c)) continue
-    return i + 1
+    if (looksLikeResumeContent(c)) return i + 1
+    // Line doesn't look like resume content — keep scanning backward
   }
-  return lines.length
+
+  // Fall back: include up through the last section heading itself
+  return lastSectionIdx >= 0 ? lastSectionIdx + 1 : lines.length
 }
 
 function renderToPDFBuffer(content: string): Promise<Buffer> {
