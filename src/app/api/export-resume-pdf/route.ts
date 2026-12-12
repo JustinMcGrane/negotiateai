@@ -5,7 +5,7 @@ import { Writable } from 'stream'
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
-const SECTION_RE = /^(EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EDUCATION|SKILLS|SUMMARY|PROFESSIONAL SUMMARY|OBJECTIVE|PROJECTS|CERTIFICATIONS|AWARDS|VOLUNTEER|LANGUAGES|INTERESTS|CONTACT|PUBLICATIONS|REFERENCES)\s*:?\s*$/i
+const SECTION_RE = /^(EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EDUCATION|EDUCATION & CERTIFICATIONS|EDUCATION AND CERTIFICATIONS|SKILLS|TECHNICAL SKILLS|SUMMARY|PROFESSIONAL SUMMARY|OBJECTIVE|PROJECTS|CERTIFICATIONS|AWARDS|VOLUNTEER|LANGUAGES|INTERESTS|CONTACT|PUBLICATIONS|REFERENCES)\s*:?\s*$/i
 
 const W = 612 - 52 - 52
 
@@ -167,7 +167,7 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
     }
 
     // ── Render sections ────────────────────────────────────────────────────────
-    const DATE_RANGE_RE = /(.+?)\s{2,}(.+?\d{4}.*)$|(.+?)\s*\|\s*(.+)$/
+    const DATE_RANGE_RE = /(.+?)\s{2,}(.+?\d{4}.*)$|(.+?)\s*\|\s*(.+)$|(.+?)\s+((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}.*)$/i
 
     for (const section of sections) {
       doc.moveDown(0.6)
@@ -212,8 +212,8 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
         // Entry with date range
         const dateMatch = DATE_RANGE_RE.exec(c)
         if (dateMatch) {
-          const title = (dateMatch[1] || dateMatch[3] || '').trim()
-          const date = (dateMatch[2] || dateMatch[4] || '').trim()
+          const title = (dateMatch[1] || dateMatch[3] || dateMatch[5] || '').trim()
+          const date = (dateMatch[2] || dateMatch[4] || dateMatch[6] || '').trim()
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
           if (date) {
             doc.text(title + '    ' + date, { width: W })
