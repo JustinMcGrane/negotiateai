@@ -293,6 +293,10 @@ function RecruiterPageInner() {
   }
 
   async function exportPDF(content: string) {
+    if (!isPro) {
+      setShowUpgradeModal(true)
+      return
+    }
     setExportLoading(true)
     try {
       const res = await fetch('/api/export-resume-pdf', {
@@ -572,13 +576,15 @@ function RecruiterPageInner() {
                     disabled={exportLoading}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 6,
-                      background: 'rgba(102,126,234,0.1)', border: '1px solid rgba(102,126,234,0.3)',
-                      borderRadius: 8, padding: '6px 12px', fontSize: 12, color: '#667eea',
+                      background: isPro ? 'rgba(102,126,234,0.1)' : 'rgba(245,158,11,0.1)',
+                      border: isPro ? '1px solid rgba(102,126,234,0.3)' : '1px solid rgba(245,158,11,0.4)',
+                      borderRadius: 8, padding: '6px 12px', fontSize: 12,
+                      color: isPro ? '#667eea' : '#d97706',
                       cursor: 'pointer', opacity: exportLoading ? 0.5 : 1,
                     }}
                   >
-                    <Download size={12} />
-                    {exportLoading ? 'Exporting…' : 'Download PDF'}
+                    {isPro ? <Download size={12} /> : <span style={{ fontSize: 11 }}>🔒</span>}
+                    {exportLoading ? 'Exporting…' : isPro ? 'Download PDF' : 'Download PDF — Pro'}
                   </button>
                   {resumeText && (
                     <button
