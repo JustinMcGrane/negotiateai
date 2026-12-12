@@ -5,7 +5,7 @@ import { Writable } from 'stream'
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
-const SECTION_RE = /^(EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EDUCATION|EDUCATION & CERTIFICATIONS|EDUCATION AND CERTIFICATIONS|SKILLS|TECHNICAL SKILLS|SUMMARY|PROFESSIONAL SUMMARY|OBJECTIVE|PROJECTS|CERTIFICATIONS|AWARDS|VOLUNTEER|LANGUAGES|INTERESTS|CONTACT|PUBLICATIONS|REFERENCES)\s*:?\s*$/i
+const SECTION_RE = /^(EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|ADDITIONAL EXPERIENCE|PROFESSIONAL EXPERIENCE|RELEVANT EXPERIENCE|EDUCATION|EDUCATION & CERTIFICATIONS|EDUCATION AND CERTIFICATIONS|SKILLS|TECHNICAL SKILLS|CORE COMPETENCIES|SUMMARY|PROFESSIONAL SUMMARY|CAREER SUMMARY|EXECUTIVE SUMMARY|OBJECTIVE|CAREER OBJECTIVE|PROJECTS|NOTABLE PROJECTS|CERTIFICATIONS|LICENSES|LICENSES & CERTIFICATIONS|AWARDS|AWARDS & RECOGNITION|VOLUNTEER|VOLUNTEER EXPERIENCE|COMMUNITY INVOLVEMENT|LANGUAGES|INTERESTS|CONTACT|PUBLICATIONS|REFERENCES|AFFILIATIONS|PROFESSIONAL AFFILIATIONS)\s*:?\s*$/i
 
 const W = 612 - 52 - 52
 
@@ -136,17 +136,17 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
 
     // ── Render header ──────────────────────────────────────────────────────────
     if (nameLines.length > 0) {
-      doc.font('Helvetica-Bold').fontSize(22).fillColor('#1a1a1a').text(nameLines[0])
+      doc.font('Helvetica-Bold').fontSize(22).fillColor('#1a1a1a').text(nameLines[0], { align: 'center', width: W })
     }
     if (nameLines.length > 1) {
-      doc.font('Helvetica').fontSize(11).fillColor('#444').text(nameLines.slice(1).join(' · '))
+      doc.font('Helvetica').fontSize(11).fillColor('#444').text(nameLines.slice(1).join(' · '), { align: 'center', width: W })
     }
     if (contactLines.length > 0) {
       doc.font('Helvetica').fontSize(9).fillColor('#555')
       const contactText = contactLines
         .flatMap(l => l.split(/\s{2,}|[|·•]/).map(s => s.trim()).filter(Boolean))
-        .join('   ')
-      doc.text(contactText, { lineGap: 1 })
+        .join('   |   ')
+      doc.text(contactText, { align: 'center', width: W, lineGap: 1 })
     }
 
     // If no structured sections found, just dump content as body text
@@ -196,9 +196,22 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
 
         // Skills
         if (isSkills) {
+          // Handle "Category: skill1, skill2" or "**Category:** skill1 · skill2"
+          const colonMatch = /^(\*{0,2})([^:]+?)\*{0,2}:\s*(.+)$/.exec(c)
+          if (colonMatch) {
+            const label = colonMatch[2].trim()
+            const rest = colonMatch[3].trim()
+            const skillList = rest.split(/[,|·•]+/).map(s => s.trim()).filter(Boolean)
+            doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
+            const labelWidth = doc.widthOfString(label + ': ')
+            doc.text(label + ': ', { continued: true, lineGap: 2 })
+            doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
+              .text(skillList.join('  ·  '), { lineGap: 2, width: W - labelWidth })
+            i++; continue
+          }
           const skills = c.split(/[,|·•]+/).map(s => s.trim()).filter(Boolean)
           if (skills.length > 1) {
-            doc.font('Helvetica').fontSize(9).fillColor('#333').text(skills.join('  ·  '), { lineGap: 2, width: W })
+            doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(skills.join('  ·  '), { lineGap: 2, width: W })
             i++; continue
           }
         }
