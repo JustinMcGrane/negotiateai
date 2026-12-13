@@ -80,7 +80,7 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'LETTER',
-      margins: { top: 44, bottom: 44, left: 52, right: 52 },
+      margins: { top: 36, bottom: 36, left: 52, right: 52 },
     })
 
     const chunks: Buffer[] = []
@@ -170,12 +170,12 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
     const DATE_RANGE_RE = /(.+?)\s{2,}(.+?\d{4}.*)$|(.+?)\s*\|\s*(.+)$|(.+?)\s+((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}.*)$/i
 
     for (const section of sections) {
-      doc.moveDown(0.6)
+      doc.moveDown(0.45)
       doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
         .text(section.heading.replace(/\*\*/g, ''))
-      const y = doc.y + 2
+      const y = doc.y + 1
       doc.moveTo(52, y).lineTo(52 + W, y).lineWidth(0.75).strokeColor('#d0d0d0').stroke()
-      doc.moveDown(0.35)
+      doc.moveDown(0.25)
 
       const isSkills = /SKILL/i.test(section.heading)
       const isSummary = /SUMMARY|OBJECTIVE/i.test(section.heading)
@@ -229,7 +229,9 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           const date = (dateMatch[2] || dateMatch[4] || dateMatch[6] || '').trim()
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
           if (date) {
-            doc.text(title + '    ' + date, { width: W })
+            const dateWidth = doc.widthOfString(date)
+            doc.text(title, { continued: true, width: W - dateWidth - 4 })
+            doc.text(date, { align: 'right', width: dateWidth + 4 })
           } else {
             doc.text(title, { width: W })
           }
