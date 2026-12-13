@@ -237,8 +237,19 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
           if (date) {
             const dateWidth = doc.widthOfString(date)
-            doc.text(title, { continued: true, width: W - dateWidth - 4 })
-            doc.text(date, { align: 'right', width: dateWidth + 4 })
+            const titleWidth = doc.widthOfString(title)
+            const minTitleSpace = 120 // minimum pixels left for title before wrapping
+            if (titleWidth + dateWidth + 8 <= W) {
+              // Both fit on one line — right-align the date
+              doc.text(title, { continued: true, width: W - dateWidth - 4 })
+              doc.text(date, { align: 'right', width: dateWidth + 4 })
+            } else {
+              // Title too long — put date on its own line, right-aligned
+              doc.text(title, { width: W })
+              doc.font('Helvetica').fontSize(9).fillColor('#666')
+                .text(date, { align: 'right', width: W })
+              doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
+            }
           } else {
             doc.text(title, { width: W })
           }
