@@ -41,16 +41,23 @@ function findResumeStart(lines: string[]): number {
   return 0
 }
 
-// Sarah's trailing chat phrases that follow the resume
-const CHAT_TAIL_RE = /^(download|you'?ve|you now|grab it|you're|when you'?re|that resume|that'?s your|the pdf|here's where|give me \d|want to run|say the word|on your plate|worth far|every year|the real money|i'll play|ready when|what changed|here'?s what|changes made|why i|i made|i updated|i rewrote|i restructured|key changes|here are the|what i changed|the changes|now —|now,)/i
+// AI conversational lines that follow the resume
+const CHAT_TAIL_RE = /^(download|you'?ll|you'?ve|you now|grab it|you're|when you'?re|that resume|that'?s your|the pdf|here's where|give me \d|want to run|say the word|on your plate|worth far|every year|the real money|i'll play|ready when|what changed|here'?s what|changes made|why i|i made|i updated|i rewrote|i restructured|key changes|here are the|what i changed|the changes|now —|now,|two things|before you start|it'?s also|right below|so you can|your export|resume vault|this resume|your resume is|feel free|let me know|want me to|should i |if you want|if you'?d like|next step|from here|moving forward|any questions|questions\?|good luck|best of luck|ready to|this version|your updated|i recommend|i suggest|my recommendation|one more|a few more|couple more|worth noting|important to|keep in mind|don't forget|make sure to|be sure to|when applying|as you apply|before sending|tailored for|optimized for|designed to|this should|this will)/i
 
-// Returns true if a line is clearly resume content (not chat).
+// Returns true if a line is clearly resume content (not AI chat).
 function looksLikeResumeContent(c: string): boolean {
   if (/^[•\-*▪‣]/.test(c)) return true       // bullet point
-  if (c.includes('·')) return true             // skill category separator
+  // Skill list: requires 3+ items separated by · (not just any line with ·)
+  if (/\S.*·.*\S.*·.*\S/.test(c)) return true
   if (/\$|%|\d+[KkMm]/.test(c)) return true   // metrics
   if (/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i.test(c)) return true // dates
-  if (!/[.!?]\s*$/.test(c)) return true        // no sentence-ending punctuation = title/name/company
+  // Short lines without sentence-ending punctuation = likely job titles / company names
+  // But exclude lines with conversational trigger words (I, you, your, here, there, it's, that's)
+  if (
+    c.length < 70 &&
+    !/[.!?:]\s*$/.test(c) &&
+    !/\b(you|your|i |we |it'?s|that'?s|here'?s|there'?s|now|when|before|after|so |if |and |also|saved|button|export|session|message|vault|below|above|see |look|feel)\b/i.test(c)
+  ) return true
   return false
 }
 
