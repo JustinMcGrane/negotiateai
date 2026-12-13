@@ -237,7 +237,14 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
           // Render as "Title  |  Date" inline — no right-alignment, matches reference style
           const fullLine = date ? `${title}  |  ${date}` : title
+          // Scale font down if line is too wide to fit on one line
+          const lineWidth = doc.widthOfString(fullLine)
+          if (lineWidth > W) {
+            const scaledSize = Math.max(8.5, Math.floor((W / lineWidth) * 10 * 10) / 10)
+            doc.fontSize(scaledSize)
+          }
           doc.text(fullLine, { width: W })
+          doc.fontSize(10) // reset for subsequent lines
           // Look ahead for subtitle
           if (i + 1 < section.lines.length) {
             const next = clean(section.lines[i + 1])
