@@ -213,12 +213,12 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
             const labelWidth = doc.widthOfString(label + ': ')
             doc.text(label + ': ', { continued: true, lineGap: 2 })
             doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
-              .text(skillList.join('  ·  '), { lineGap: 2, width: W - labelWidth })
+              .text(skillList.join(', '), { lineGap: 2, width: W - labelWidth })
             i++; continue
           }
           const skills = c.split(/[,|·•]+/).map(s => s.trim()).filter(Boolean)
           if (skills.length > 1) {
-            doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(skills.join('  ·  '), { lineGap: 2, width: W })
+            doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(skills.join(', '), { lineGap: 2, width: W })
             i++; continue
           }
         }
@@ -229,30 +229,15 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           i++; continue
         }
 
-        // Entry with date range
+        // Entry with date range — render as single inline bold line matching reference format
         const dateMatch = DATE_RANGE_RE.exec(c)
         if (dateMatch) {
           const title = (dateMatch[1] || dateMatch[3] || dateMatch[5] || '').trim()
           const date = (dateMatch[2] || dateMatch[4] || dateMatch[6] || '').trim()
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
-          if (date) {
-            const dateWidth = doc.widthOfString(date)
-            const titleWidth = doc.widthOfString(title)
-            const minTitleSpace = 120 // minimum pixels left for title before wrapping
-            if (titleWidth + dateWidth + 8 <= W) {
-              // Both fit on one line — right-align the date
-              doc.text(title, { continued: true, width: W - dateWidth - 4 })
-              doc.text(date, { align: 'right', width: dateWidth + 4 })
-            } else {
-              // Title too long — put date on its own line, right-aligned
-              doc.text(title, { width: W })
-              doc.font('Helvetica').fontSize(9).fillColor('#666')
-                .text(date, { align: 'right', width: W })
-              doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
-            }
-          } else {
-            doc.text(title, { width: W })
-          }
+          // Render as "Title  |  Date" inline — no right-alignment, matches reference style
+          const fullLine = date ? `${title}  |  ${date}` : title
+          doc.text(fullLine, { width: W })
           // Look ahead for subtitle
           if (i + 1 < section.lines.length) {
             const next = clean(section.lines[i + 1])
