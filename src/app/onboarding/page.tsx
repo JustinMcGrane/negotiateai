@@ -87,6 +87,7 @@ export default function OnboardingPage() {
             onboarding_experience: profile.experience,
             onboarding_role: profile.role,
             onboarded_at: new Date().toISOString(),
+            onboarding_completed: true,
           })
         }
       } catch {}
