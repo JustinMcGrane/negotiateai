@@ -81,7 +81,7 @@ export default async function DashboardPage() {
     .order('period', { ascending: false })
     .limit(5)
 
-  if (profile && !profile.onboarding_completed) redirect('/onboarding')
+  if (profile && profile.onboarding_completed === false) redirect('/onboarding')
 
   const firstName = (profile?.name || user.email || 'there').split(' ')[0]
   const plan = profile?.plan || 'free'
