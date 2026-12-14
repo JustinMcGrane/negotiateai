@@ -74,6 +74,17 @@ export default function OnboardingPage() {
     }
   }
 
+  async function skip() {
+    try {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        await supabase.from('profiles').upsert({ id: user.id, onboarding_completed: true })
+      }
+    } catch {}
+    router.push('/dashboard')
+  }
+
   async function finish() {
     if (Object.keys(profile).length > 0) {
       try {
@@ -230,7 +241,7 @@ export default function OnboardingPage() {
               </button>
             </div>
             <p style={{ fontSize: 11, color: 'var(--color-text-tertiary)', textAlign: 'center', marginTop: 8 }}>
-              Sarah will guide you — this takes about a minute.
+              Sarah will guide you — this takes about a minute. <button onClick={skip} style={{ background: 'none', border: 'none', color: 'var(--color-text-tertiary)', fontSize: 11, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Skip for now</button>
             </p>
           </div>
         )}
