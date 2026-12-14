@@ -231,23 +231,26 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           i++; continue
         }
 
-        // Entry with date range — render as single inline bold line matching reference format
+        // Entry with date range — bold only the job title, regular for company & date
         const dateMatch = DATE_RANGE_RE.exec(c)
         if (dateMatch) {
-          const title = (dateMatch[1] || dateMatch[3] || dateMatch[5] || '').trim()
+          const titleAndRest = (dateMatch[1] || dateMatch[3] || dateMatch[5] || '').trim()
           const date = (dateMatch[2] || dateMatch[4] || dateMatch[6] || '').trim()
           // Add space before each job entry (except the very first line in the section)
           if (i > 0) doc.moveDown(0.35)
+          // Split on em dash to separate bold job title from regular company name
+          const emDashIdx = titleAndRest.indexOf(' — ')
+          const jobTitle = emDashIdx >= 0 ? titleAndRest.slice(0, emDashIdx) : titleAndRest
+          const companyPart = emDashIdx >= 0 ? titleAndRest.slice(emDashIdx) : ''
+          const datePart = date ? ` | ${date}` : ''
+          const regularSuffix = companyPart + datePart
+          // Render bold title then regular suffix inline
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
-          // Render as "Title  |  Date" inline — no right-alignment, matches reference style
-          const fullLine = date ? `${title}  |  ${date}` : title
-          // Scale font down if line is too wide to fit on one line
-          const lineWidth = doc.widthOfString(fullLine)
-          if (lineWidth > W) {
-            const scaledSize = Math.max(8.5, Math.floor((W / lineWidth) * 10 * 10) / 10)
-            doc.fontSize(scaledSize)
+            .text(jobTitle + (regularSuffix ? '' : ''), { continued: !!regularSuffix, width: W, lineGap: 1.5 })
+          if (regularSuffix) {
+            doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
+              .text(regularSuffix, { lineGap: 1.5 })
           }
-          doc.text(fullLine, { width: W, lineGap: 1.5 })
           doc.fontSize(10) // reset for subsequent lines
           // Look ahead for subtitle
           if (i + 1 < section.lines.length) {
