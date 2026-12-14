@@ -149,11 +149,11 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
       doc.font('Helvetica').fontSize(11).fillColor('#444').text(nameLines.slice(1).join(' · '), { align: 'center', width: W })
     }
     if (contactLines.length > 0) {
-      doc.font('Helvetica').fontSize(9).fillColor('#555')
+      doc.font('Helvetica').fontSize(10).fillColor('#444')
       const contactText = contactLines
         .flatMap(l => l.split(/\s{2,}|[|·•]/).map(s => s.trim()).filter(Boolean))
         .join('   |   ')
-      doc.text(contactText, { align: 'center', width: W, lineGap: 1 })
+      doc.text(contactText, { align: 'center', width: W, lineGap: 2 })
     }
 
     // If no structured sections found, just dump content as body text
@@ -196,8 +196,10 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
         // Bullet
         if (/^[-•*▪‣]/.test(c) || /^\s{2,}[-•*]/.test(rawLine)) {
           const text = c.replace(/^[-•*▪‣]\s*/, '')
+          const indent = 14
           doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
-            .text('•  ' + text, { width: W, lineGap: 1 })
+            .text('•', 52, doc.y, { continued: true, width: indent })
+          doc.text(text, { width: W - indent, lineGap: 1.5 })
           i++; continue
         }
 
@@ -234,6 +236,8 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
         if (dateMatch) {
           const title = (dateMatch[1] || dateMatch[3] || dateMatch[5] || '').trim()
           const date = (dateMatch[2] || dateMatch[4] || dateMatch[6] || '').trim()
+          // Add space before each job entry (except the very first line in the section)
+          if (i > 0) doc.moveDown(0.35)
           doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
           // Render as "Title  |  Date" inline — no right-alignment, matches reference style
           const fullLine = date ? `${title}  |  ${date}` : title
@@ -243,7 +247,7 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
             const scaledSize = Math.max(8.5, Math.floor((W / lineWidth) * 10 * 10) / 10)
             doc.fontSize(scaledSize)
           }
-          doc.text(fullLine, { width: W })
+          doc.text(fullLine, { width: W, lineGap: 1.5 })
           doc.fontSize(10) // reset for subsequent lines
           // Look ahead for subtitle
           if (i + 1 < section.lines.length) {
