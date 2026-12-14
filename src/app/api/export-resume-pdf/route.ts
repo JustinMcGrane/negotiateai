@@ -200,6 +200,7 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
             .text('•', 52, bulletY, { width: 12, lineGap: 1.5 })
           doc.text(text, 64, bulletY, { width: W - 12, lineGap: 1.5 })
+          doc.x = 52
           i++; continue
         }
 
