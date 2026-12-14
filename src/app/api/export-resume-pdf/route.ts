@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import PDFDocument from 'pdfkit'
 import { Writable } from 'stream'
+import fs from 'fs'
+import path from 'path'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -49,6 +51,8 @@ function looksLikeResumeContent(c: string): boolean {
   if (/^[•\-*▪‣]/.test(c)) return true       // bullet point
   // Skill list: requires 3+ items separated by · (not just any line with ·)
   if (/\S.*·.*\S.*·.*\S/.test(c)) return true
+  if (/^[A-Za-z][A-Za-z &/]{0,30}:\s*[^.!?]+,[^.!?]+$/.test(c)) return true // "Category: a, b, c" skills
+  if (/ — /.test(c) && !/[.!?]\s*$/.test(c)) return true // "Degree — School"
   if (/\$|%|\d+[KkMm]/.test(c)) return true   // metrics
   if (/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i.test(c)) return true // dates
   // Short lines without sentence-ending punctuation = likely job titles / company names
@@ -97,6 +101,15 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
         cb()
       },
     })
+    let FR = 'Helvetica'
+    let FB = 'Helvetica-Bold'
+    try {
+      const dir = path.join(process.cwd(), 'public', 'fonts')
+      doc.registerFont('CarlitoR', fs.readFileSync(path.join(dir, 'Carlito-Regular.ttf')))
+      doc.registerFont('CarlitoB', fs.readFileSync(path.join(dir, 'Carlito-Bold.ttf')))
+      FR = 'CarlitoR'
+      FB = 'CarlitoB'
+    } catch {}
     doc.pipe(sink)
     sink.on('finish', () => resolve(Buffer.concat(chunks)))
     sink.on('error', reject)
@@ -143,23 +156,25 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
 
     // ── Render header ──────────────────────────────────────────────────────────
     if (nameLines.length > 0) {
-      doc.font('Helvetica-Bold').fontSize(22).fillColor('#1a1a1a').text(nameLines[0], { align: 'center', width: W })
+      doc.font(FB).fontSize(21).fillColor('#1a1a1a').text(nameLines[0], { align: 'center', width: W })
+      doc.moveDown(0.1)
     }
     if (nameLines.length > 1) {
-      doc.font('Helvetica').fontSize(11).fillColor('#444').text(nameLines.slice(1).join(' · '), { align: 'center', width: W })
+      doc.font(FR).fontSize(11).fillColor('#444').text(nameLines.slice(1).join(' · '), { align: 'center', width: W })
     }
     if (contactLines.length > 0) {
-      doc.font('Helvetica').fontSize(10).fillColor('#444')
+      doc.font(FR).fontSize(10).fillColor('#444')
       const contactText = contactLines
         .flatMap(l => l.split(/\s{2,}|[|·•]/).map(s => s.trim()).filter(Boolean))
         .join('   |   ')
       doc.text(contactText, { align: 'center', width: W, lineGap: 2 })
+      doc.moveDown(0.4)
     }
 
     // If no structured sections found, just dump content as body text
     if (sections.length === 0) {
       doc.moveDown(0.5)
-      doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
+      doc.font(FR).fontSize(10).fillColor('#1a1a1a')
       for (const rawLine of lines) {
         const c = clean(rawLine)
         if (!c) { doc.moveDown(0.3); continue }
@@ -177,12 +192,12 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
     const DATE_RANGE_RE = /(.+?)\s{2,}(.+?\d{4}.*)$|(.+?)\s*\|\s*(.+)$|(.+?)\s+((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}.*)$/i
 
     for (const section of sections) {
-      doc.moveDown(0.45)
-      doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
+      doc.moveDown(0.8)
+      doc.font(FB).fontSize(10).fillColor('#1a1a1a')
         .text(section.heading.replace(/\*\*/g, ''))
       const y = doc.y + 1
       doc.moveTo(52, y).lineTo(52 + W, y).lineWidth(0.75).strokeColor('#d0d0d0').stroke()
-      doc.moveDown(0.25)
+      doc.moveDown(0.4)
 
       const isSkills = /SKILL/i.test(section.heading)
       const isSummary = /SUMMARY|OBJECTIVE/i.test(section.heading)
@@ -197,9 +212,9 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
         if (/^[-•*▪‣]/.test(c) || /^\s{2,}[-•*]/.test(rawLine)) {
           const text = c.replace(/^[-•*▪‣]\s*/, '')
           const bulletY = doc.y
-          doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
-            .text('•', 52, bulletY, { width: 12, lineGap: 1.5 })
-          doc.text(text, 64, bulletY, { width: W - 12, lineGap: 1.5 })
+          doc.font(FR).fontSize(10).fillColor('#1a1a1a')
+            .text('•', 52, bulletY, { width: 12, lineGap: 2 })
+          doc.text(text, 64, bulletY, { width: W - 12, lineGap: 2 })
           doc.x = 52
           i++; continue
         }
@@ -212,23 +227,23 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
             const label = colonMatch[2].trim()
             const rest = colonMatch[3].trim()
             const skillList = rest.split(/[,|·•]+/).map(s => s.trim()).filter(Boolean)
-            doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
+            doc.font(FB).fontSize(10).fillColor('#1a1a1a')
             const labelWidth = doc.widthOfString(label + ': ')
             doc.text(label + ': ', { continued: true, lineGap: 2 })
-            doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
+            doc.font(FR).fontSize(10).fillColor('#1a1a1a')
               .text(skillList.join(', '), { lineGap: 2, width: W - labelWidth })
             i++; continue
           }
           const skills = c.split(/[,|·•]+/).map(s => s.trim()).filter(Boolean)
           if (skills.length > 1) {
-            doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(skills.join(', '), { lineGap: 2, width: W })
+            doc.font(FR).fontSize(10).fillColor('#1a1a1a').text(skills.join(', '), { lineGap: 2, width: W })
             i++; continue
           }
         }
 
         // Summary paragraph
         if (isSummary) {
-          doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(c, { width: W, lineGap: 2 })
+          doc.font(FR).fontSize(10).fillColor('#1a1a1a').text(c, { width: W, lineGap: 2 })
           i++; continue
         }
 
@@ -238,7 +253,7 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           const titleAndRest = (dateMatch[1] || dateMatch[3] || dateMatch[5] || '').trim()
           const date = (dateMatch[2] || dateMatch[4] || dateMatch[6] || '').trim()
           // Add space before each job entry (except the very first line in the section)
-          if (i > 0) doc.moveDown(0.35)
+          if (i > 0) doc.moveDown(0.6)
           // Split on em dash to separate bold job title from regular company name
           const emDashIdx = titleAndRest.indexOf(' — ')
           const jobTitle = emDashIdx >= 0 ? titleAndRest.slice(0, emDashIdx) : titleAndRest
@@ -246,11 +261,11 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
           const datePart = date ? ` | ${date}` : ''
           const regularSuffix = companyPart + datePart
           // Render bold title then regular suffix inline
-          doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a')
-            .text(jobTitle + (regularSuffix ? '' : ''), { continued: !!regularSuffix, width: W, lineGap: 1.5 })
+          doc.font(FB).fontSize(10).fillColor('#1a1a1a')
+            .text(jobTitle + (regularSuffix ? '' : ''), { continued: !!regularSuffix, width: W, lineGap: 2 })
           if (regularSuffix) {
-            doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
-              .text(regularSuffix, { lineGap: 1.5 })
+            doc.font(FR).fontSize(10).fillColor('#1a1a1a')
+              .text(regularSuffix, { lineGap: 2 })
           }
           doc.fontSize(10) // reset for subsequent lines
           // Look ahead for subtitle
@@ -258,7 +273,7 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
             const next = clean(section.lines[i + 1])
             if (next && !/^[-•*▪‣]/.test(next) && !SECTION_RE.test(next) && !DATE_RANGE_RE.test(next) && !next.startsWith('**')) {
               i++
-              doc.font('Helvetica').fontSize(9.5).fillColor('#444').text(clean(section.lines[i]), { width: W, lineGap: 1 })
+              doc.font(FR).fontSize(9.5).fillColor('#444').text(clean(section.lines[i]), { width: W, lineGap: 1 })
             }
           }
           i++; continue
@@ -266,12 +281,12 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
 
         // Bold-only line
         if (/^\*\*/.test(rawLine.trim())) {
-          doc.font('Helvetica-Bold').fontSize(10).fillColor('#1a1a1a').text(c, { width: W })
+          doc.font(FB).fontSize(10).fillColor('#1a1a1a').text(c, { width: W })
           i++; continue
         }
 
         // Fallback
-        doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a').text(c, { width: W, lineGap: 1 })
+        doc.font(FR).fontSize(10).fillColor('#1a1a1a').text(c, { width: W, lineGap: 1 })
         i++
       }
     }
