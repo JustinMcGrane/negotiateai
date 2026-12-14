@@ -196,10 +196,10 @@ function renderToPDFBuffer(content: string): Promise<Buffer> {
         // Bullet
         if (/^[-•*▪‣]/.test(c) || /^\s{2,}[-•*]/.test(rawLine)) {
           const text = c.replace(/^[-•*▪‣]\s*/, '')
-          const indent = 14
+          const bulletY = doc.y
           doc.font('Helvetica').fontSize(10).fillColor('#1a1a1a')
-            .text('•', 52, doc.y, { continued: true, width: indent })
-          doc.text(text, { width: W - indent, lineGap: 1.5 })
+            .text('•', 52, bulletY, { width: 12, lineGap: 1.5 })
+          doc.text(text, 64, bulletY, { width: W - 12, lineGap: 1.5 })
           i++; continue
         }
 
