@@ -25,8 +25,9 @@ export default function AccountPage() {
   useEffect(() => {
     async function load() {
       const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { router.push('/login'); return }
+      const { data: { session } } = await supabase.auth.getSession()
+      const user = session?.user ?? (await supabase.auth.getUser()).data.user
+      if (!user) { window.location.href = '/login'; return }
       setUser(user)
       const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
       setProfile(profile)
