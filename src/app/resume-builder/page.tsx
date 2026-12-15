@@ -9,7 +9,7 @@ import s from './resume-builder.module.css'
 export const metadata: Metadata = {
   title: 'Free AI Resume Builder — ATS Score, Bullet Rewrites & Feedback | Hayven',
   description: 'Upload your resume and get a real ATS score, rewritten bullets, and a prioritized fix list in 60 seconds. Used by job seekers who got callbacks at Google, Stripe, and Meta. Free.',
-  alternates: { canonical: 'https://gethayven.com/resume-builder' },
+  alternates: { canonical: 'https://www.gethayven.com/resume-builder' },
   openGraph: {
     title: 'Free AI Resume Builder — ATS Score, Bullet Rewrites & Feedback | Hayven',
     description: 'ATS score, rewritten bullets, and a prioritized fix list — free. Results in 60 seconds.',
@@ -104,7 +104,7 @@ const webAppSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Hayven AI Resume Builder',
-  url: 'https://gethayven.com/resume-builder',
+  url: 'https://www.gethayven.com/resume-builder',
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Windows, macOS, iOS, Android',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },

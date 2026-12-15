@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'Data Scientist Resume — AI Builder & Templates | Hayven',
   description: 'Build a data scientist resume that gets interviews. AI-powered ATS scoring, bullet rewrites, and DS-specific keyword analysis. Free to start.',
-  alternates: { canonical: 'https://gethayven.com/resume-builder/data-scientist' },
+  alternates: { canonical: 'https://www.gethayven.com/resume-builder/data-scientist' },
   openGraph: { title: 'Data Scientist Resume Builder | Hayven', description: 'AI resume builder for data scientists. ATS scoring, bullet rewrites, and DS templates.' },
 }
 

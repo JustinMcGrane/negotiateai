@@ -2,10 +2,6 @@ export function GET() {
   const body = `User-agent: *
 Allow: /
 
-# Block Next.js build assets — not useful content
-Disallow: /_next/static/
-Disallow: /_next/image
-
 # Auth pages
 Disallow: /login
 Disallow: /signup
@@ -53,6 +49,6 @@ Disallow: /tools/competing-offer
 Disallow: /tools/career-timeline
 Disallow: /tools/cover-letter
 
-Sitemap: https://gethayven.com/sitemap.xml`
+Sitemap: https://www.gethayven.com/sitemap.xml`
   return new Response(body, { headers: { 'Content-Type': 'text/plain' } })
 }

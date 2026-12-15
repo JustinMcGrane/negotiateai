@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
     const resendKey = process.env.RESEND_API_KEY
     if (!resendKey) return NextResponse.json({ ok: true })
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://gethayven.com'
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.gethayven.com'
     const firstName = name?.split(' ')[0] || 'there'
 
     const html = `<!DOCTYPE html>
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
 
         <!-- Footer -->
         <tr><td style="padding:24px 0 0;">
-          <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.6;">You received this because you created an account at <a href="https://gethayven.com" style="color:#94a3b8;text-decoration:none;">gethayven.com</a>. &nbsp;<a href="${appUrl}/unsubscribe" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a></p>
+          <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.6;">You received this because you created an account at <a href="https://www.gethayven.com" style="color:#94a3b8;text-decoration:none;">gethayven.com</a>. &nbsp;<a href="${appUrl}/unsubscribe" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a></p>
         </td></tr>
 
       </table>

@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${role.title} Salary — What You Should Earn in 2026 | Hayven`,
     description: `See real ${role.title} salary data: 25th to 90th percentile ranges, top-paying cities, and expert negotiation tips to help you earn more.`,
-    alternates: { canonical: `https://gethayven.com/tools/salaries/${slug}` },
+    alternates: { canonical: `https://www.gethayven.com/tools/salaries/${slug}` },
     openGraph: {
       title: `${role.title} Salary Guide | Hayven`,
       description: `Real ${role.title} salary ranges, top-paying markets, and negotiation tips.`,

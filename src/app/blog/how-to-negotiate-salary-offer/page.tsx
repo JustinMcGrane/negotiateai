@@ -4,12 +4,12 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'How to Negotiate a Salary Offer: Scripts & Strategy | Hayven',
   description: 'Got a salary offer? Here\'s exactly how to negotiate it — what to say, how much to counter, how to handle pushback, and what to do if they say no.',
-  alternates: { canonical: 'https://gethayven.com/blog/how-to-negotiate-salary-offer' },
+  alternates: { canonical: 'https://www.gethayven.com/blog/how-to-negotiate-salary-offer' },
   openGraph: {
     type: 'article',
-    images: [{ url: 'https://gethayven.com/blog/how-to-negotiate-salary-offer/opengraph-image' }],
+    images: [{ url: 'https://www.gethayven.com/blog/how-to-negotiate-salary-offer/opengraph-image' }],
   },
-  twitter: { card: 'summary_large_image', images: ['https://gethayven.com/blog/how-to-negotiate-salary-offer/opengraph-image'] },
+  twitter: { card: 'summary_large_image', images: ['https://www.gethayven.com/blog/how-to-negotiate-salary-offer/opengraph-image'] },
 }
 
 
@@ -18,12 +18,12 @@ const articleSchema = {
   '@type': 'Article',
   headline: 'How to Negotiate a Salary Offer',
   description: 'How to negotiate a salary offer — scripts, strategy, and objection handling.',
-  url: 'https://gethayven.com/blog/how-to-negotiate-salary-offer',
+  url: 'https://www.gethayven.com/blog/how-to-negotiate-salary-offer',
   datePublished: '2026-08-01',
   dateModified: '2026-09-23',
-  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://gethayven.com' },
+  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://www.gethayven.com' },
   author: { '@type': 'Organization', name: 'Hayven' },
-  image: { '@type': 'ImageObject', url: 'https://gethayven.com/og-image.png', width: 1200, height: 630 },
+  image: { '@type': 'ImageObject', url: 'https://www.gethayven.com/og-image.png', width: 1200, height: 630 },
 }
 export default function Article() {
   return (

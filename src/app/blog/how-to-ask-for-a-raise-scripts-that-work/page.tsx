@@ -4,12 +4,12 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'How to Ask for a Raise: Scripts That Actually Work | Hayven',
   description: 'Asking for a raise is uncomfortable — but it doesn\'t have to be awkward. Here are the exact scripts and strategies that get results.',
-  alternates: { canonical: 'https://gethayven.com/blog/how-to-ask-for-a-raise-scripts-that-work' },
+  alternates: { canonical: 'https://www.gethayven.com/blog/how-to-ask-for-a-raise-scripts-that-work' },
   openGraph: {
     type: 'article',
-    images: [{ url: 'https://gethayven.com/blog/how-to-ask-for-a-raise-scripts-that-work/opengraph-image' }],
+    images: [{ url: 'https://www.gethayven.com/blog/how-to-ask-for-a-raise-scripts-that-work/opengraph-image' }],
   },
-  twitter: { card: 'summary_large_image', images: ['https://gethayven.com/blog/how-to-ask-for-a-raise-scripts-that-work/opengraph-image'] },
+  twitter: { card: 'summary_large_image', images: ['https://www.gethayven.com/blog/how-to-ask-for-a-raise-scripts-that-work/opengraph-image'] },
 }
 
 const tag = 'Salary negotiation'
@@ -23,10 +23,10 @@ const articleSchema = {
   description: 'Asking for a raise scripts and strategies that get results.',
   datePublished: '2026-08-01',
   dateModified: '2026-09-23',
-  url: 'https://gethayven.com/blog/how-to-ask-for-a-raise-scripts-that-work',
-  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://gethayven.com' },
+  url: 'https://www.gethayven.com/blog/how-to-ask-for-a-raise-scripts-that-work',
+  publisher: { '@type': 'Organization', name: 'Hayven', url: 'https://www.gethayven.com' },
   author: { '@type': 'Organization', name: 'Hayven' },
-  image: { '@type': 'ImageObject', url: 'https://gethayven.com/og-image.png', width: 1200, height: 630 },
+  image: { '@type': 'ImageObject', url: 'https://www.gethayven.com/og-image.png', width: 1200, height: 630 },
 }
 export default function Article() {
   return (

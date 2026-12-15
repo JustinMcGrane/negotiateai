@@ -7,7 +7,7 @@ import { LandingNav } from '@/components/negotiate/LandingNav'
 export const metadata: Metadata = {
   title: 'How to Ask for a Raise — Script, Talking Points & Email Template | Hayven',
   description: 'Build a raise request your manager can\'t ignore. Get market data for your role, your accomplishments framed as business value, and the exact script for the conversation. Free.',
-  alternates: { canonical: 'https://gethayven.com/raise-request-builder' },
+  alternates: { canonical: 'https://www.gethayven.com/raise-request-builder' },
   openGraph: {
     title: 'How to Ask for a Raise — Script, Talking Points & Template | Hayven',
     description: 'Build a raise request your manager can\'t ignore — market data, impact framing, and the exact script.',
@@ -35,8 +35,8 @@ const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://gethayven.com' },
-    { '@type': 'ListItem', position: 2, name: 'Raise Request Builder', item: 'https://gethayven.com/raise-request-builder' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.gethayven.com' },
+    { '@type': 'ListItem', position: 2, name: 'Raise Request Builder', item: 'https://www.gethayven.com/raise-request-builder' },
   ],
 }
 

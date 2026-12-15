@@ -8,7 +8,7 @@ import { SALARY_ROLES } from '@/lib/salaries/roles'
 export const metadata: Metadata = {
   title: 'Salary Guides by Role — What You Should Be Earning | Hayven',
   description: 'Explore real salary data for your role. See market percentiles, top-paying cities, and negotiation tips — tailored to your job title.',
-  alternates: { canonical: 'https://gethayven.com/tools/salaries' },
+  alternates: { canonical: 'https://www.gethayven.com/tools/salaries' },
   openGraph: {
     title: 'Salary Guides by Role | Hayven',
     description: 'Explore salary data and negotiation tips for dozens of roles.',
