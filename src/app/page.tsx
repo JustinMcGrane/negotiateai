@@ -148,7 +148,7 @@ const faqSchema = {
     {
       '@type': 'Question',
       name: 'Will negotiating my salary hurt my chances of getting the offer?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Almost never. Studies show that 85% of people who negotiate their salary get more money, and employers rarely rescind offers because a candidate negotiated professionally. Companies build negotiation room into their initial offers — accepting without countering means leaving money the company already budgeted for you on the table.' },
+      acceptedAnswer: { '@type': 'Answer', text: 'Almost never. A 2022 Fidelity survey found that 85% of Americans who countered a job offer got at least some of what they asked for, and employers rarely rescind offers because a candidate negotiated professionally. Companies build negotiation room into their initial offers — accepting without countering means leaving money the company already budgeted for you on the table.' },
     },
     {
       '@type': 'Question',
@@ -175,7 +175,8 @@ export default function LandingPage() {
       <div className={s.announcementBar}>
         <div className={s.announcementText}>
           <span className={s.announcementEmoji}>🏆 </span>
-          <span className={s.announcementBold}>85% of people who negotiate their salary get more money</span>
+          <span className={s.announcementBold}>85% of people who counter a job offer get at least some of what they ask for</span>
+          <a href="https://www.cnbc.com/2022/05/13/85-percent-of-americans-who-negtiated-a-job-offer-were-successful.html" target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12, marginLeft: 6, textDecoration: 'underline' }}>(Fidelity, 2022)</a>
           <span className={s.announcementSub}> — are you leaving money on the table?</span>
         </div>
         <Link href="/signup" className="landing-announcement-cta" style={{ fontSize: 13, fontWeight: 600, color: '#7AB8E8', textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}>

@@ -112,7 +112,7 @@ export default function OgImage() {
         }}>
           {[
             { value: '$27K', label: 'avg salary increase' },
-            { value: '85%', label: 'of negotiators get more' },
+            { value: '85%', label: 'who counter get some of their ask' },
             { value: '10+', label: 'career tools included' },
           ].map((stat) => (
             <div key={stat.label} style={{

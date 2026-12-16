@@ -45,7 +45,7 @@ const faqSchema = {
     {
       '@type': 'Question',
       name: 'Should I negotiate every job offer?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Yes. Employers expect candidates to negotiate and build room into initial offers. Studies show 85% of people who negotiate get more money, and offers are almost never rescinded because a candidate countered professionally. Not negotiating means accepting less than the company already planned to pay you.' },
+      acceptedAnswer: { '@type': 'Answer', text: 'Yes. Employers expect candidates to negotiate and build room into initial offers. A 2022 Fidelity survey found that 85% of Americans who countered a job offer got at least some of what they asked for, and offers are almost never rescinded because a candidate countered professionally. Not negotiating means accepting less than the company already planned to pay you.' },
     },
     {
       '@type': 'Question',

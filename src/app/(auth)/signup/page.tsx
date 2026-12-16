@@ -172,11 +172,14 @@ function SignupForm() {
         <div style={{ display: 'flex', gap: 40, marginBottom: 56, position: 'relative' }}>
           {[
             { value: '$27K', label: 'avg left on table without negotiating' },
-            { value: '85%', label: 'who negotiate get more money' },
+            { value: '85%', label: 'who counter a job offer get some of what they ask for', src: true },
           ].map(s => (
             <div key={s.value}>
               <div style={{ fontSize: 40, fontWeight: 800, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1 }}>{s.value}</div>
               <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginTop: 6, lineHeight: 1.4, maxWidth: 140 }}>{s.label}</div>
+              {'src' in s && s.src && (
+                <a href="https://www.cnbc.com/2022/05/13/85-percent-of-americans-who-negtiated-a-job-offer-were-successful.html" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', textDecoration: 'underline' }}>Fidelity, 2022</a>
+              )}
             </div>
           ))}
         </div>

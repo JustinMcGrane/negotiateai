@@ -23,8 +23,6 @@ const SAMPLE_RESULTS = [
   { title: 'Marketing Manager', location: 'New York, NY', gap: 31000 },
 ]
 
-const GAP_AMOUNTS = ['$12K gap', '$31K gap', '$8K gap', '$22K gap', '$19K gap']
-
 const inputStyle = {
   background: 'rgba(255,255,255,0.07)',
   border: '1px solid rgba(255,255,255,0.12)',
@@ -53,16 +51,10 @@ export function HeroWidget() {
   const [salary, setSalary] = useState('')
   const [result, setResult] = useState<WorthResult | null>(null)
   const [error, setError] = useState('')
-  const [gapIdx, setGapIdx] = useState(0)
   const [btnHover, setBtnHover] = useState(false)
   const [focused, setFocused] = useState<string | null>(null)
   const [visible, setVisible] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const t = setInterval(() => setGapIdx(i => (i + 1) % GAP_AMOUNTS.length), 1800)
-    return () => clearInterval(t)
-  }, [])
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -261,7 +253,7 @@ export function HeroWidget() {
                 }}
               >
                 {!ready
-                  ? <><span>{`Find your ${GAP_AMOUNTS[gapIdx]}`}</span> <ArrowRight size={14} /></>
+                  ? <><span>Find your pay gap</span> <ArrowRight size={14} /></>
                   : <>See if I&apos;m underpaid <ArrowRight size={14} /></>
                 }
               </button>

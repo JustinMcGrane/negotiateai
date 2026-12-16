@@ -60,7 +60,7 @@ export function UpgradeModal({ onClose, upgradeHook, feature = 'recruiter' }: Pr
         <div style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
           {[
             { value: '$27K', label: 'avg left on table' },
-            { value: '85%', label: 'who negotiate get more' },
+            { value: '85%', label: 'who counter get some of their ask', src: true },
           ].map(s => (
             <div key={s.value} style={{
               flex: 1, background: 'rgba(255,255,255,0.05)', borderRadius: 10,
@@ -68,6 +68,9 @@ export function UpgradeModal({ onClose, upgradeHook, feature = 'recruiter' }: Pr
             }}>
               <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', letterSpacing: '-0.02em' }}>{s.value}</div>
               <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>{s.label}</div>
+              {'src' in s && s.src && (
+                <a href="https://www.cnbc.com/2022/05/13/85-percent-of-americans-who-negtiated-a-job-offer-were-successful.html" target="_blank" rel="noopener noreferrer" style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', textDecoration: 'underline' }}>Fidelity, 2022</a>
+              )}
             </div>
           ))}
         </div>
