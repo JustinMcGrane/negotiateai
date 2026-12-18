@@ -71,11 +71,25 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const session = await getStripe().checkout.sessions.create(sessionParams)
+    let session: Stripe.Checkout.Session
+    try {
+      session = await getStripe().checkout.sessions.create(sessionParams)
+    } catch (e) {
+      const err = e as { code?: string; param?: string }
+      // A saved customer id that Stripe no longer knows (for example created in another mode) must not block a purchase.
+      if (stripeCustomerId && (err.code === 'resource_missing' || err.param === 'customer')) {
+        const { customer: _stale, ...rest } = sessionParams
+        void _stale
+        session = await getStripe().checkout.sessions.create({ ...rest, ...(user?.email ? { customer_email: user.email } : {}) })
+      } else {
+        throw e
+      }
+    }
 
     return NextResponse.json({ url: session.url })
   } catch (e) {
-    console.error(e)
+    const err = e as { type?: string; code?: string; message?: string }
+    console.error('checkout failed', err.type, err.code, err.message)
     return NextResponse.json({ error: 'Checkout failed' }, { status: 500 })
   }
 }
