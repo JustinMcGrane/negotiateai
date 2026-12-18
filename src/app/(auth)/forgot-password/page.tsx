@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { Logo } from '@/components/ui/Logo'
+import Image from 'next/image'
 
 const INPUT = 'bg-c-surface2 border-[1.5px] border-c-border rounded-app-sm text-c-text text-[14px] px-3 py-[11px] outline-none focus:border-c-purple focus:bg-c-surface transition-all w-full'
 const LABEL = 'text-[11px] text-c-text3 uppercase tracking-[.07em] font-semibold'
@@ -36,7 +36,9 @@ export default function ForgotPasswordPage() {
       style={{ boxShadow: '0 24px 64px rgba(30,27,58,.12)' }}
     >
       <div className="mb-9">
-        <Logo width={160} />
+        <Link href="/">
+          <Image src="/logo.svg" alt="Hayven" width={140} height={40} style={{ objectFit: 'contain' }} />
+        </Link>
       </div>
 
       {sent ? (
