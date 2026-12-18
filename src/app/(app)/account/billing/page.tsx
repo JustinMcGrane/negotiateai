@@ -2,10 +2,12 @@
 import { useState, useEffect } from 'react'
 import { Check } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { startCheckout } from '@/lib/checkout'
 
 export default function BillingPage() {
   const [loading, setLoading] = useState<string | null>(null)
   const [currentPlan, setCurrentPlan] = useState<string | null>(null)
+  const [checkoutError, setCheckoutError] = useState('')
 
   useEffect(() => {
     createClient().auth.getUser().then(async ({ data }) => {
@@ -17,14 +19,9 @@ export default function BillingPage() {
 
   async function checkout(priceId: string, key: string) {
     setLoading(key)
-    const res = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ priceId }),
-    })
-    const data = await res.json()
-    if (data.url) window.location.href = data.url
-    setLoading(null)
+    setCheckoutError('')
+    const err = await startCheckout({ source: 'billing_page', priceId })
+    if (err) { setCheckoutError(err); setLoading(null) }
   }
 
   const plans = [
@@ -55,6 +52,8 @@ export default function BillingPage() {
     <div style={{ padding: '32px 32px 80px', maxWidth: 860 }}>
       <h1 style={{ fontSize: 18, fontWeight: 500, marginBottom: 8 }}>Billing &amp; plans</h1>
       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 32 }}>Start free — upgrade to Pro for unlimited access.</p>
+
+      {checkoutError && <p role="alert" style={{ fontSize: 13, color: '#dc2626', marginBottom: 16, lineHeight: 1.5 }}>{checkoutError}</p>}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 360px))', gap: 16, marginBottom: 32 }}>
         {plans.map((plan) => (

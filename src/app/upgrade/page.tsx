@@ -2,22 +2,17 @@
 import { useState } from 'react'
 import { Check, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
+import { startCheckout } from '@/lib/checkout'
 
 export default function UpgradePage() {
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   async function checkout() {
-    const priceId = process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID || ''
-    if (!priceId) return
     setLoading(true)
-    const res = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ priceId }),
-    })
-    const data = await res.json()
-    if (data.url) window.location.href = data.url
-    setLoading(false)
+    setError('')
+    const err = await startCheckout({ source: 'upgrade_page' })
+    if (err) { setError(err); setLoading(false) }
   }
 
   const features = [
@@ -84,6 +79,7 @@ export default function UpgradePage() {
           >
             {loading ? 'Loading…' : 'Upgrade to Pro Now'}
           </button>
+          {error && <p role="alert" style={{ fontSize: 13, color: '#dc2626', marginTop: 12, lineHeight: 1.5 }}>{error}</p>}
         </div>
 
         <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 20 }}>

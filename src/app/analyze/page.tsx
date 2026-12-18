@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import { startCheckout } from '@/lib/checkout'
 
 const LOADING_STEPS = [
   'Checking market rates for your role...',
@@ -320,16 +321,8 @@ export default function AnalyzePage() {
   }
 
   async function handleUnlock() {
-    const res = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        priceId: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID,
-        returnPath: '/analyze?unlocked=1',
-      }),
-    })
-    const data = await res.json()
-    if (data.url) window.location.href = data.url
+    const err = await startCheckout({ source: 'analyze_unlock', returnPath: '/analyze?unlocked=1' })
+    if (err) window.alert(err)
   }
 
   return (
