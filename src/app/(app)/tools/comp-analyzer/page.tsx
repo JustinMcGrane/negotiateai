@@ -29,6 +29,7 @@ export default function CompAnalyzer() {
     e.preventDefault()
     const gate = ent.status === 'ready' ? ent.data.features.calculator_comp : undefined
     if (gate && !gate.allowed) { setPaywall(true); return }
+    track('calculator_started', { calculator: 'compensation' }, { dedupeKey: 'compensation' })
     setLoading(true)
     setError('')
     try {

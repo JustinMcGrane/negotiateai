@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { parseIntent, safeInternalPath } from '@/lib/acquisition'
 import { saveCareerProfile } from '@/lib/career-profile-server'
+import { serverTrack } from '@/lib/analytics-server'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -28,6 +29,11 @@ export async function GET(request: Request) {
             body: JSON.stringify({ email: user.email, name }),
           }).catch(() => {})
         }
+      }
+      if (user) {
+        const provider = String(user.app_metadata?.provider ?? 'email')
+        if (isNewUser && provider === 'google') await serverTrack('google_signup_completed', user.id, {}, `g:${user.id}`)
+        if (isNewUser && provider === 'email') await serverTrack('email_verification_completed', user.id, {}, `e:${user.id}`)
       }
       // Remember why they came, so onboarding and the first tool match it (kept even if they open the link on another device).
       if (user && intent) {

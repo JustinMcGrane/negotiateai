@@ -155,7 +155,14 @@ export default async function DashboardPage() {
   return (
     <div>
       <PageHeader title={`${greeting}, ${firstName}`} userInitial={userInitial} plan={plan} />
-      <DashboardTracker mode={mode} remainingChat={decisions['sarah_chat']?.remaining ?? null} isPro={isPro} />
+      <DashboardTracker
+        mode={mode}
+        goal={career.primaryGoal ?? null}
+        remainingChat={decisions['sarah_chat']?.remaining ?? null}
+        isPro={isPro}
+        daysSinceSignup={user.created_at ? Math.floor((Date.now() - new Date(user.created_at).getTime()) / 86400000) : null}
+        internal={(process.env.INTERNAL_USER_EMAILS ?? '').toLowerCase().split(',').map(e => e.trim()).filter(Boolean).includes((user.email ?? '').toLowerCase())}
+      />
 
       <div style={{ maxWidth: 820, margin: '0 auto', padding: '20px max(16px, env(safe-area-inset-left)) 80px' }}>
 
@@ -172,7 +179,7 @@ export default async function DashboardPage() {
           <div style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 4 }}>{step.title}</div>
           <div style={{ fontSize: 13, color: '#94a3b8', lineHeight: 1.5, marginBottom: 16 }}>{step.reason}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <Link href={step.href} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, background: '#fff', color: '#0f172a', padding: '11px 20px', borderRadius: 8, fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>
+            <Link href={step.href} data-rec={`next_step:${mode}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, background: '#fff', color: '#0f172a', padding: '11px 20px', borderRadius: 8, fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>
               {step.cta} <ArrowRight size={14} />
             </Link>
             <Link href="/account#career" style={{ fontSize: 12, color: '#94a3b8', textDecoration: 'underline' }}>
@@ -205,7 +212,7 @@ export default async function DashboardPage() {
           {items.map((item, i) => {
             const t = tag(item.feature)
             return (
-              <Link key={item.id} href={item.href} className="portal-card" style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, padding: '8px 4px', textDecoration: 'none', borderTop: i === 0 ? 'none' : '1px solid #f1f5f9' }}>
+              <Link key={item.id} href={item.href} data-rec={`plan:${item.id}`} className="portal-card" style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, padding: '8px 4px', textDecoration: 'none', borderTop: i === 0 ? 'none' : '1px solid #f1f5f9' }}>
                 <span aria-hidden style={{ width: 20, height: 20, borderRadius: '50%', flexShrink: 0, border: item.done ? 'none' : '1.5px solid #cbd5e1', background: item.done ? '#10b981' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {item.done && <Check size={12} color="#fff" />}
                 </span>

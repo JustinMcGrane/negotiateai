@@ -2,7 +2,7 @@
 // Sends only an internal user id and non-sensitive labels. Never throws.
 
 export async function serverTrack(
-  event: 'subscription_activated' | 'subscription_cancelled' | 'checkout_completed',
+  event: 'subscription_activated' | 'subscription_cancelled' | 'checkout_completed' | 'google_signup_completed' | 'email_verification_completed',
   userId: string | null | undefined,
   props: Record<string, string | number | boolean | null> = {},
   insertId?: string

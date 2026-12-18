@@ -332,6 +332,7 @@ export default function ResumePage() {
       }
       setText(data.text)
       setUploadedFilename(data.filename)
+      track('resume_uploaded', { source: 'resume_page' })
     } catch {
       setError('Failed to read file. Try pasting the text instead.')
     } finally {
@@ -375,7 +376,9 @@ export default function ResumePage() {
     setLoading(true)
     setError('')
     setEarnedResult(false)
+    const hadPrevious = analysis !== null
     track('resume_analysis_started', { has_job_description: jobDesc.trim().length > 50 })
+    if (jobDesc.trim().length > 50) track('job_description_added', { source: 'resume_page' }, { dedupeKey: 'jd_resume' })
     try {
       const res = await fetch('/api/resume-analyze', {
         method: 'POST',
@@ -394,6 +397,7 @@ export default function ResumePage() {
       const data = await readStream(res) as unknown as Analysis
       posthog.capture('resume_analyzed', { score: data.overallScore })
       track('resume_analysis_completed', { feature: 'resume_analysis' })
+      if (hadPrevious && !earnedResult) track('resume_reanalyzed', { feature: 'resume_analysis' })
       track('first_value_received', { feature: 'resume_analysis' }, { dedupeKey: 'first_value' })
       setAnalysis(data)
       ent.refresh()

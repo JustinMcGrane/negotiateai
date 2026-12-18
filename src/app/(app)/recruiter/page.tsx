@@ -229,6 +229,7 @@ function RecruiterPageInner() {
       const data = contentType.includes('text/plain') ? await readStream(res) : await res.json()
       setResumeText(data.text as string)
       setResumeFilename(data.filename as string)
+      track('resume_uploaded', { source: 'sarah_chat' })
       setMessages(prev => [...prev, {
         role: 'assistant',
         content: `📎 *${data.filename as string}* uploaded. Ask me anything about it.`,
@@ -365,6 +366,7 @@ function RecruiterPageInner() {
     setSuggestedPrompts([])
     setSendError('')
     const requestId = crypto.randomUUID()
+    if (!opts.automated) track('first_chat_message_sent', { feature: 'sarah_chat' }, { dedupeKey: 'chat' })
 
     // On any failure the unsent message goes back to the input box and out of the transcript,
     // so nothing the user typed is lost and failed turns never pollute the conversation history.
@@ -1010,7 +1012,7 @@ function RecruiterPageInner() {
               />
               <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                 <button
-                  onClick={() => { setJobDescriptionSaved(jobDescription); setShowJobInput(false) }}
+                  onClick={() => { setJobDescriptionSaved(jobDescription); setShowJobInput(false); track('job_description_added', { source: 'sarah_chat' }, { dedupeKey: 'jd_chat' }) }}
                   disabled={!jobDescription.trim()}
                   style={{
                     background: '#667eea', color: '#fff', border: 'none', borderRadius: 7,

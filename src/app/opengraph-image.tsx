@@ -111,7 +111,7 @@ export default function OgImage() {
           gap: 40,
         }}>
           {[
-            { value: '$27K', label: 'avg salary increase' },
+            { value: 'Free', label: 'to start, no card' },
             { value: '85%', label: 'who counter get some of their ask' },
             { value: '10+', label: 'career tools included' },
           ].map((stat) => (

@@ -193,7 +193,7 @@ export default function ResumeBuilderPage() {
             { v: '75%', l: 'of resumes rejected by ATS before a human reads them' },
             { v: '6s', l: 'average recruiter time on a resume before deciding' },
             { v: '40%', l: 'more callbacks with quantified bullets' },
-            { v: '$27K', l: 'average salary increase after a strong negotiation' },
+            { v: '3', l: 'rewritten example bullets included in your free analysis' },
           ].map(stat => (
             <div key={stat.l} className={s.statItem}>
               <div className={s.statValue}>{stat.v}</div>

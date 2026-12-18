@@ -54,6 +54,11 @@ function deviceCategory(): string {
 
 const sent = new Set<string>()
 
+// Non-sensitive context attached to every event once the app knows it (set by the dashboard).
+// Only labels and counts: never names, emails, salaries or message text.
+const context: { subscription_tier?: string; career_goal?: string; days_since_signup?: number; internal_user?: boolean } = {}
+export function setAnalyticsContext(next: typeof context) { Object.assign(context, next) }
+
 // `dedupeKey`: send at most once per browser session for this key (React strict mode, re-renders, retries).
 export function track(event: AnalyticsEvent, props: Record<string, unknown> = {}, opts: { dedupeKey?: string } = {}) {
   if (typeof window === 'undefined') return
@@ -71,6 +76,7 @@ export function track(event: AnalyticsEvent, props: Record<string, unknown> = {}
       acquisition_channel: acq?.source || null,
       acquisition_intent: acq?.intent || null,
       device_category: deviceCategory(),
+      ...context,
     })
   } catch {
     // analytics must never break the product

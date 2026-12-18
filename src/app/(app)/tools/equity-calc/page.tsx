@@ -29,6 +29,7 @@ export default function EquityCalc() {
     e.preventDefault()
     const gate = ent.status === 'ready' ? ent.data.features.calculator_equity : undefined
     if (gate && !gate.allowed) { setPaywall(true); return }
+    track('calculator_started', { calculator: 'equity' }, { dedupeKey: 'equity' })
     setLoading(true); setError('')
     try {
       const res = await fetch('/api/equity-model', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, requestId: crypto.randomUUID() }) })
