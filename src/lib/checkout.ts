@@ -8,7 +8,7 @@ export const CHECKOUT_ERROR_MESSAGE =
 // on failure it resolves to a message to show the user.
 // `returnPath` is where the user lands after paying (and after cancelling): their own work, not a generic dashboard.
 export async function startCheckout(opts: { source: string; reason?: string; priceId?: string; returnPath?: string }): Promise<string | null> {
-  const priceId = opts.priceId ?? process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID ?? ''
+  const priceId = opts.priceId || process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID || ''
   const returnPath = safeInternalPath(opts.returnPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/dashboard'))
   const base = { source: opts.source, reason: opts.reason ?? null }
   track('checkout_started', base)

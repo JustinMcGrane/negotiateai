@@ -9,6 +9,7 @@ export default function BillingPage() {
   const [loading, setLoading] = useState<string | null>(null)
   const [currentPlan, setCurrentPlan] = useState<string | null>(null)
   const [checkoutError, setCheckoutError] = useState('')
+  const [portalBusy, setPortalBusy] = useState(false)
   const ent = useEntitlements()
 
   useEffect(() => {
@@ -24,6 +25,18 @@ export default function BillingPage() {
     setCheckoutError('')
     const err = await startCheckout({ source: 'billing_page', priceId })
     if (err) { setCheckoutError(err); setLoading(null) }
+  }
+
+  async function openPortal() {
+    setPortalBusy(true)
+    setCheckoutError('')
+    try {
+      const res = await fetch('/api/billing-portal', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (data.url) { window.location.href = data.url; return }
+    } catch { /* fall through to the message below */ }
+    setCheckoutError("We couldn't open your subscription settings. Please try again, or email GetHayven@gmail.com and we'll cancel or change it for you.")
+    setPortalBusy(false)
   }
 
   const chatLimit = (ent.status === 'ready' ? ent.data.features.sarah_chat?.limit : null) ?? 5
@@ -93,7 +106,11 @@ export default function BillingPage() {
                 <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{f}</span>
               </div>
             ))}
-            {currentPlan === plan.key ? (
+            {plan.key === 'free' && currentPlan !== null && currentPlan !== 'free' ? (
+              <div style={{ marginTop: 20, width: '100%', height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: 'var(--color-text-tertiary)' }}>
+                Free plan
+              </div>
+            ) : currentPlan === plan.key ? (
               <div style={{
                 marginTop: 20, width: '100%', height: 38,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -101,6 +118,10 @@ export default function BillingPage() {
                 fontSize: 13, fontWeight: 700, color: '#16a34a',
               }}>
                 <Check size={14} color="#16a34a" /> Current Plan
+              </div>
+            ) : plan.key === 'free' ? (
+              <div style={{ marginTop: 20, width: '100%', height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: 'var(--color-text-tertiary)' }}>
+                Free plan
               </div>
             ) : (
               <button
@@ -120,6 +141,18 @@ export default function BillingPage() {
           </div>
         ))}
       </div>
+
+      {currentPlan === 'pro' && (
+        <div style={{ marginBottom: 24 }}>
+          <button
+            onClick={openPortal}
+            disabled={portalBusy}
+            style={{ height: 38, padding: '0 16px', background: 'transparent', border: '0.5px solid var(--color-border-primary)', borderRadius: 8, fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)', cursor: portalBusy ? 'default' : 'pointer', opacity: portalBusy ? 0.5 : 1 }}>
+            {portalBusy ? 'Opening…' : 'Manage or cancel subscription'}
+          </button>
+          <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 8 }}>Opens Stripe, where you can cancel, update your card or download invoices.</div>
+        </div>
+      )}
 
       <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)' }}>
         Payments are processed securely by Stripe. Cancel anytime. Hayven provides AI-generated guidance for informational purposes.
