@@ -240,7 +240,7 @@ export default function JobsPage() {
   const orderedJobs = [...savedJobs, ...unsavedJobs]
 
   return (
-    <ProGate><div>
+    <ProGate feature="job_search"><div>
       <ClientPageHeader title="Job Search" description="Find roles that match your target" />
     <div style={{ maxWidth: 860, margin: '0 auto', padding: '32px 24px' }}>
       <div style={{ marginBottom: 24 }}>

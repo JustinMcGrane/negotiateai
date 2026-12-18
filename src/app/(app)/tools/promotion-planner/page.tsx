@@ -46,7 +46,7 @@ export default function PromotionPlannerPage() {
 
   return (
     <ToolPage title="Promotion Planner" desc="Get a realistic, step-by-step plan to earn your next promotion with exact milestones and a timeline.">
-      <ProGate>
+      <ProGate feature="career_plan">
       <form onSubmit={submit}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14, marginBottom: 20 }}>
           <div>

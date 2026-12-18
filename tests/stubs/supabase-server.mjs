@@ -1,0 +1,38 @@
+// In-memory fake of the parts of the Supabase client that the entitlement module uses.
+// Tests configure it through globalThis.__db = { tables: {...}, rpc: fn | null }.
+function db() { return globalThis.__db }
+
+class Query {
+  constructor(table) { this.table = table; this.filters = []; this.op = 'select'; this.payload = null }
+  select() { if (this.op === 'select') this.op = 'select'; this.returning = true; return this }
+  eq(col, val) { this.filters.push([col, val]); return this }
+  update(p) { this.op = 'update'; this.payload = p; return this }
+  insert(p) { this.op = 'insert'; this.payload = p; return this }
+  rows() { return (db().tables[this.table] ??= []).filter(r => this.filters.every(([c, v]) => r[c] === v)) }
+  async single() { const r = this.rows()[0]; return { data: r ?? null, error: r ? null : { message: 'not found' } } }
+  async maybeSingle() { return { data: this.rows()[0] ?? null, error: null } }
+  then(resolve, reject) { return this.run().then(resolve, reject) }
+  async run() {
+    if (this.op === 'insert') {
+      const t = (db().tables[this.table] ??= [])
+      if (db().failInsert) return { data: null, error: { message: 'insert failed' } }
+      t.push({ ...this.payload }); return { data: null, error: null }
+    }
+    if (this.op === 'update') {
+      const rows = this.rows(); rows.forEach(r => Object.assign(r, this.payload))
+      return { data: this.returning ? rows : null, error: null }
+    }
+    return { data: this.rows(), error: null }
+  }
+}
+
+export function createServiceClient() {
+  return {
+    from: (t) => new Query(t),
+    rpc: async (name, args) => {
+      if (!db().rpc) return { data: null, error: { message: 'function record_usage does not exist' } }
+      return db().rpc(name, args)
+    },
+  }
+}
+export async function createClient() { return createServiceClient() }

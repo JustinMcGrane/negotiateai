@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
+import { proGateResponse } from '@/lib/entitlements/server'
 import { ROLEPLAY_CHARACTERS } from '@/lib/roleplay-characters'
 
 export const maxDuration = 60
@@ -16,17 +17,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('plan')
-      .eq('id', user.id)
-      .single()
-
-    const plan = profile?.plan
-    const isPro = plan === 'pro' || plan === 'elite'
-    if (!isPro) {
-      return NextResponse.json({ error: 'pro_required', message: 'Roleplay is a Pro feature. Upgrade to practice with realistic characters.' }, { status: 403 })
-    }
+    const gate = await proGateResponse(user.id, 'negotiation_tools')
+    if (gate) return gate
 
     const { characterId, messages, scenario } = await req.json()
 

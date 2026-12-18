@@ -3,7 +3,10 @@ import { useState, useEffect, useCallback } from 'react'
 import { Plus, Trash2, ExternalLink } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { ClientPageHeader } from '@/components/negotiate/ClientPageHeader'
-import { ProGate } from '@/components/negotiate/ProGate'
+import { Paywall } from '@/components/negotiate/Paywall'
+import { useEntitlements } from '@/lib/entitlements/client'
+import { FREE_JOB_APPLICATION_LIMIT } from '@/lib/entitlements/policy'
+import { track } from '@/lib/analytics'
 
 type Status = 'saved' | 'applied' | 'interviewing' | 'offer' | 'rejected'
 type Application = {
@@ -32,6 +35,12 @@ export default function TrackerPage() {
   const [userId, setUserId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [paywall, setPaywall] = useState(false)
+  const [addError, setAddError] = useState('')
+  const ent = useEntitlements()
+  // Only a confirmed free plan is limited. While loading, or if the lookup failed, the database rule still protects the limit.
+  const isFree = ent.status === 'ready' && !ent.data.isPro
+  const atLimit = isFree && apps.length >= FREE_JOB_APPLICATION_LIMIT
 
   useEffect(() => {
     async function load() {
@@ -63,6 +72,8 @@ export default function TrackerPage() {
 
   const add = useCallback(async () => {
     if (!form.company || !form.title || !userId) return
+    setAddError('')
+    if (atLimit) { setPaywall(true); return }
     const supabase = createClient()
     const { data, error } = await supabase
       .from('job_applications')
@@ -77,7 +88,9 @@ export default function TrackerPage() {
       })
       .select()
       .single()
-    if (error || !data) return
+    if (error?.message?.includes('free_application_limit_reached')) { setPaywall(true); return }
+    if (error || !data) { setAddError("We couldn't save that application. Your entries are still here — please try again."); return }
+    track(apps.length === 0 ? 'application_added' : 'subsequent_application_added', { total: apps.length + 1 })
     setApps(prev => [{
       id: data.id, company: data.company, title: data.title,
       url: data.url, status: data.status, salary: data.salary,
@@ -85,7 +98,7 @@ export default function TrackerPage() {
     }, ...prev])
     setForm({ company: '', title: '', url: '', salary: '', notes: '', status: 'saved' })
     setShowForm(false)
-  }, [form, userId])
+  }, [form, userId, atLimit, apps.length])
 
   const updateStatus = useCallback(async (id: string, status: Status) => {
     const supabase = createClient()
@@ -119,7 +132,8 @@ export default function TrackerPage() {
   }, {} as Record<Status, number>)
 
   return (
-    <ProGate><div>
+    <div>
+      {paywall && <Paywall reason="job_tracker_limit_reached" source="job_tracker" returnPath="/tracker" onClose={() => setPaywall(false)} context={{ trialDays: ent.status === 'ready' ? ent.data.trialDays : 0 }} />}
       <ClientPageHeader title="Application Tracker" description="Track every role from saved to offer" />
     <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 24px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
@@ -127,10 +141,11 @@ export default function TrackerPage() {
           <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Application Tracker</h1>
           <p style={{ color: 'var(--color-text-secondary)', marginTop: 6, fontSize: 14, margin: '6px 0 0' }}>
             Track every application in one place. Never lose track of where you stand.
+            {isFree && <span style={{ display: 'block', fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 4 }}>Free plan: {Math.min(apps.length, FREE_JOB_APPLICATION_LIMIT)} of {FREE_JOB_APPLICATION_LIMIT} applications used</span>}
           </p>
         </div>
         <button
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => { if (atLimit) { track('premium_feature_clicked', { feature: 'job_tracker_unlimited', source: 'tracker_add' }); setPaywall(true) } else setShowForm(!showForm) }}
           style={{
             background: '#141414', color: '#fff', border: 'none',
             borderRadius: 8, padding: '10px 16px', fontSize: 13, fontWeight: 500,
@@ -185,6 +200,7 @@ export default function TrackerPage() {
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={add} disabled={!form.company || !form.title} style={{ background: '#141414', color: '#fff', border: 'none', borderRadius: 7, padding: '9px 18px', fontSize: 13, fontWeight: 500, cursor: 'pointer', opacity: !form.company || !form.title ? 0.5 : 1 }}>Save</button>
+            {addError && <span role="alert" style={{ fontSize: 12, color: '#dc2626', alignSelf: 'center' }}>{addError}</span>}
             <button onClick={() => setShowForm(false)} style={{ background: 'transparent', color: 'var(--color-text-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 7, padding: '9px 18px', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
           </div>
         </div>
@@ -234,6 +250,6 @@ export default function TrackerPage() {
         </div>
       )}
     </div>
-    </div></ProGate>
+    </div>
   )
 }

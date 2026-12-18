@@ -52,12 +52,13 @@ const negotiationTools = [
 ]
 
 const proFeatures = [
-  'Sarah career coach — unlimited',
-  'All 10 negotiation tools — unlimited',
-  'Resume analyzer + cover letter generator',
-  'Offer evaluator + counter-offer builder',
-  'Raise builder + negotiation playbook',
-  'Session history',
+  'Unlimited coaching with Sarah',
+  'Complete resume rewrites, tailoring and PDF download',
+  'Unlimited resume analyses and cover letters',
+  'Unlimited job application tracking',
+  'Offer evaluator, counter-offer builder and negotiation playbook',
+  'Full interview and negotiation practice',
+  'Career planning, promotion and raise tools',
 ]
 
 
@@ -330,8 +331,9 @@ export default function LandingPage() {
           <div className={s.pricingCard}>
             <div className={s.pricingPlan}>PRO PLAN</div>
             <div className={s.pricingAmount}>$20 <span className={s.pricingAmountSuffix}>/month</span></div>
-            <div className={s.pricingSubtitle}>Full unlimited access to everything.</div>
-            <div className={s.pricingNote}>Free to start · Cancel anytime.</div>
+            <div className={s.pricingSubtitle}>Unlimited coaching and every tool.</div>
+            <div className={s.pricingNote}>Start free, no credit card. Cancel anytime.</div>
+            <div className={s.pricingNote}>The free plan includes a few coaching messages with Sarah, one resume analysis, a cover letter preview, up to 3 tracked applications and the basic calculators.</div>
 
             <div className={s.pricingFeatures}>
               {proFeatures.map(f => (

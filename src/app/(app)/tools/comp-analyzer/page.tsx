@@ -1,11 +1,15 @@
 'use client'
-import { ProGate } from '@/components/negotiate/ProGate'
+import { Paywall } from '@/components/negotiate/Paywall'
+import { useEntitlements } from '@/lib/entitlements/client'
+import { readStream, readPaywall, PaywallError } from '@/lib/readStream'
+import { track } from '@/lib/analytics'
 import { useState } from 'react'
 import { ToolPage } from '@/components/negotiate/ToolPage'
 
 interface Result {
   p25: number; p50: number; p75: number; p90: number
-  insight: string; tip: string; recommendedTarget: number
+  insight?: string; tip?: string; recommendedTarget?: number
+  locked?: boolean
 }
 
 function fmt(n: number) { return '$' + n.toLocaleString() }
@@ -15,36 +19,44 @@ export default function CompAnalyzer() {
   const [result, setResult] = useState<Result | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [paywall, setPaywall] = useState(false)
+  const ent = useEntitlements()
 
   const sel: React.CSSProperties = { height: 40, border: '0.5px solid var(--color-border-secondary)', borderRadius: 8, padding: '0 12px', fontSize: 13, background: '#fff', width: '100%' }
   const inp: React.CSSProperties = { ...sel }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    const gate = ent.status === 'ready' ? ent.data.features.calculator_comp : undefined
+    if (gate && !gate.allowed) { setPaywall(true); return }
+    track('calculator_started', { calculator: 'compensation' }, { dedupeKey: 'compensation' })
     setLoading(true)
     setError('')
     try {
-      const res = await fetch('/api/comp-analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
-      if (!res.ok) throw new Error()
-      const reader = res.body?.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
-      while (reader) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
+      const res = await fetch('/api/comp-analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, requestId: crypto.randomUUID() }) })
+      if (await readPaywall(res)) { setPaywall(true); return }
+      if (res.status === 400) {
+        const body = await res.json().catch(() => ({}))
+        setError(typeof body.message === 'string' ? body.message : 'Please check your details and try again.')
+        return
       }
-      const resultMarker = buffer.lastIndexOf('\n\nRESULT:')
-      if (resultMarker === -1) throw new Error()
-      setResult(JSON.parse(buffer.slice(resultMarker + 9)))
-    } catch { setError('Analysis failed. Please try again.') }
-    setLoading(false)
+      if (!res.ok) throw new Error('request failed')
+      setResult((await readStream(res)) as unknown as Result)
+      track('calculator_completed', { calculator: 'compensation' })
+      ent.refresh()
+    } catch (err) {
+      if (err instanceof PaywallError) { setPaywall(true); return }
+      setError('Analysis failed. You have not been charged — please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const max = result ? result.p90 : 1
 
   return (
-    <ProGate><ToolPage title="Compensation analyzer" desc="See your market rate at the 25th through 90th percentile for your role, location, and experience level.">
+    <ToolPage title="Compensation analyzer" desc="See an estimated market range at the 25th through 90th percentile for your role, location, and experience level. Figures are AI-generated estimates, not survey data.">
+      {paywall && <Paywall reason="advanced_calculator_locked" source="comp_analyzer" returnPath="/tools/comp-analyzer" onClose={() => setPaywall(false)} context={{ trialDays: ent.status === 'ready' ? ent.data.trialDays : 0 }} />}
       <form onSubmit={submit}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14, marginBottom: 20 }}>
           <div>
@@ -106,27 +118,44 @@ export default function CompAnalyzer() {
             </div>
           ))}
 
-          <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: 12 }}>
-            <div style={{ background: 'var(--color-background-secondary)', borderRadius: 8, padding: 16 }}>
-              <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 4 }}>RECOMMENDED TARGET</div>
-              <div style={{ fontSize: 22, fontWeight: 500, color: 'var(--color-success)' }}>{fmt(result.recommendedTarget)}</div>
+          {result.recommendedTarget !== undefined && (
+            <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: 12 }}>
+              <div style={{ background: 'var(--color-background-secondary)', borderRadius: 8, padding: 16 }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 4 }}>RECOMMENDED TARGET</div>
+                <div style={{ fontSize: 22, fontWeight: 500, color: 'var(--color-success)' }}>{fmt(result.recommendedTarget)}</div>
+              </div>
+              {result.insight && (
+                <div style={{ background: 'var(--color-background-secondary)', borderRadius: 8, padding: 16 }}>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>{result.insight}</div>
+                </div>
+              )}
             </div>
-            <div style={{ background: 'var(--color-background-secondary)', borderRadius: 8, padding: 16 }}>
-              <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>{result.insight}</div>
+          )}
+
+          {result.tip && (
+            <div style={{ marginTop: 16, border: '0.5px solid var(--color-border-tertiary)', borderRadius: 8, padding: 16 }}>
+              <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 6 }}>NEGOTIATION TIP</div>
+              <div style={{ fontSize: 13, lineHeight: 1.6 }}>{result.tip}</div>
             </div>
-          </div>
-
-          <div style={{ marginTop: 16, border: '0.5px solid var(--color-border-tertiary)', borderRadius: 8, padding: 16 }}>
-            <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 6 }}>NEGOTIATION TIP</div>
-            <div style={{ fontSize: 13, lineHeight: 1.6 }}>{result.tip}</div>
-          </div>
-
+          )}
+          {result.locked && (
+            <div style={{ marginTop: 20, border: '0.5px solid var(--color-border-tertiary)', borderRadius: 10, padding: 18, background: 'var(--color-background-secondary)' }}>
+              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>See the full analysis.</div>
+              <div style={{ fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.6, marginBottom: 12 }}>The numbers above are free. Pro adds the written analysis, recommendations and advanced comparisons.</div>
+              <button
+                onClick={() => { track('premium_feature_clicked', { feature: 'comp_analysis', source: 'calculator_result' }); setPaywall(true) }}
+                style={{ minHeight: 44, background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Unlock the full analysis — $20/month
+              </button>
+            </div>
+          )}
           <div style={{ marginTop: 24, padding: '14px 16px', background: 'var(--color-background-secondary)', borderRadius: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>Ready to negotiate? Build your strategy next.</div>
             <a href="/tools/counter-offer" style={{ fontSize: 13, color: 'var(--color-text-primary)', fontWeight: 500, textDecoration: 'none' }}>Build counter-offer →</a>
           </div>
         </div>
       )}
-    </ToolPage></ProGate>
+    </ToolPage>
   )
 }

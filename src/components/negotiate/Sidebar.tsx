@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
-type NavItem = { label: string; href: string; icon: LucideIcon }
+type NavItem = { label: string; href: string; icon: LucideIcon; pro?: boolean }
 type NavGroup = { label: string; items: NavItem[] }
 type NavEntry = NavItem | NavGroup
 
@@ -24,7 +24,7 @@ const nav: NavEntry[] = [
     items: [
       { label: 'Career Coach', href: '/recruiter', icon: UserCircle },
       { label: 'Resume', href: '/resume', icon: FileText },
-      { label: 'Job Search', href: '/jobs', icon: Search },
+      { label: 'Job Search', href: '/jobs', icon: Search, pro: true },
       { label: 'Cover Letter', href: '/tools/cover-letter', icon: PenSquare },
       { label: 'Application Tracker', href: '/tracker', icon: ClipboardList },
     ],
@@ -33,7 +33,7 @@ const nav: NavEntry[] = [
     label: 'Intelligence',
     items: [
       { label: 'Comp Analyzer', href: '/tools/comp-analyzer', icon: TrendingUp },
-      { label: 'Offer Evaluator', href: '/tools/offer-evaluator', icon: FileSearch },
+      { label: 'Offer Evaluator', href: '/tools/offer-evaluator', icon: FileSearch, pro: true },
       { label: 'Equity Calculator', href: '/tools/equity-calc', icon: Calculator },
       { label: 'Cost of Not Negotiating', href: '/tools/cost-calculator', icon: DollarSign },
     ],
@@ -41,28 +41,28 @@ const nav: NavEntry[] = [
   {
     label: 'Strategy',
     items: [
-      { label: 'Negotiation Playbook', href: '/tools/playbook', icon: BookOpen },
-      { label: 'Counter-Offer Builder', href: '/tools/counter-offer', icon: Mail },
-      { label: 'Objection Handler', href: '/tools/objections', icon: Shield },
-      { label: 'Raise Request Builder', href: '/tools/raise-builder', icon: PenLine },
+      { label: 'Negotiation Playbook', href: '/tools/playbook', icon: BookOpen, pro: true },
+      { label: 'Counter-Offer Builder', href: '/tools/counter-offer', icon: Mail, pro: true },
+      { label: 'Objection Handler', href: '/tools/objections', icon: Shield, pro: true },
+      { label: 'Raise Request Builder', href: '/tools/raise-builder', icon: PenLine, pro: true },
     ],
   },
   {
     label: 'Practice',
     items: [
-      { label: 'Negotiation Simulator', href: '/tools/simulator', icon: Play },
+      { label: 'Negotiation Simulator', href: '/tools/simulator', icon: Play, pro: true },
       { label: 'Interview Salary Coach', href: '/tools/interview-coach', icon: MessageSquare },
-      { label: 'Roleplay Practice', href: '/roleplay', icon: Users },
-      { label: 'Live Call Coaching', href: '/live-coach', icon: Zap },
+      { label: 'Roleplay Practice', href: '/roleplay', icon: Users, pro: true },
+      { label: 'Live Call Coaching', href: '/live-coach', icon: Zap, pro: true },
     ],
   },
   {
     label: 'Pro',
     items: [
-      { label: 'Annual Review Coach', href: '/tools/annual-review', icon: Star },
-      { label: 'Promotion Planner', href: '/tools/promotion-planner', icon: Award },
-      { label: 'Competing Offer', href: '/tools/competing-offer', icon: GitCompare },
-      { label: 'Career Timeline', href: '/tools/career-timeline', icon: Map },
+      { label: 'Annual Review Coach', href: '/tools/annual-review', icon: Star, pro: true },
+      { label: 'Promotion Planner', href: '/tools/promotion-planner', icon: Award, pro: true },
+      { label: 'Competing Offer', href: '/tools/competing-offer', icon: GitCompare, pro: true },
+      { label: 'Career Timeline', href: '/tools/career-timeline', icon: Map, pro: true },
     ],
   },
   { label: 'Progress', href: '/progress', icon: BarChart2 },
@@ -162,7 +162,10 @@ export function Sidebar() {
                     fontWeight: active ? 600 : 400,
                   }}>
                     <SubIcon size={14} color={active ? '#0f172a' : '#94a3b8'} />
-                    {sub.label}
+                    <span style={{ flex: 1 }}>{sub.label}</span>
+                    {sub.pro && plan !== null && plan !== 'pro' && plan !== 'elite' && (
+                      <span style={{ fontSize: 9, fontWeight: 700, color: '#6366f1', background: '#eef2ff', borderRadius: 10, padding: '1px 6px' }}>PRO</span>
+                    )}
                   </Link>
                 )
               })}

@@ -1,4 +1,5 @@
 'use client'
+import { saveWorthContext } from '@/lib/worth-context'
 import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
@@ -245,7 +246,7 @@ export default function WorthPage() {
               padding: '20px 20px',
             }}>
               <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', marginBottom: 6 }}>
-                {isUnder ? `You're leaving ${fmt(result.underpaid_by)} on the table every year.` : 'You\'re in a strong position.'}
+                {isUnder ? `Our estimate: you may be paid about ${fmt(result.underpaid_by)} a year below the market median.` : 'Our estimate: you are paid at or above the market median.'}
               </div>
               <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6, marginBottom: 16 }}>
                 {isUnder
@@ -253,13 +254,13 @@ export default function WorthPage() {
                   : 'Talk to Sarah — she\'ll show you how to protect your position, get promoted, or land an even better role.'
                 }
               </div>
-              <Link href={`/sarah?title=${encodeURIComponent(title)}&location=${encodeURIComponent(location)}&salary=${salary.replace(/[^0-9]/g, '')}&median=${Math.round(result.market_median)}&gap=${Math.round(result.underpaid_by)}`} style={{
+              <Link href="/signup?intent=salary" onClick={() => { saveWorthContext({ title: title.trim(), location: location.trim(), salary: Number(salary.replace(/[^0-9]/g, '')) }) }} style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                 background: '#4169E1', color: '#fff',
-                borderRadius: 9, padding: '12px 0',
+                borderRadius: 9, padding: '12px 0', minHeight: 44,
                 fontSize: 14, fontWeight: 700, textDecoration: 'none',
               }}>
-                Talk to Sarah <ArrowRight size={14} />
+                Create a free account to talk to Sarah <ArrowRight size={14} />
               </Link>
             </div>
 

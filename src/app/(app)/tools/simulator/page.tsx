@@ -1,4 +1,5 @@
 'use client'
+import { readStream } from '@/lib/readStream'
 import { useState, useRef, useEffect } from 'react'
 import { ProGate } from '@/components/negotiate/ProGate'
 import { PERSONAS } from '@/lib/personas'
@@ -50,9 +51,9 @@ export default function Simulator() {
     setParseLoading(true)
     try {
       const res = await fetch('/api/parse-offer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: offerText }) })
-      const data = await res.json()
+      const data = (await readStream(res)) as { role?: string; baseSalary?: number | string }
       setForm((f) => ({
-        role: data.role || f.role,
+        role: (data.role as string) || f.role,
         offer: data.baseSalary ? String(data.baseSalary) : f.offer,
         target: f.target,
         leverage: f.leverage,
@@ -78,14 +79,20 @@ Open the negotiation by extending the offer warmly and stating the base salary. 
     setStage('chat')
     setChatLoading(true)
 
-    const res = await fetch('/api/negotiate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [], systemPrompt }),
-    })
-    const data = await res.json()
-    setMessages([openMsg, { role: 'assistant', content: data.reply }])
-    setTurn(1)
+    try {
+      const res = await fetch('/api/negotiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        // The provider requires at least one user message, so the opening turn is seeded explicitly.
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Begin the negotiation.' }], systemPrompt, mode: 'simulator' }),
+      })
+      if (!res.ok) throw new Error('request failed')
+      const data = await readStream(res)
+      setMessages([openMsg, { role: 'assistant', content: String(data.reply ?? '') }])
+      setTurn(1)
+    } catch {
+      setMessages([openMsg, { role: 'system', content: 'Something went wrong starting the simulation. Please go back and try again.' }])
+    }
     setChatLoading(false)
   }
 
@@ -112,18 +119,25 @@ This is turn ${newTurn} of ${MAX_TURNS}. ${newTurn === MAX_TURNS - 1 ? 'This is 
       .filter((m) => m.role !== 'system')
       .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }))
 
-    const res = await fetch('/api/negotiate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: apiMessages, systemPrompt }),
-    })
-    const data = await res.json()
-    const withReply = [...next, { role: 'assistant' as const, content: data.reply }]
-    setMessages(withReply)
-    setTurn(newTurn)
-    setChatLoading(false)
-
-    if (newTurn >= MAX_TURNS) await endSimulation(withReply)
+    try {
+      const res = await fetch('/api/negotiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: apiMessages, systemPrompt, mode: 'simulator' }),
+      })
+      if (!res.ok) throw new Error('request failed')
+      const data = await readStream(res)
+      const withReply = [...next, { role: 'assistant' as const, content: String(data.reply ?? '') }]
+      setMessages(withReply)
+      setTurn(newTurn)
+      setChatLoading(false)
+      if (newTurn >= MAX_TURNS) await endSimulation(withReply)
+    } catch {
+      // Put the user's message back so nothing they wrote is lost.
+      setMessages(messages)
+      setInput(userMsg.content)
+      setChatLoading(false)
+    }
   }
 
   async function endSimulation(msgs: Message[]) {
@@ -134,13 +148,18 @@ This is turn ${newTurn} of ${MAX_TURNS}. ${newTurn === MAX_TURNS - 1 ? 'This is 
       .map((m) => `${m.role === 'assistant' ? persona?.name : 'Candidate'}: ${m.content}`)
       .join('\n')
 
-    const res = await fetch('/api/debrief', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ transcript, role: form.role, offer: form.offer, target: form.target, personaLabel: persona?.name, userId }),
-    })
-    const data = await res.json()
-    setDebrief(data)
+    try {
+      const res = await fetch('/api/debrief', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript, role: form.role, offer: form.offer, target: form.target, personaLabel: persona?.name, userId }),
+      })
+      if (!res.ok) throw new Error('request failed')
+      const data = await readStream(res)
+      setDebrief(data as unknown as typeof debrief)
+    } catch {
+      setDebrief(null)
+    }
     setDebriefLoading(false)
   }
 

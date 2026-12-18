@@ -3,6 +3,8 @@ import PDFDocument from 'pdfkit'
 import { Writable } from 'stream'
 import fs from 'fs'
 import path from 'path'
+import { createClient } from '@/lib/supabase/server'
+import { proGateResponse } from '@/lib/entitlements/server'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -310,11 +312,21 @@ async function renderToPDFBuffer(content: string): Promise<Buffer> {
 
 export async function POST(req: NextRequest) {
   try {
+    // PDF download is a Pro feature. Enforced here, not just in the UI.
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const gate = await proGateResponse(user.id, 'resume_download')
+    if (gate) return gate
+
     const body = await req.json()
     const { content } = body as { content: string }
 
     if (!content || typeof content !== 'string') {
       return NextResponse.json({ error: 'No content provided' }, { status: 400 })
+    }
+    if (content.length > 40000) {
+      return NextResponse.json({ error: 'Content too long' }, { status: 413 })
     }
 
     // Debug: return parse info if ?debug=1

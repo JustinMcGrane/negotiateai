@@ -1,10 +1,12 @@
 'use client'
 import { Sidebar } from './Sidebar'
 import { MobileNav } from './MobileNav'
+import { CheckoutReturnBanner } from './CheckoutReturnBanner'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', height: '100dvh', overflow: 'hidden', background: '#f8fafc' }}>
+      <CheckoutReturnBanner />
       <div className="hidden md:flex">
         <Sidebar />
       </div>

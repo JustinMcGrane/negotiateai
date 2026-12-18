@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { CheckCircle, LogOut } from 'lucide-react'
 import { ClientPageHeader } from '@/components/negotiate/ClientPageHeader'
+import { CareerProfileCard } from '@/components/negotiate/CareerProfileCard'
 
 export default function AccountPage() {
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null)
@@ -176,6 +177,8 @@ export default function AccountPage() {
           />
         </div>
       </div>
+
+      <CareerProfileCard />
 
       {/* Usage */}
       <div style={{

@@ -2,8 +2,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { Sparkles, CheckCircle, AlertCircle, ArrowRight, ChevronDown, ChevronUp, FileText, Trash2, Upload, X, Download } from 'lucide-react'
 import { ClientPageHeader } from '@/components/negotiate/ClientPageHeader'
-import { UpgradeModal } from '@/components/negotiate/UpgradeModal'
-import { ProGate } from '@/components/negotiate/ProGate'
+import { Paywall } from '@/components/negotiate/Paywall'
+import { useEntitlements } from '@/lib/entitlements/client'
+import { readStream, readPaywall, PaywallError } from '@/lib/readStream'
+import { track } from '@/lib/analytics'
+import { createClient } from '@/lib/supabase/client'
+import type { PaywallReason } from '@/lib/entitlements/policy'
 import posthog from 'posthog-js'
 
 type SavedResume = { id: string; title: string; created_at: string; updated_at: string }
@@ -14,6 +18,8 @@ function SavedResumes() {
   const [selected, setSelected] = useState<{ id: string; title: string; content: string } | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [pdfLoading, setPdfLoading] = useState<string | null>(null)
+  const ent = useEntitlements()
+  const [paywall, setPaywall] = useState<{ reason: PaywallReason; source: string } | null>(null)
 
   useEffect(() => {
     fetch('/api/resumes')
@@ -39,6 +45,12 @@ function SavedResumes() {
   }
 
   async function exportPDF(content: string, title: string, id: string) {
+    // Free users keep their saved resumes; the PDF download is Pro.
+    if (ent.status === 'ready' && !ent.data.isPro) {
+      track('premium_feature_clicked', { feature: 'resume_download', source: 'resume_vault' })
+      setPaywall({ reason: 'resume_download_locked', source: 'resume_vault' })
+      return
+    }
     setPdfLoading(id)
     try {
       const res = await fetch('/api/export-resume-pdf', {
@@ -46,7 +58,10 @@ function SavedResumes() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content }),
       })
-      if (!res.ok) return
+      if (!res.ok) {
+        if (await readPaywall(res)) setPaywall({ reason: 'resume_download_locked', source: 'resume_vault' })
+        return
+      }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -59,10 +74,15 @@ function SavedResumes() {
   }
 
   if (loading) return <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-tertiary)', fontSize: 14 }}>Loading saved resumes…</div>
+  const paywallModal = paywall ? (
+    <Paywall reason={paywall.reason} source={paywall.source} returnPath="/resume" onClose={() => setPaywall(null)}
+      context={{ trialDays: ent.status === 'ready' ? ent.data.trialDays : 0 }} />
+  ) : null
 
   if (selected) {
     return (
       <div>
+        {paywallModal}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
           <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 13, padding: 0 }}>← Back</button>
           <span style={{ fontSize: 16, fontWeight: 600, flex: 1 }}>{selected.title}</span>
@@ -99,7 +119,7 @@ function SavedResumes() {
         <FileText size={36} color="var(--color-text-tertiary)" style={{ marginBottom: 12 }} />
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>No saved resumes yet</div>
         <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          Chat with Sarah and ask her to rewrite your resume — she&apos;ll automatically save it here.
+          Upload your resume to analyze it and it will be saved here. Resumes that Sarah rewrites for Pro members are saved here too, once the app shows a Saved confirmation.
         </p>
       </div>
     )
@@ -107,6 +127,7 @@ function SavedResumes() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {paywallModal}
       {resumes.map(r => (
         <div key={r.id} style={{
           display: 'flex', alignItems: 'center', gap: 12,
@@ -155,6 +176,11 @@ type Analysis = {
   atsScore: number
   summary: string
   marketPosition: string
+  targetAlignment?: string
+  missingQualifications?: string[]
+  optimizedSummary?: string
+  infoNeeded?: string[]
+  remaining?: number | null
   sections: SectionScore[]
   strengths: string[]
   criticalIssues: string[]
@@ -269,7 +295,9 @@ export default function ResumePage() {
   const [loading, setLoading] = useState(false)
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [error, setError] = useState('')
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+  const [paywall, setPaywall] = useState<{ reason: PaywallReason; source: string } | null>(null)
+  const ent = useEntitlements()
+  const [earnedResult, setEarnedResult] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [uploadedFilename, setUploadedFilename] = useState<string | null>(null)
   const [parseLoading, setParseLoading] = useState(false)
@@ -304,6 +332,7 @@ export default function ResumePage() {
       }
       setText(data.text)
       setUploadedFilename(data.filename)
+      track('resume_uploaded', { source: 'resume_page' })
     } catch {
       setError('Failed to read file. Try pasting the text instead.')
     } finally {
@@ -318,44 +347,65 @@ export default function ResumePage() {
     if (file) handleFile(file)
   }
 
+  // Show the user's most recent analysis again after a refresh or when their free analysis is used up:
+  // results they already earned never disappear.
+  useEffect(() => {
+    createClient().from('tool_results').select('data').eq('tool', 'resume').maybeSingle()
+      .then(({ data }) => {
+        const saved = data?.data as Analysis | undefined
+        if (saved && typeof saved.overallScore === 'number' && Array.isArray(saved.sections)) {
+          setAnalysis(prev => prev ?? saved)
+          setEarnedResult(true)
+          track('saved_result_reopened', { feature: 'resume_analysis' }, { dedupeKey: 'resume' })
+        }
+      }, () => {})
+  }, [])
+
+  // Onboarding can deep-link here to open the job description box.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('jd') === '1') setShowJD(true)
+  }, [])
+
   async function analyze() {
     if (!text.trim()) return
+    const gate = ent.status === 'ready' ? ent.data.features.resume_analysis : undefined
+    if (gate && !gate.allowed) {
+      setPaywall({ reason: (gate.reason ?? 'resume_analysis_limit_reached') as PaywallReason, source: 'resume_page' })
+      return
+    }
     setLoading(true)
-    setAnalysis(null)
     setError('')
+    setEarnedResult(false)
+    const hadPrevious = analysis !== null
+    track('resume_analysis_started', { has_job_description: jobDesc.trim().length > 50 })
+    if (jobDesc.trim().length > 50) track('job_description_added', { source: 'resume_page' }, { dedupeKey: 'jd_resume' })
     try {
       const res = await fetch('/api/resume-analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resumeText: text, targetRole: jobTitle, jobDescription: jobDesc }),
+        body: JSON.stringify({ resumeText: text, targetRole: jobTitle, jobDescription: jobDesc, requestId: crypto.randomUUID() }),
       })
-      if (res.status === 429 || res.status === 403) {
-        posthog.capture('upgrade_modal_shown', { feature: 'resume' })
-        setShowUpgradeModal(true)
+      const pw = await readPaywall(res)
+      if (pw) { setPaywall({ reason: pw.reason as PaywallReason, source: 'resume_page' }); return }
+      if (res.status === 400) {
+        const body = await res.json().catch(() => ({}))
+        setError(typeof body.message === 'string' ? body.message : 'Please check your resume and try again.')
         return
       }
       if (!res.ok) throw new Error()
 
-      // Read streamed response
-      const reader = res.body?.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
-      while (reader) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-      }
-
-      const resultMarker = buffer.lastIndexOf('\n\nRESULT:')
-      const errorMarker = buffer.lastIndexOf('\n\nERROR:')
-      if (errorMarker !== -1) throw new Error(buffer.slice(errorMarker + 8))
-      if (resultMarker === -1) { console.error('[resume-analyze] no RESULT marker, buffer:', buffer.slice(-500)); throw new Error('No result') }
-      const data = JSON.parse(buffer.slice(resultMarker + 9))
+      const data = await readStream(res) as unknown as Analysis
       posthog.capture('resume_analyzed', { score: data.overallScore })
+      track('resume_analysis_completed', { feature: 'resume_analysis' })
+      if (hadPrevious && !earnedResult) track('resume_reanalyzed', { feature: 'resume_analysis' })
+      track('first_value_received', { feature: 'resume_analysis' }, { dedupeKey: 'first_value' })
       setAnalysis(data)
+      ent.refresh()
     } catch (err) {
+      if (err instanceof PaywallError) { setPaywall({ reason: err.reason as PaywallReason, source: 'resume_page' }); return }
       console.error('[resume-analyze] caught:', err)
-      setError('Analysis failed. Please try again.')
+      const msg = err instanceof Error ? err.message : ''
+      setError(msg.includes('not been charged') ? msg : 'Analysis failed. You have not been charged — please try again.')
     } finally {
       setLoading(false)
     }
@@ -370,14 +420,17 @@ export default function ResumePage() {
   }
 
   return (
-    <ProGate><div>
-      {showUpgradeModal && <UpgradeModal feature="resume" onClose={() => setShowUpgradeModal(false)} />}
+    <div>
+      {paywall && (
+        <Paywall reason={paywall.reason} source={paywall.source} returnPath="/resume" onClose={() => setPaywall(null)}
+          context={{ remaining: 0, trialDays: ent.status === 'ready' ? ent.data.trialDays : 0 }} />
+      )}
       <ClientPageHeader title="Resume" description="Analyze, coach, and save your resumes" />
     <div style={{ maxWidth: 820, margin: '0 auto', padding: '32px 24px 80px' }}>
       <div style={{ marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Resume</h1>
         <p style={{ color: 'var(--color-text-secondary)', marginTop: 8, fontSize: 14 }}>
-          Recruiter-grade feedback. ATS scoring. Rewritten bullets. Prioritized action plan.
+          Feedback on your resume, an estimated ATS score, rewritten example bullets, and a prioritized action plan. Your first analysis is free.
         </p>
       </div>
 
@@ -555,6 +608,9 @@ export default function ResumePage() {
                 <ScoreCircle score={analysis.jdMatchScore} label="JD Match" />
               )}
             </div>
+            <p style={{ fontSize: 11, color: 'var(--color-text-tertiary)', textAlign: 'center', margin: '-8px 0 14px' }}>
+              {earnedResult ? 'Your most recent analysis. ' : ''}Scores are AI estimates of resume quality, not a guarantee about interviews, hiring decisions, or any specific ATS.
+            </p>
             <p style={{ fontSize: 14, lineHeight: 1.8, margin: '0 0 12px', textAlign: 'center' }}>{analysis.summary}</p>
             <div style={{
               background: '#f0f9ff', border: '0.5px solid #bae6fd',
@@ -732,8 +788,39 @@ export default function ResumePage() {
             </div>
           </div>
 
+          {/* Target-role fit, gaps, optimized summary preview, and details worth adding */}
+          {(analysis.targetAlignment || analysis.optimizedSummary || (analysis.missingQualifications?.length ?? 0) > 0 || (analysis.infoNeeded?.length ?? 0) > 0) && (
+            <div style={{ background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 18 }}>
+              {analysis.targetAlignment && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--color-text-tertiary)', marginBottom: 6 }}>FIT FOR YOUR TARGET ROLE</div>
+                  <div style={{ fontSize: 14, lineHeight: 1.6 }}>{analysis.targetAlignment}</div>
+                </div>
+              )}
+              {(analysis.missingQualifications?.length ?? 0) > 0 && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--color-text-tertiary)', marginBottom: 6 }}>QUALIFICATIONS TO ADDRESS</div>
+                  {analysis.missingQualifications!.map((q, i) => <div key={i} style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 4 }}>• {q}</div>)}
+                </div>
+              )}
+              {analysis.optimizedSummary && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--color-text-tertiary)', marginBottom: 6 }}>PREVIEW: REWRITTEN SUMMARY</div>
+                  <div style={{ fontSize: 14, lineHeight: 1.7, fontStyle: 'italic' }}>{analysis.optimizedSummary}</div>
+                  <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 6 }}>Built only from what is on your resume. Check every detail before you use it.</div>
+                </div>
+              )}
+              {(analysis.infoNeeded?.length ?? 0) > 0 && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--color-text-tertiary)', marginBottom: 6 }}>DETAILS ONLY YOU CAN ADD</div>
+                  {analysis.infoNeeded!.map((q, i) => <div key={i} style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 4 }}>• {q}</div>)}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Sarah hand-off for Pro users */}
-          {!analysis.sarahUpgradeMessage && (
+          {ent.status === 'ready' && ent.data.isPro && (
             <a
               href="/recruiter"
               onClick={(e) => {
@@ -766,7 +853,7 @@ export default function ResumePage() {
           )}
 
           {/* Sarah upgrade prompt for free users */}
-          {analysis.sarahUpgradeMessage && (
+          {ent.status === 'ready' && !ent.data.isPro && (
             <div style={{
               background: 'linear-gradient(135deg, rgba(102,126,234,0.1) 0%, rgba(118,75,162,0.1) 100%)',
               border: '1px solid rgba(102,126,234,0.3)',
@@ -783,23 +870,26 @@ export default function ResumePage() {
                 <div style={{ fontSize: 15, fontWeight: 700 }}>Sarah has more to say</div>
               </div>
               <p style={{ fontSize: 14, lineHeight: 1.75, marginBottom: 20, opacity: 0.8 }}>
-                I&apos;ve identified exactly what&apos;s holding your resume back. With Pro, I can rewrite your entire resume line by line, tailor it to specific job descriptions, and help you practice talking through every bullet in an interview. The changes above could be the difference between getting ignored and getting the interview.
+                {analysis.sarahUpgradeMessage || "I've identified the biggest improvements for your resume. I can also rewrite the entire document around your target role and prepare a downloadable version with Pro."}
               </p>
-              <a href="/account/billing" style={{
-                display: 'inline-flex', alignItems: 'center', gap: 8,
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                color: '#fff', textDecoration: 'none',
-                borderRadius: 10, padding: '12px 24px',
-                fontSize: 14, fontWeight: 600,
-              }}>
-                Get Started Free
-              </a>
+              <button
+                onClick={() => { track('premium_feature_clicked', { feature: 'resume_rewrite', source: 'resume_result' }); setPaywall({ reason: 'resume_rewrite_locked', source: 'resume_result' }) }}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  color: '#fff', border: 'none', cursor: 'pointer',
+                  borderRadius: 10, padding: '12px 24px',
+                  fontSize: 14, fontWeight: 600,
+                }}
+              >
+                Unlock my full resume — $20/month
+              </button>
             </div>
           )}
         </div>
       )}
     </>}
     </div>
-    </div></ProGate>
+    </div>
   )
 }

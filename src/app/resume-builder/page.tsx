@@ -144,7 +144,7 @@ export default function ResumeBuilderPage() {
           </Link>
         </div>
         <div className={s.heroBadges}>
-          {['No account required to try', 'Results in under 30 seconds', '100% free to start'].map(t => (
+          {['Free account, no credit card', 'Results in about 30 seconds', 'Your first analysis is free'].map(t => (
             <div key={t} className={s.heroBadgeItem}>
               <CheckCircle size={14} color="#16a34a" />
               {t}
@@ -193,7 +193,7 @@ export default function ResumeBuilderPage() {
             { v: '75%', l: 'of resumes rejected by ATS before a human reads them' },
             { v: '6s', l: 'average recruiter time on a resume before deciding' },
             { v: '40%', l: 'more callbacks with quantified bullets' },
-            { v: '$27K', l: 'average salary increase after a strong negotiation' },
+            { v: '3', l: 'rewritten example bullets included in your free analysis' },
           ].map(stat => (
             <div key={stat.l} className={s.statItem}>
               <div className={s.statValue}>{stat.v}</div>

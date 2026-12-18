@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
+import { safeInternalPath } from '@/lib/acquisition'
 
 // Routes that need auth checking — everything else passes through without touching Supabase.
 // This prevents cookie-refresh responses from confusing crawlers on public pages.
@@ -77,8 +78,9 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && isAuthRoute) {
-    const redirect = request.nextUrl.searchParams.get('redirect')
-    return NextResponse.redirect(new URL(redirect || '/dashboard', request.url))
+    // Only same-site paths are honored. An absolute URL here would be an open redirect.
+    const redirect = safeInternalPath(request.nextUrl.searchParams.get('redirect'), '/dashboard')
+    return NextResponse.redirect(new URL(redirect, request.url))
   }
 
   return supabaseResponse

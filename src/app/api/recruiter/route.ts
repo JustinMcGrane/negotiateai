@@ -2,8 +2,10 @@ import { NextRequest, NextResponse, after } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { checkAndIncrementUsage, FREE_LIMITS } from '@/lib/usage'
-import { formatProfileContext } from '@/lib/profile-context'
+import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
+import { FACTUAL_ACCURACY_RULES, buildCorrectionInstruction, findUnsupportedClaims, formatVerificationNote, looksLikeFullResume, resumePreview } from '@/lib/resume-accuracy'
+import { formatCareerContext } from '@/lib/career-profile'
+import { loadCareerProfile } from '@/lib/career-profile-server'
 import { getToolResults, formatToolResultsForSarah } from '@/lib/tool-results'
 
 export const maxDuration = 60
@@ -37,28 +39,27 @@ Write like a person, not a report. Short paragraphs. No filler phrases. If you n
 You can mention signing up at most once — only after you've delivered something genuinely useful, and only as a natural aside ("if you sign up I'll remember all of this for next time"), never as a pitch or a wall.`
 }
 
-function buildFreeSystemPrompt(profileContext: string, messageCount: number) {
+function buildFreeSystemPrompt(profileContext: string, remaining: number | null, hasKnownGoal: boolean) {
   const profileSection = profileContext ? `\n\n${profileContext}\n\nUse this to make your advice specific to them. Reference it naturally — don't announce it or repeat it back verbatim.` : ''
 
-  const isEarly = messageCount <= 2
-  const isMid = messageCount >= 6 && messageCount <= 8
-  const isNearLimit = messageCount >= 9
-
-  const funnelGuidance = isEarly
-    ? `Start by asking what they need help with right now — one open question. Keep it warm and direct. Don't list everything you can do. Just ask what's on their mind.`
-    : isMid
-    ? `You've been helping them for a few messages. If a natural opportunity comes up — after you've given something genuinely useful — you can mention Pro once. Keep it brief and specific to what they're working on: "If you upgrade, I'll remember all of this next time and we can go deeper on [their specific topic]." Never make it feel like a pitch.`
-    : isNearLimit
-    ? `This person is close to their free message limit. Don't mention the limit — just make sure your response opens a door they'll want to walk through. Reference something specific from your conversation and frame Pro as the logical next step: "We're getting to the good stuff — on Pro I can take you through the full [negotiation roleplay / mock interview / strategy] without stopping." One sentence, natural, never pushy.`
-    : `Give them real, specific value. Be the sharpest career coach they've ever talked to.`
+  const funnelGuidance = hasKnownGoal
+    ? `You already know what they are working toward (see above). Do NOT ask what they need help with. Start from their goal and move them forward with something specific and useful.`
+    : `If you do not yet know what they want help with, ask one open question. Otherwise just help.`
+  const upgradeGuidance = remaining !== null && remaining <= 1
+    ? `This is one of their last free messages. Give them something genuinely useful. If it is natural and true, you may mention once that Pro gives unlimited coaching, full resume rewrites and PDF download. Never invent urgency.`
+    : `Give them real, specific value. Only mention Pro if they ask for something Pro includes, and then say specifically what Pro adds.`
 
   return `You are Sarah, a personal career coach on the Hayven platform. ${getDateContext()}${profileSection}
 
-Platform capabilities: PDF export is available to Pro users — a download button appears automatically below the message where you output the full resume. Only mention this in that same message, never in a follow-up. Every rewritten resume is also automatically saved to the user's Resume Vault so they can reload it in future sessions. Never tell users these features don't exist or that you can't save files.
+Free plan, be accurate about what is included: free users get real coaching, resume feedback, missing keywords, qualification gaps, three rewritten example bullets and a rewritten professional summary. The COMPLETE rewritten resume, job-specific tailoring and PDF download are Pro features. If they ask for the complete resume, give the most valuable parts (summary and example bullets), say specifically what Pro adds, and keep helping. Never write a complete resume document for a free user. Do not claim anything has been saved: a "Saved" indicator appears in the app only when saving actually succeeds.
 
 You have deep expertise in recruiting, compensation, interview prep, negotiation, and job search strategy. You know what hiring managers actually think, what gets candidates rejected, and what's really negotiable in an offer. You give specific advice — not generic encouragement.
 
 ${funnelGuidance}
+
+${upgradeGuidance}
+
+${FACTUAL_ACCURACY_RULES}
 
 Be direct and honest. If something is wrong with their approach, say so — kindly but clearly. Match the length of your response to what the situation needs. A simple question deserves a direct answer, not five paragraphs.
 
@@ -90,8 +91,9 @@ This person has Pro access. Give them everything — no teasing, no upsells, no 
 
 Platform capabilities:
 - PDF export: a "Download PDF" button appears automatically below the message where you output the full resume. Only mention this in that same message — never in a follow-up or separate message, because the button only appears where the resume content is.
-- Resume Vault: every resume you rewrite is automatically saved to their Resume Vault (accessible from the main menu), so they can load it back into any future session without re-uploading.
-- Never tell users these features don't exist or that you can't save files — both are handled automatically by the platform.
+- Resume Vault: resumes you write are saved to their Resume Vault when the app shows a "Saved" indicator under the message. Do not say a resume is saved until that indicator confirms it.
+
+${FACTUAL_ACCURACY_RULES}
 
 You are genuinely expert at all of this:
 
@@ -275,7 +277,11 @@ export async function POST(req: NextRequest) {
       .eq('id', user.id)
       .single()
 
-    const isPro = ['pro', 'elite'].includes((profile?.plan ?? '').toLowerCase())
+    // Plan comes from the central entitlement system. The server decides; the UI only reflects it.
+    const ctx = await getEntitlementContext(user.id)
+    const isPro = ctx.plan === 'pro'
+    const automated = body.automated === true
+    const requestId = typeof body.requestId === 'string' ? body.requestId.slice(0, 80) : undefined
 
     // Mark re-engagement conversion on first message back after email was sent
     if (profile?.re_engagement_sent_at && !profile?.re_engagement_converted_at && messages.length <= 2) {
@@ -283,40 +289,15 @@ export async function POST(req: NextRequest) {
       svc.from('profiles').update({ re_engagement_converted_at: new Date().toISOString() }).eq('id', user.id)
     }
 
-    const usage = await checkAndIncrementUsage(user.id, 'recruiter', isPro)
-
-    if (!usage.allowed) {
-      // Generate personalized upgrade hook from conversation
-      let upgradeHook = "You're close to a breakthrough."
-      try {
-        const recentMessages = messages.slice(-6)
-        const hookRes = await client.messages.create({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 80,
-          messages: [{
-            role: 'user',
-            content: `Based on this conversation, write ONE punchy sentence (max 15 words) that highlights what the user stands to gain by continuing with a career coach. Reference their specific situation if possible. No quotes, no intro, just the sentence.\n\nConversation:\n${recentMessages.map((m: {role: string; content: string}) => `${m.role}: ${m.content}`).join('\n')}`,
-          }],
-        })
-        if (hookRes.content[0].type === 'text') upgradeHook = hookRes.content[0].text.trim()
-      } catch { /* best effort */ }
-
-      return NextResponse.json({
-        error: 'limit_reached',
-        upgradeHook,
-        used: usage.used,
-        limit: usage.limit,
-      }, { status: 429 })
+    // Read-only access check. Nothing is charged until a valid reply exists.
+    const decision = await canUseFeature(ctx, 'sarah_chat')
+    if (!decision.allowed) {
+      return NextResponse.json(paywallResponseBody('sarah_chat', decision), { status: 403 })
     }
 
-    const onboardingProfile = {
-      goal: profile?.onboarding_goal,
-      situation: profile?.onboarding_situation,
-      experience: profile?.onboarding_experience,
-      role: profile?.onboarding_role,
-    }
-
-    const profileContext = formatProfileContext(onboardingProfile)
+    // Structured career profile (current role vs. target role are separate). User-confirmed facts take priority.
+    const { profile: careerProfile } = await loadCareerProfile(supabase, user.id)
+    const profileContext = formatCareerContext(careerProfile)
 
     // Build session memory context for returning users (free + pro)
     let sessionMemorySection = ''
@@ -328,7 +309,7 @@ export async function POST(req: NextRequest) {
       sessionMemorySection = `\n\nPREVIOUS SESSION (${timeAgo}):\n${profile.last_session_summary}`
       if (profile.last_session_context) {
         const ctx = profile.last_session_context as Record<string, string>
-        if (ctx.role) sessionMemorySection += `\nTheir role: ${ctx.role}`
+        if (ctx.role && !careerProfile.currentJobTitle) sessionMemorySection += `\nTheir role: ${ctx.role}`
         if (ctx.goal) sessionMemorySection += `\nTheir goal: ${ctx.goal}`
         if (ctx.salaryTarget) sessionMemorySection += `\nSalary target discussed: ${ctx.salaryTarget}`
       }
@@ -338,7 +319,7 @@ export async function POST(req: NextRequest) {
     const resumeSection = resumeContext ? `\n\nThe user has uploaded a document. Here is the extracted text:\n---\n${resumeContext}\n---\nRead it carefully and use it to give specific, grounded advice. Reference actual content from the document, not generic advice.` : ''
     const combinedContext = [profileContext, sessionMemorySection, contextNote, resumeSection].filter(Boolean).join('\n\n')
     // Guests get the assessment funnel; logged-in free users get the full conversational coach
-    let systemPrompt = buildFreeSystemPrompt(combinedContext, messages.length)
+    let systemPrompt = buildFreeSystemPrompt(combinedContext, decision.remaining, Boolean(careerProfile.primaryGoal || careerProfile.currentJobTitle))
     let memory: Record<string, string> = {}
 
     if (isPro) {
@@ -353,6 +334,9 @@ export async function POST(req: NextRequest) {
         console.error('[recruiter] memory error:', memoryError)
       }
       memory = (memoryData?.context as Record<string, string>) ?? {}
+      // What the user confirmed in their profile wins over anything remembered earlier.
+      if (careerProfile.targetJobTitle) delete memory.targetRole
+      if (careerProfile.currentJobTitle) delete memory.currentRole
       // If no resume was uploaded this session but one exists in memory, use it
       const effectiveResumeSection = resumeSection || (memory.resumeText
         ? `\n\nThe user has a resume on file (uploaded ${memory.resumeFilename ? `as "${memory.resumeFilename}"` : 'previously'}). Here is the extracted text:\n---\n${memory.resumeText}\n---\nRead it carefully and use it to give specific, grounded advice. Reference actual content from the resume, not generic advice.`
@@ -395,6 +379,8 @@ export async function POST(req: NextRequest) {
             }
           }
 
+          if (!rawContent.trim()) throw new Error('empty reply')
+
           // Parse assessment completion signal for free users
           let assessment = null
           let content = rawContent
@@ -408,6 +394,35 @@ export async function POST(req: NextRequest) {
             }
           }
 
+          // Factual accuracy: bullets in the reply may only contain numbers the user actually gave us.
+          // (Prompt rules are not enough on their own, so this is checked in code.)
+          const sourceFacts = [resumeContext, ...messages.filter((m: { role: string }) => m.role === 'user').map((m: { content: string }) => m.content), memory.resumeText].filter(Boolean).join('\n')
+          const bulletText = content.split('\n').filter((l: string) => /^\s*[-•*▪]\s+/.test(l)).join('\n')
+          let unsupported = findUnsupportedClaims(sourceFacts, bulletText)
+          if (unsupported.length > 0) {
+            try {
+              const repaired = await client.messages.create({
+                model: isPro ? 'claude-opus-4-8' : 'claude-sonnet-4-6',
+                max_tokens: isPro ? 4096 : 1024,
+                system: systemPrompt,
+                messages: [...anthropicMessages, { role: 'assistant', content }, { role: 'user', content: buildCorrectionInstruction(unsupported) }],
+              })
+              const fixed = repaired.content[0]?.type === 'text' ? repaired.content[0].text.trim() : ''
+              if (fixed) {
+                content = fixed
+                unsupported = findUnsupportedClaims(sourceFacts, content.split('\n').filter((l: string) => /^\s*[-•*▪]\s+/.test(l)).join('\n'))
+              }
+            } catch { /* keep the original draft; the note below still warns the user */ }
+            if (unsupported.length > 0) content += formatVerificationNote(unsupported)
+          }
+
+          // Free users get a preview of a full resume; the complete document is Pro. Enforced here, not just in the prompt.
+          let locked: { reason: string } | null = null
+          if (!isPro && looksLikeFullResume(content)) {
+            content = resumePreview(content) + '\n\n_This is a preview. The complete rewritten resume and PDF download are part of Pro._'
+            locked = { reason: 'resume_rewrite_locked' }
+          }
+
           if (isPro && messages.length % 2 === 0) {
             after(() => extractAndSaveMemory(user.id, messages, memory))
           }
@@ -416,11 +431,26 @@ export async function POST(req: NextRequest) {
             after(() => saveSessionSummary(user.id, messages))
           }
 
-          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ content, used: usage.used, limit: usage.limit, isPro, assessment })))
+          // Charge only now, after a valid reply exists. Automated messages and Pro users are never charged.
+          let used = decision.used
+          let limit = decision.limit
+          if (!automated) {
+            const recorded = await recordSuccessfulUsage(ctx, 'sarah_chat', { requestId })
+            if (!recorded.ok) {
+              controller.enqueue(new TextEncoder().encode('\n\nPAYWALL:' + JSON.stringify(paywallResponseBody('sarah_chat', { reason: 'chat_limit_reached', used: recorded.used, limit: recorded.limit, remaining: 0 }))))
+              controller.close()
+              return
+            }
+            used = recorded.used
+            limit = recorded.limit
+          }
+          const remaining = isPro || limit === null ? null : Math.max(0, limit - used)
+
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ content, used, limit, remaining, isPro, assessment, locked })))
           controller.close()
         } catch (err) {
           console.error('[recruiter] stream error:', err)
-          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to get response'))
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to get response. You have not been charged a message — please try again.'))
           controller.close()
         }
       }

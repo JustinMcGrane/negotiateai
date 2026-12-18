@@ -1,12 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { safeInternalPath } from '@/lib/acquisition'
+import { isProPlan } from '@/lib/entitlements/policy'
+import { PRO_TRIAL_DAYS, trialDaysForPrice } from '@/lib/entitlements/server'
 
 function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
 
+// Adds a query flag to an internal path without disturbing existing query parameters.
+function withFlag(path: string, key: string, value: string) {
+  const url = new URL(path, 'https://placeholder.invalid')
+  url.searchParams.set(key, value)
+  return `${url.pathname}${url.search}`
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const { priceId, returnPath } = await req.json()
+    const { priceId, returnPath, source, reason } = await req.json()
 
     if (!priceId) {
       return NextResponse.json({ error: 'Missing priceId' }, { status: 400 })
@@ -19,26 +29,44 @@ export async function POST(req: NextRequest) {
     const isOneTime = priceId === process.env.STRIPE_REPORT_PRICE_ID
     const isGuest = !user
 
+    // Prevent duplicate subscriptions and reuse the existing Stripe customer.
+    let stripeCustomerId: string | null = null
+    if (user) {
+      const { data: profile } = await createServiceClient()
+        .from('profiles').select('plan, stripe_customer_id').eq('id', user.id).single()
+      if (!isOneTime && isProPlan(profile?.plan)) {
+        return NextResponse.json({ error: 'already_subscribed' }, { status: 409 })
+      }
+      stripeCustomerId = profile?.stripe_customer_id ?? null
+    }
+
+    // Only ever redirect to our own internal paths (no open redirects).
+    const back = safeInternalPath(returnPath, '/dashboard')
+    // {CHECKOUT_SESSION_ID} is a literal Stripe template, so it is appended after the URL is built.
     const successUrl = isGuest
       ? `${baseUrl}/upgrade/success?session_id={CHECKOUT_SESSION_ID}`
-      : returnPath
-        ? `${baseUrl}${returnPath}`
-        : `${baseUrl}/dashboard?upgraded=1`
+      : `${baseUrl}${withFlag(back, 'upgraded', '1')}&session_id={CHECKOUT_SESSION_ID}`
+    const cancelUrl = `${baseUrl}${withFlag(back === '/dashboard' ? '/upgrade' : back, 'checkout', 'cancelled')}`
 
-    const isTrialPrice = priceId === process.env.STRIPE_PRO_TRIAL_PRICE_ID
+    const trialDays = trialDaysForPrice(priceId)
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: isOneTime ? 'payment' : 'subscription',
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: successUrl,
-      cancel_url: `${baseUrl}/upgrade`,
-      metadata: { userId: user?.id || '', priceId },
-      ...(user?.email ? { customer_email: user.email } : {}),
+      cancel_url: cancelUrl,
+      metadata: {
+        userId: user?.id || '',
+        priceId,
+        source: typeof source === 'string' ? source.slice(0, 60) : '',
+        reason: typeof reason === 'string' ? reason.slice(0, 60) : '',
+      },
+      ...(stripeCustomerId ? { customer: stripeCustomerId } : user?.email ? { customer_email: user.email } : {}),
     }
 
-    if (isTrialPrice) {
+    if (trialDays > 0) {
       sessionParams.subscription_data = {
-        trial_period_days: 7,
+        trial_period_days: PRO_TRIAL_DAYS,
         trial_settings: { end_behavior: { missing_payment_method: 'cancel' } },
       }
     }
