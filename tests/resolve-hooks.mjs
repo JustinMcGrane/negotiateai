@@ -1,0 +1,20 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import path from 'node:path'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+// Lets Node load the app's TypeScript modules in tests: resolves the "@/" alias, adds ".ts", and swaps the real
+// Supabase server client for an in-memory fake.
+export async function resolve(specifier, context, nextResolve) {
+  if (specifier === '@/lib/supabase/server') {
+    return { url: pathToFileURL(path.join(root, 'tests/stubs/supabase-server.mjs')).href, shortCircuit: true }
+  }
+  let target = null
+  if (specifier.startsWith('@/')) target = path.join(root, 'src', specifier.slice(2))
+  else if (/^\.{1,2}\//.test(specifier) && context.parentURL?.startsWith('file:')) target = path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier)
+  if (target && !path.extname(target) && existsSync(target + '.ts')) {
+    return { url: pathToFileURL(target + '.ts').href, shortCircuit: true }
+  }
+  return nextResolve(specifier)
+}
