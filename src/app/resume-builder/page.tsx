@@ -144,7 +144,7 @@ export default function ResumeBuilderPage() {
           </Link>
         </div>
         <div className={s.heroBadges}>
-          {['No account required to try', 'Results in under 30 seconds', '100% free to start'].map(t => (
+          {['Free account, no credit card', 'Results in about 30 seconds', 'Your first analysis is free'].map(t => (
             <div key={t} className={s.heroBadgeItem}>
               <CheckCircle size={14} color="#16a34a" />
               {t}

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { saveToolResult } from '@/lib/tool-results'
 import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
 import { FACTUAL_ACCURACY_RULES } from '@/lib/resume-accuracy'
+import { loadCareerProfile } from '@/lib/career-profile-server'
 
 export const maxDuration = 120
 
@@ -29,7 +30,9 @@ export async function POST(req: NextRequest) {
   if (resumeText.length < 100) {
     return json({ error: 'invalid_input', message: 'Please add your resume text (at least a few lines) and try again.' }, 400)
   }
-  const targetRole = typeof body.targetRole === 'string' ? body.targetRole.slice(0, 120) : ''
+  // If the user did not type a target role, use the one in their profile so the analysis aims at the right job.
+  const typedRole = typeof body.targetRole === 'string' ? body.targetRole.trim().slice(0, 120) : ''
+  const targetRole = typedRole || (await loadCareerProfile(supabase, user.id)).profile.targetJobTitle || ''
   const jobDescription = typeof body.jobDescription === 'string' ? body.jobDescription : ''
   const requestId = typeof body.requestId === 'string' ? body.requestId.slice(0, 80) : undefined
   const hasJD = jobDescription.trim().length > 50

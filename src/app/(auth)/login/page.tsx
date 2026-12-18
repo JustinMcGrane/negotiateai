@@ -4,18 +4,9 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Image from 'next/image'
-import posthog from 'posthog-js'
-
-const COMPANIES = [
-  { name: 'Google', color: '#4285F4', bg: 'rgba(66,133,244,0.12)' },
-  { name: 'Amazon', color: '#FF9900', bg: 'rgba(255,153,0,0.12)' },
-  { name: 'Microsoft', color: '#00A4EF', bg: 'rgba(0,164,239,0.12)' },
-  { name: 'Meta', color: '#0082FB', bg: 'rgba(0,130,251,0.12)' },
-  { name: 'Apple', color: '#a8a8a8', bg: 'rgba(168,168,168,0.12)' },
-  { name: 'Stripe', color: '#635BFF', bg: 'rgba(99,91,255,0.12)' },
-  { name: 'Salesforce', color: '#00A1E0', bg: 'rgba(0,161,224,0.12)' },
-  { name: 'Netflix', color: '#E50914', bg: 'rgba(229,9,20,0.12)' },
-]
+import { AuthSidePanel } from '@/components/AuthSidePanel'
+import { safeInternalPath } from '@/lib/acquisition'
+import { track } from '@/lib/analytics'
 
 export default function LoginPage() {
   return <Suspense><LoginForm /></Suspense>
@@ -28,7 +19,8 @@ function LoginForm() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get('redirect') || '/dashboard'
+  // Only same-site paths are honored (no open redirects).
+  const redirectTo = safeInternalPath(searchParams.get('redirect'), '/dashboard')
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -40,7 +32,8 @@ function LoginForm() {
       setError(error.message)
       setLoading(false)
     } else {
-      if (data.user) posthog.identify(data.user.id, { email: data.user.email })
+      // Analytics only ever sees the internal user id, set by the provider on auth change. Never an email.
+      if (data.user) track('returning_user', { via: 'login' }, { dedupeKey: 'login' })
       router.push(redirectTo)
     }
   }
@@ -144,66 +137,7 @@ function LoginForm() {
         </p>
       </div>
 
-      {/* Right — Social proof panel */}
-      <div className="login-right-panel" style={{
-        flex: 1, background: '#0f172a', display: 'flex', flexDirection: 'column',
-        justifyContent: 'center', padding: '48px 56px', position: 'relative', overflow: 'hidden',
-      }}>
-        <div style={{ position: 'absolute', top: -80, right: -80, width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%)' }} />
-        <div style={{ position: 'absolute', bottom: -60, left: -60, width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.1) 0%, transparent 70%)' }} />
-
-        <div style={{ display: 'flex', gap: 40, marginBottom: 56, position: 'relative' }}>
-          {[
-            { value: '$27K', label: 'avg left on table without negotiating' },
-            { value: '85%', label: 'who counter a job offer get some of what they ask for', src: true },
-          ].map(s => (
-            <div key={s.value}>
-              <div style={{ fontSize: 40, fontWeight: 800, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1 }}>{s.value}</div>
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginTop: 6, lineHeight: 1.4, maxWidth: 140 }}>{s.label}</div>
-              {'src' in s && s.src && (
-                <a href="https://www.cnbc.com/2022/05/13/85-percent-of-americans-who-negtiated-a-job-offer-were-successful.html" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', textDecoration: 'underline' }}>Fidelity, 2022</a>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div style={{
-          background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-          borderRadius: 16, padding: '28px 28px 24px', marginBottom: 48, position: 'relative',
-        }}>
-          <div style={{ display: 'flex', gap: 2, marginBottom: 16 }}>
-            {[1,2,3,4,5].map(i => <span key={i} style={{ fontSize: 18, color: '#f59e0b' }}>★</span>)}
-          </div>
-          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.85)', lineHeight: 1.7, marginBottom: 20, fontStyle: 'italic' }}>
-            &ldquo;I went from feeling totally unprepared to negotiating $18K more than the initial offer. Sarah walked me through every step.&rdquo;
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }} />
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>Early access user</div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>Software Engineer, San Francisco</div>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ position: 'relative' }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 16 }}>
-            Used by professionals at
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {COMPANIES.map(c => (
-              <div key={c.name} style={{
-                background: c.bg, border: `1px solid ${c.color}30`,
-                borderRadius: 8, padding: '6px 14px', fontSize: 12, fontWeight: 600,
-                color: c.color,
-              }}>
-                {c.name}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
+      <AuthSidePanel intent={null} className="login-right-panel" />
     </div>
   )
 }

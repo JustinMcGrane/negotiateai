@@ -2,6 +2,8 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { saveWorthContext } from '@/lib/worth-context'
+import { track } from '@/lib/analytics'
 
 type Step = 'form' | 'loading' | 'result'
 
@@ -70,6 +72,7 @@ export function HeroWidget() {
     if (!title.trim() || !salaryNum) return
     setStep('loading')
     setError('')
+    track('calculator_started', { calculator: 'worth' }, { dedupeKey: 'worth_start' })
     try {
       const res = await fetch('/api/worth', {
         method: 'POST',
@@ -90,6 +93,7 @@ export function HeroWidget() {
       const data = JSON.parse(buffer.slice(resultMarker + 9))
       setResult(data)
       setStep('result')
+      track('calculator_completed', { calculator: 'worth' })
     } catch {
       setError('Something went wrong — try again.')
       setStep('form')
@@ -97,9 +101,11 @@ export function HeroWidget() {
   }
 
   const salaryNum = Number(salary.replace(/[^0-9]/g, ''))
-  const signupParams = result
-    ? `?title=${encodeURIComponent(title)}&location=${encodeURIComponent(location)}&salary=${salaryNum}&median=${result.market_median}&gap=${result.underpaid_by}`
-    : ''
+  // Salary, role and location never go in the URL. They are held in this tab only and picked up after signup.
+  const rememberForSignup = () => {
+    saveWorthContext({ title: title.trim(), location: location.trim(), salary: salaryNum })
+    track('primary_cta_clicked', { source: 'hero_widget_result' })
+  }
   const underpaid = result && result.underpaid_by > 0
   const ready = title.trim() && salary.trim()
 
@@ -343,17 +349,11 @@ export function HeroWidget() {
                 <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 16, lineHeight: 1.6 }}>
                   Sign up free — Sarah will build you a step-by-step plan.
                 </div>
-                <Link href={`/signup/google${signupParams}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: '#fff', color: '#0f172a', textDecoration: 'none', borderRadius: 9, padding: '11px 16px', fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
-                  <svg width="14" height="14" viewBox="0 0 18 18">
-                    <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/>
-                    <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
-                    <path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
-                    <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.96l3.007 2.332C4.672 5.163 6.656 3.58 9 3.58z"/>
-                  </svg>
-                  Continue with Google — It&apos;s Free
+                <Link href="/signup?intent=salary" onClick={rememberForSignup} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: '#fff', color: '#0f172a', textDecoration: 'none', borderRadius: 9, padding: '12px 16px', minHeight: 44, fontSize: 14, fontWeight: 700, marginBottom: 8 }}>
+                  Create my free account
                 </Link>
-                <Link href={`/signup${signupParams}`} style={{ display: 'block', textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.3)', textDecoration: 'none' }}>
-                  or sign up with email
+                <Link href="/login?redirect=/recruiter" onClick={rememberForSignup} style={{ display: 'block', textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.5)', textDecoration: 'none', padding: '8px 0' }}>
+                  Already have an account? Sign in
                 </Link>
               </div>
             </>

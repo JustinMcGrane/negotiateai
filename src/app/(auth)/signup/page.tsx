@@ -4,18 +4,11 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Image from 'next/image'
-import posthog from 'posthog-js'
-
-const COMPANIES = [
-  { name: 'Google', color: '#4285F4', bg: 'rgba(66,133,244,0.12)' },
-  { name: 'Amazon', color: '#FF9900', bg: 'rgba(255,153,0,0.12)' },
-  { name: 'Microsoft', color: '#00A4EF', bg: 'rgba(0,164,239,0.12)' },
-  { name: 'Meta', color: '#0082FB', bg: 'rgba(0,130,251,0.12)' },
-  { name: 'Apple', color: '#a8a8a8', bg: 'rgba(168,168,168,0.12)' },
-  { name: 'Stripe', color: '#635BFF', bg: 'rgba(99,91,255,0.12)' },
-  { name: 'Salesforce', color: '#00A1E0', bg: 'rgba(0,161,224,0.12)' },
-  { name: 'Netflix', color: '#E50914', bg: 'rgba(229,9,20,0.12)' },
-]
+import { AuthSidePanel } from '@/components/AuthSidePanel'
+import { getSignupCopy } from '@/lib/signup-copy'
+import { getAcquisition, parseIntent, safeInternalPath, setIntent, type Intent } from '@/lib/acquisition'
+import { track } from '@/lib/analytics'
+import { useEffect } from 'react'
 
 export default function SignupPage() {
   return <Suspense><SignupForm /></Suspense>
@@ -29,21 +22,35 @@ function SignupForm() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get('redirect') || '/onboarding'
+  // Only same-site paths are honored (an attacker-supplied absolute URL here would be an open redirect).
+  const redirectTo = safeInternalPath(searchParams.get('redirect'), '/onboarding')
+  const [intent, setIntentState] = useState<Intent | null>(parseIntent(searchParams.get('intent')))
+
+  // Intent comes from the link that brought them here, or from the page they first landed on.
+  useEffect(() => {
+    const fromUrl = parseIntent(searchParams.get('intent'))
+    if (fromUrl) { setIntent(fromUrl); setIntentState(fromUrl) }
+    else setIntentState(getAcquisition()?.intent ?? null)
+    track('signup_started', { method: 'page_view' }, { dedupeKey: 'signup_view' })
+  }, [searchParams])
+  const copy = getSignupCopy(intent)
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError('')
     const supabase = createClient()
-    const { error } = await supabase.auth.signUp({ email, password, options: { data: { name } } })
+    track('signup_started', { method: 'email' })
+    const { error } = await supabase.auth.signUp({ email, password, options: { data: { name, ...(intent ? { acquisition_intent: intent } : {}) } } })
     if (error) {
+      track('signup_failed', { method: 'email', failure: /registered|exists/i.test(error.message) ? 'already_registered' : /password/i.test(error.message) ? 'weak_password' : 'other' })
       setError(error.message)
       setLoading(false)
     } else {
       const supabase2 = createClient()
       const { data: { user } } = await supabase2.auth.getUser()
-      if (user) posthog.identify(user.id, { email: user.email, name })
+      // The analytics provider only ever sees the internal user id. Never an email or name.
+      if (user) track('signup_completed', { method: 'email' })
       fetch('/api/welcome', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -55,6 +62,7 @@ function SignupForm() {
   }
 
   const handleGoogleSignup = async () => {
+    track('signup_started', { method: 'google' })
     const supabase = createClient()
     await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -88,10 +96,10 @@ function SignupForm() {
         </div>
 
         <h1 style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 6 }}>
-          Create your account
+          {copy.headline}
         </h1>
         <p style={{ fontSize: 14, color: '#64748b', marginBottom: 28, lineHeight: 1.6 }}>
-          Free to get started. No credit card required.
+          {copy.subhead} No credit card required.
         </p>
 
         {/* Google OAuth — primary */}
@@ -161,66 +169,7 @@ function SignupForm() {
         </p>
       </div>
 
-      {/* Right — Social proof panel */}
-      <div className="signup-right-panel" style={{
-        flex: 1, background: '#0f172a', display: 'flex', flexDirection: 'column',
-        justifyContent: 'center', padding: '48px 56px', position: 'relative', overflow: 'hidden',
-      }}>
-        <div style={{ position: 'absolute', top: -80, right: -80, width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%)' }} />
-        <div style={{ position: 'absolute', bottom: -60, left: -60, width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.1) 0%, transparent 70%)' }} />
-
-        <div style={{ display: 'flex', gap: 40, marginBottom: 56, position: 'relative' }}>
-          {[
-            { value: '$27K', label: 'avg left on table without negotiating' },
-            { value: '85%', label: 'who counter a job offer get some of what they ask for', src: true },
-          ].map(s => (
-            <div key={s.value}>
-              <div style={{ fontSize: 40, fontWeight: 800, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1 }}>{s.value}</div>
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginTop: 6, lineHeight: 1.4, maxWidth: 140 }}>{s.label}</div>
-              {'src' in s && s.src && (
-                <a href="https://www.cnbc.com/2022/05/13/85-percent-of-americans-who-negtiated-a-job-offer-were-successful.html" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', textDecoration: 'underline' }}>Fidelity, 2022</a>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div style={{
-          background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-          borderRadius: 16, padding: '28px 28px 24px', marginBottom: 48, position: 'relative',
-        }}>
-          <div style={{ display: 'flex', gap: 2, marginBottom: 16 }}>
-            {[1,2,3,4,5].map(i => <span key={i} style={{ fontSize: 18, color: '#f59e0b' }}>★</span>)}
-          </div>
-          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.85)', lineHeight: 1.7, marginBottom: 20, fontStyle: 'italic' }}>
-            &ldquo;I went from feeling totally unprepared to negotiating $18K more than the initial offer. Sarah walked me through every step.&rdquo;
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }} />
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>Early access user</div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>Software Engineer, San Francisco</div>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ position: 'relative' }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 16 }}>
-            Used by professionals at
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {COMPANIES.map(c => (
-              <div key={c.name} style={{
-                background: c.bg, border: `1px solid ${c.color}30`,
-                borderRadius: 8, padding: '6px 14px', fontSize: 12, fontWeight: 600,
-                color: c.color,
-              }}>
-                {c.name}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
+      <AuthSidePanel intent={intent} className="signup-right-panel" />
     </div>
   )
 }

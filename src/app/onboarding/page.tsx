@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { readStream } from '@/lib/readStream'
 import { track } from '@/lib/analytics'
 import { destinationForIntent, getAcquisition, safeInternalPath, type Intent } from '@/lib/acquisition'
+import { takeWorthContext } from '@/lib/worth-context'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 type Action = { label: string; href: string }
@@ -58,6 +59,22 @@ export default function OnboardingPage() {
     } catch { /* ignore */ }
     if (!restored) setMessages([{ role: 'assistant', content: openingFor(getAcquisition()?.intent ?? null) }])
     track('onboarding_started', {}, { dedupeKey: 'start' })
+
+    // Now that the user is signed in, save why they came and anything they entered in the public salary check.
+    // This never travels in a URL: it was held in this tab only and is deleted as soon as it is used.
+    const acq = getAcquisition()
+    const worth = takeWorthContext()
+    const profile: Record<string, unknown> = {}
+    if (acq?.intent) profile.acquisitionIntent = acq.intent
+    if (acq?.source) profile.acquisitionSource = acq.source
+    if (worth) {
+      if (worth.title) profile.currentJobTitle = worth.title
+      if (worth.location) profile.location = worth.location
+      if (worth.salary) profile.currentSalaryUsd = worth.salary
+    }
+    if (Object.keys(profile).length > 0) {
+      fetch('/api/career-profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile }) }).catch(() => {})
+    }
   }, [])
 
   useEffect(() => {

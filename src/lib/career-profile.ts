@@ -201,7 +201,7 @@ export function missingForOnboarding(p: CareerProfile): string[] {
 }
 
 export function salaryRelevant(p: CareerProfile): boolean {
-  return ['negotiate_offer', 'raise', 'promotion', 'evaluate_comp'].includes(p.primaryGoal ?? '')
+  return ['negotiate_offer', 'raise', 'promotion', 'evaluate_comp'].includes(p.primaryGoal ?? '') || p.acquisitionIntent === 'salary'
 }
 
 // ---------- text for AI prompts ----------
