@@ -360,6 +360,11 @@ export default function ResumePage() {
       }, () => {})
   }, [])
 
+  // Onboarding can deep-link here to open the job description box.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('jd') === '1') setShowJD(true)
+  }, [])
+
   async function analyze() {
     if (!text.trim()) return
     const gate = ent.status === 'ready' ? ent.data.features.resume_analysis : undefined

@@ -66,6 +66,7 @@ function RecruiterPageInner() {
   const [paywall, setPaywall] = useState<{ reason: PaywallReason; source: string } | null>(null)
   const [guestLimit, setGuestLimit] = useState(false)
   const [sendError, setSendError] = useState('')
+  const [greetingActions, setGreetingActions] = useState<{ label: string; prompt: string }[]>([])
   const [isPro, setIsPro] = useState(false)
   const [memory, setMemory] = useState<Record<string, string>>({})
   const [showMemory, setShowMemory] = useState(false)
@@ -188,7 +189,11 @@ function RecruiterPageInner() {
           }
         }
 
-        setMessages([{ role: 'assistant', content: handoffMsg ?? (proUser ? getProIntro(data.firstName) : getFreeIntro(data.firstName)) }])
+        // Open from what the user already told us (their goal, current and target role), not a blank "what are you working on?".
+        const cp = await fetch('/api/career-profile', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+        const known = cp?.greeting?.known ? cp.greeting : null
+        if (known) setGreetingActions(known.actions ?? [])
+        setMessages([{ role: 'assistant', content: handoffMsg ?? known?.message ?? (proUser ? getProIntro(data.firstName) : getFreeIntro(data.firstName)) }])
       } catch {
         setMessages([{ role: 'assistant', content: handoffMsg ?? getFreeIntro() }])
       }
@@ -786,10 +791,25 @@ function RecruiterPageInner() {
           </div>
         )}
 
+        {/* Goal-specific actions from the user's own profile */}
+        {greetingActions.length > 0 && messages.length === 1 && !loading && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingLeft: 36 }}>
+            {greetingActions.map(a => (
+              <button
+                key={a.label}
+                onClick={() => { track('recommended_action_clicked', { source: 'sarah_greeting', action: a.label.slice(0, 40) }); send(a.prompt) }}
+                style={{ background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 20, padding: '9px 16px', minHeight: 40, fontSize: 13, cursor: 'pointer', color: 'var(--color-text-primary)' }}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Pro starter prompts */}
         {isPro && messages.length === 1 && !loading && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingLeft: 36 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: greetingActions.length === 0 ? 'flex' : 'none', flexWrap: 'wrap', gap: 8 }}>
               {PRO_STARTERS.map(s => (
                 <button
                   key={s.label}
@@ -888,7 +908,7 @@ function RecruiterPageInner() {
         )}
 
         {/* Free starter prompts */}
-        {!isPro && messages.length === 1 && !loading && (
+        {!isPro && greetingActions.length === 0 && messages.length === 1 && !loading && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingLeft: 36 }}>
             {FREE_STARTERS.map(s => (
               <button

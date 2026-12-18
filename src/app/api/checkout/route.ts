@@ -42,9 +42,10 @@ export async function POST(req: NextRequest) {
 
     // Only ever redirect to our own internal paths (no open redirects).
     const back = safeInternalPath(returnPath, '/dashboard')
+    // {CHECKOUT_SESSION_ID} is a literal Stripe template, so it is appended after the URL is built.
     const successUrl = isGuest
       ? `${baseUrl}/upgrade/success?session_id={CHECKOUT_SESSION_ID}`
-      : `${baseUrl}${withFlag(back, 'upgraded', '1')}`
+      : `${baseUrl}${withFlag(back, 'upgraded', '1')}&session_id={CHECKOUT_SESSION_ID}`
     const cancelUrl = `${baseUrl}${withFlag(back === '/dashboard' ? '/upgrade' : back, 'checkout', 'cancelled')}`
 
     const trialDays = trialDaysForPrice(priceId)

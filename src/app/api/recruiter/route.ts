@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
 import { FACTUAL_ACCURACY_RULES, buildCorrectionInstruction, findUnsupportedClaims, formatVerificationNote, looksLikeFullResume, resumePreview } from '@/lib/resume-accuracy'
-import { formatProfileContext } from '@/lib/profile-context'
+import { formatCareerContext } from '@/lib/career-profile'
+import { loadCareerProfile } from '@/lib/career-profile-server'
 import { getToolResults, formatToolResultsForSarah } from '@/lib/tool-results'
 
 export const maxDuration = 60
@@ -294,14 +295,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(paywallResponseBody('sarah_chat', decision), { status: 403 })
     }
 
-    const onboardingProfile = {
-      goal: profile?.onboarding_goal,
-      situation: profile?.onboarding_situation,
-      experience: profile?.onboarding_experience,
-      role: profile?.onboarding_role,
-    }
-
-    const profileContext = formatProfileContext(onboardingProfile)
+    // Structured career profile (current role vs. target role are separate). User-confirmed facts take priority.
+    const { profile: careerProfile } = await loadCareerProfile(supabase, user.id)
+    const profileContext = formatCareerContext(careerProfile)
 
     // Build session memory context for returning users (free + pro)
     let sessionMemorySection = ''
@@ -313,7 +309,7 @@ export async function POST(req: NextRequest) {
       sessionMemorySection = `\n\nPREVIOUS SESSION (${timeAgo}):\n${profile.last_session_summary}`
       if (profile.last_session_context) {
         const ctx = profile.last_session_context as Record<string, string>
-        if (ctx.role) sessionMemorySection += `\nTheir role: ${ctx.role}`
+        if (ctx.role && !careerProfile.currentJobTitle) sessionMemorySection += `\nTheir role: ${ctx.role}`
         if (ctx.goal) sessionMemorySection += `\nTheir goal: ${ctx.goal}`
         if (ctx.salaryTarget) sessionMemorySection += `\nSalary target discussed: ${ctx.salaryTarget}`
       }
@@ -323,7 +319,7 @@ export async function POST(req: NextRequest) {
     const resumeSection = resumeContext ? `\n\nThe user has uploaded a document. Here is the extracted text:\n---\n${resumeContext}\n---\nRead it carefully and use it to give specific, grounded advice. Reference actual content from the document, not generic advice.` : ''
     const combinedContext = [profileContext, sessionMemorySection, contextNote, resumeSection].filter(Boolean).join('\n\n')
     // Guests get the assessment funnel; logged-in free users get the full conversational coach
-    let systemPrompt = buildFreeSystemPrompt(combinedContext, decision.remaining, Boolean(profile?.onboarding_goal))
+    let systemPrompt = buildFreeSystemPrompt(combinedContext, decision.remaining, Boolean(careerProfile.primaryGoal || careerProfile.currentJobTitle))
     let memory: Record<string, string> = {}
 
     if (isPro) {
@@ -338,6 +334,9 @@ export async function POST(req: NextRequest) {
         console.error('[recruiter] memory error:', memoryError)
       }
       memory = (memoryData?.context as Record<string, string>) ?? {}
+      // What the user confirmed in their profile wins over anything remembered earlier.
+      if (careerProfile.targetJobTitle) delete memory.targetRole
+      if (careerProfile.currentJobTitle) delete memory.currentRole
       // If no resume was uploaded this session but one exists in memory, use it
       const effectiveResumeSection = resumeSection || (memory.resumeText
         ? `\n\nThe user has a resume on file (uploaded ${memory.resumeFilename ? `as "${memory.resumeFilename}"` : 'previously'}). Here is the extracted text:\n---\n${memory.resumeText}\n---\nRead it carefully and use it to give specific, grounded advice. Reference actual content from the resume, not generic advice.`
