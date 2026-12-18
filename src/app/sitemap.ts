@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Core
     { url: base, lastModified: D('2026-12-08'), priority: 1.0 },
     { url: `${base}/about`, lastModified: D('2026-12-08'), priority: 0.8 },
+    { url: `${base}/pricing`, lastModified: D('2026-12-18'), priority: 0.8 },
     { url: `${base}/sarah`, lastModified: D('2026-12-08'), priority: 0.9 },
 
     // AI coach

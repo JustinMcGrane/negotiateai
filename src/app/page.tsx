@@ -484,7 +484,7 @@ export default function LandingPage() {
               <div className={s.footerCol}>
                 <div className={s.footerColTitle}>PRODUCT</div>
                 <div className={s.footerColLinks}>
-                  {[{ href: '/signup', label: 'Get started' }, { href: '/login', label: 'Sign in' }, { href: '/#features', label: 'Features' }, { href: '/sarah', label: 'Career Coach' }].map(({ href, label }) => (
+                  {[{ href: '/signup', label: 'Get started' }, { href: '/login', label: 'Sign in' }, { href: '/#features', label: 'Features' }, { href: '/sarah', label: 'Career Coach' }, { href: '/pricing', label: 'Pricing' }].map(({ href, label }) => (
                     <Link key={href} href={href} className={s.footerLink}>{label}</Link>
                   ))}
                 </div>
