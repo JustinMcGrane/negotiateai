@@ -453,11 +453,10 @@
   margin: 0 auto;
 }
 .footerTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 32px;
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  gap: 48px;
+  align-items: start;
   margin-bottom: 40px;
 }
 .footerBrand {
@@ -467,11 +466,16 @@
   line-height: 1.6;
 }
 .footerLinks {
-  display: flex;
-  gap: 56px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  gap: 40px 48px;
+  justify-content: space-between;
 }
 .footerCol {
+  min-width: 0;
+}
+.footerColWide {
+  grid-column: span 2;
 }
 .footerColTitle {
   font-size: 12px;
@@ -485,10 +489,32 @@
   flex-direction: column;
   gap: 10px;
 }
+/* Long lists flow into two columns instead of one tall strip. Link order is unchanged. */
+.footerColLinksTwo {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  grid-auto-flow: row;
+  column-gap: 40px;
+  row-gap: 10px;
+}
 .footerLink {
   font-size: 13px;
   color: #64748b;
   text-decoration: none;
+}
+.footerLink:hover {
+  color: #0f172a;
+}
+@media (max-width: 900px) {
+  .footerTop { grid-template-columns: 1fr; gap: 32px; }
+  .footerLinks { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+  .footerColWide { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .footer { padding: 40px 20px 28px; }
+  .footerLinks { grid-template-columns: 1fr; }
+  .footerColLinksTwo { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  .footerBottom { flex-direction: column; align-items: flex-start; }
 }
 .footerBottom {
   border-top: 1px solid #f1f5f9;

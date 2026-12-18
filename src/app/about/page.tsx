@@ -120,22 +120,21 @@ export default function AboutPage() {
               <div style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>Free</div>
               <div style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>$0</div>
               <ul style={{ fontSize: 14, color: '#475569', lineHeight: 1.9, paddingLeft: 20, margin: 0 }}>
-                <li>Market rate lookup</li>
-                <li>Basic offer evaluation</li>
-                <li>Counter-offer builder (3 uses/month)</li>
-                <li>Negotiation simulator (3 sessions/month)</li>
+                <li>One full resume analysis</li>
+                <li>Salary, hourly and paycheck calculators</li>
+                <li>Job tracker (up to 3 applications)</li>
+                <li>A few messages with Sarah, your AI coach</li>
               </ul>
             </div>
             <div style={{ border: '2px solid #4169E1', borderRadius: 12, padding: '24px 24px', background: '#f8f9ff' }}>
               <div style={{ fontSize: 20, fontWeight: 800, color: '#4169E1', marginBottom: 4 }}>Pro</div>
               <div style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>$20<span style={{ fontSize: 14, fontWeight: 400, color: '#64748b' }}>/month</span></div>
               <ul style={{ fontSize: 14, color: '#475569', lineHeight: 1.9, paddingLeft: 20, margin: 0 }}>
-                <li>Everything in Free</li>
-                <li>Unlimited tool access</li>
-                <li>AI career coach (Sarah)</li>
-                <li>Advanced compensation analysis</li>
-                <li>Equity modeling</li>
-                <li>Negotiation playbook</li>
+                <li>Everything in Free, without the limits</li>
+                <li>Unlimited coaching with Sarah</li>
+                <li>Full resume rewrite and PDF download</li>
+                <li>Counter-offer, objection and playbook tools</li>
+                <li>Career plan and job search</li>
               </ul>
             </div>
           </div>
@@ -151,7 +150,7 @@ export default function AboutPage() {
             },
             {
               q: 'Is Hayven free to use?',
-              a: 'Yes. Hayven has a free tier with access to core tools including market rate lookup, offer evaluation, and limited counter-offer and simulation sessions. The Pro plan ($20/month) unlocks unlimited access to all tools.',
+              a: 'Yes. Hayven has a free tier with a resume analysis, salary calculators, a job tracker and a few messages with the AI coach. The Pro plan ($20/month) unlocks unlimited coaching, full resume rewrites and every negotiation tool. See the pricing page for the full comparison.',
             },
             {
               q: 'How accurate is the salary data?',

@@ -87,6 +87,10 @@ export default function WorthPage() {
       </header>
 
       <main style={{ maxWidth: 520, margin: '0 auto', padding: '48px 20px 80px' }}>
+        {/* Visually hidden page heading for search engines and screen readers. */}
+        <h1 style={{ position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>
+          Am I underpaid? Check your market value free
+        </h1>
 
         {/* Sarah intro */}
         <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 32 }}>
