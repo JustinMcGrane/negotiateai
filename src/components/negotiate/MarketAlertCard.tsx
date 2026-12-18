@@ -1,15 +1,17 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { TrendingUp, RefreshCw } from 'lucide-react'
+import { readAny } from '@/lib/readStream'
 
 export function MarketAlertCard({ role }: { role: string }) {
   const [alert, setAlert] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    // The first (uncached) response is streamed; later ones are plain JSON. readAny handles both.
     fetch('/api/market-alert')
-      .then(r => r.json())
-      .then(d => { setAlert(d.alert || null); setLoading(false) })
+      .then(r => readAny(r))
+      .then(d => { setAlert((d.alert as string) || null); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])
 

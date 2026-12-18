@@ -1,7 +1,10 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 import { ToolPage } from '@/components/negotiate/ToolPage'
-import { ProGate } from '@/components/negotiate/ProGate'
+import { Paywall } from '@/components/negotiate/Paywall'
+import { useEntitlements } from '@/lib/entitlements/client'
+import { readStream, readPaywall, PaywallError } from '@/lib/readStream'
+import { track } from '@/lib/analytics'
 import { Send } from 'lucide-react'
 
 interface Message { role: 'user' | 'assistant'; content: string }
@@ -16,7 +19,14 @@ export default function InterviewCoach() {
   const [tips, setTips] = useState<string[]>([])
   const [initMsg, setInitMsg] = useState<Message | null>(null)
   const chatRef = useRef<HTMLDivElement>(null)
-  const MAX_TURNS = 5
+  const [error, setError] = useState('')
+  const [showPaywall, setShowPaywall] = useState(false)
+  const ent = useEntitlements()
+  const isFree = ent.status === 'ready' && !ent.data.isPro
+  // Free: one question and one feedback response. Pro: the full five-question session.
+  const MAX_TURNS = isFree ? 1 : 5
+  const practice = ent.status === 'ready' ? ent.data.features.interview_practice : undefined
+  const locked = isFree && practice !== undefined && !practice.allowed
 
   useEffect(() => {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight
@@ -30,28 +40,44 @@ Keep responses to 2-3 sentences. No stage directions. No quotes around your spee
 
   async function start() {
     if (!setup.role || !setup.target || !setup.stage) return
+    if (locked) { setShowPaywall(true); return }
+    setError('')
     setStarted(true)
     setLoading(true)
-    const res = await fetch('/api/negotiate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [{ role: 'user', content: 'Start the interview.' }], systemPrompt }),
-    })
-    const data = await res.json()
-    const firstMsg: Message = { role: 'assistant', content: data.reply ?? 'Something went wrong. Please try again.' }
-    setInitMsg(firstMsg)
-    setMessages([firstMsg])
-    setTurn(0)
-    setLoading(false)
+    track('premium_feature_clicked', { feature: 'interview_practice', source: 'interview_coach' }, { dedupeKey: 'start' })
+    try {
+      const res = await fetch('/api/negotiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Start the interview.' }], systemPrompt, mode: 'interview', requestId: crypto.randomUUID() }),
+      })
+      const pw = await readPaywall(res)
+      if (pw) { setStarted(false); setShowPaywall(true); return }
+      if (!res.ok) throw new Error('request failed')
+      const data = await readStream(res)
+      const firstMsg: Message = { role: 'assistant', content: String(data.reply ?? '') }
+      setInitMsg(firstMsg)
+      setMessages([firstMsg])
+      setTurn(0)
+      ent.refresh()
+    } catch (err) {
+      setStarted(false)
+      if (err instanceof PaywallError) { setShowPaywall(true); return }
+      setError(err instanceof Error && err.message.includes('not been charged') ? err.message : 'Something went wrong. You have not been charged — please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function send() {
     if (!input.trim() || loading) return
-    const userMsg: Message = { role: 'user', content: input }
+    const answer = input
+    const userMsg: Message = { role: 'user', content: answer }
     const next = [...messages, userMsg]
     setMessages(next)
     setInput('')
     setLoading(true)
+    setError('')
 
     const newTurn = turn + 1
     const isLast = newTurn >= MAX_TURNS
@@ -65,31 +91,58 @@ Keep responses to 2-3 sentences. No stage directions. No quotes around your spee
     const firstUserIdx = apiMessages.findIndex((m) => m.role === 'user')
     const trimmed = firstUserIdx >= 0 ? apiMessages.slice(firstUserIdx) : apiMessages
 
-    const res = await fetch('/api/negotiate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: trimmed, systemPrompt: systemPrompt + (isLast ? '\n\nThis is the final turn. Now give COACHING FEEDBACK: with 3 numbered tips.' : '') }),
-    })
-    const data = await res.json()
-    const reply: string = data.reply ?? 'Something went wrong. Please try again.'
-    const withReply = [...next, { role: 'assistant' as const, content: reply }]
-    setMessages(withReply)
+    // A failed turn puts the user's answer back in the box so nothing they wrote is lost.
+    const restore = () => { setMessages(messages); setInput(answer) }
 
-    if (isLast && reply.includes('COACHING FEEDBACK:')) {
-      const parts = reply.split('COACHING FEEDBACK:')
-      const tipLines = parts[1]?.match(/\d+\..+/g) || []
-      setTips(tipLines.map((t) => t.replace(/^\d+\.\s*/, '')))
+    try {
+      const res = await fetch('/api/negotiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: trimmed, systemPrompt: systemPrompt + (isLast ? '\n\nThis is the final turn. Now give COACHING FEEDBACK: with 3 numbered tips.' : ''), mode: 'interview', requestId: crypto.randomUUID() }),
+      })
+      const pw = await readPaywall(res)
+      if (pw) { restore(); setShowPaywall(true); return }
+      if (!res.ok) throw new Error('request failed')
+      const data = await readStream(res)
+      const reply = String(data.reply ?? '')
+      const withReply = [...next, { role: 'assistant' as const, content: reply }]
+      setMessages(withReply)
+
+      if (isLast && reply.includes('COACHING FEEDBACK:')) {
+        const parts = reply.split('COACHING FEEDBACK:')
+        const tipLines = parts[1]?.match(/\d+\..+/g) || []
+        setTips(tipLines.map((t) => t.replace(/^\d+\.\s*/, '')))
+      }
+
+      setTurn(newTurn)
+      if (isLast) track('first_value_received', { feature: 'interview_practice' }, { dedupeKey: 'first_value' })
+      ent.refresh()
+    } catch (err) {
+      restore()
+      if (err instanceof PaywallError) { setShowPaywall(true); return }
+      setError(err instanceof Error && err.message.includes('not been charged') ? err.message : 'Something went wrong. You have not been charged — please try again.')
+    } finally {
+      setLoading(false)
     }
-
-    setTurn(newTurn)
-    setLoading(false)
   }
 
   const inp: React.CSSProperties = { height: 40, border: '0.5px solid var(--color-border-secondary)', borderRadius: 8, padding: '0 12px', fontSize: 13, background: '#fff', width: '100%' }
   const lbl: React.CSSProperties = { fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 4 }
 
   if (!started) return (
-    <ProGate><ToolPage title="Interview salary coach" desc="Practice answering salary questions with an AI interviewer, then get specific coaching feedback.">
+    <ToolPage title="Interview salary coach" desc="Practice answering salary questions with an AI interviewer, then get specific coaching feedback.">
+      {showPaywall && (
+        <Paywall reason="interview_practice_limit_reached" source="interview_coach" returnPath="/tools/interview-coach" onClose={() => setShowPaywall(false)}
+          context={{ trialDays: ent.status === 'ready' ? ent.data.trialDays : 0 }} />
+      )}
+      {isFree && (
+        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '0 0 16px', lineHeight: 1.6 }}>
+          {locked
+            ? 'You have used your free practice question and feedback.'
+            : 'Free: one practice question and one personalized feedback response. Pro unlocks the full five-question session.'}
+        </p>
+      )}
+      {error && <div role="alert" style={{ fontSize: 13, color: '#dc2626', marginBottom: 12 }}>{error}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 14, marginBottom: 20 }}>
         <div><div style={lbl}>ROLE</div><input style={inp} placeholder="Product Manager" value={setup.role} onChange={(e) => setSetup({ ...setup, role: e.target.value })} /></div>
         <div><div style={lbl}>TARGET RANGE</div><input style={inp} placeholder="$130K–$150K" value={setup.target} onChange={(e) => setSetup({ ...setup, target: e.target.value })} /></div>
@@ -101,17 +154,21 @@ Keep responses to 2-3 sentences. No stage directions. No quotes around your spee
           </select>
         </div>
       </div>
-      <button onClick={start} disabled={!setup.role || !setup.target || !setup.stage} style={{ height: 38, padding: '0 20px', background: '#141414', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, opacity: (!setup.role || !setup.target || !setup.stage) ? 0.4 : 1 }}>
-        Start coaching session →
+      <button onClick={start} disabled={!locked && (!setup.role || !setup.target || !setup.stage)} style={{ height: 38, padding: '0 20px', background: '#141414', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, opacity: (!locked && (!setup.role || !setup.target || !setup.stage)) ? 0.4 : 1 }}>
+        {locked ? 'Keep practicing — see Pro' : 'Start coaching session →'}
       </button>
-    </ToolPage></ProGate>
+    </ToolPage>
   )
 
   return (
-    <ProGate><div style={{ padding: '24px 32px 80px', maxWidth: 700 }}>
+    <div style={{ padding: '24px 32px 80px', maxWidth: 700 }}>
+      {showPaywall && (
+        <Paywall reason="interview_practice_limit_reached" source="interview_coach" returnPath="/tools/interview-coach" onClose={() => setShowPaywall(false)}
+          context={{ trialDays: ent.status === 'ready' ? ent.data.trialDays : 0 }} />
+      )}
       <div style={{ marginBottom: 16 }}>
         <h1 style={{ fontSize: 18, fontWeight: 500 }}>Interview salary coach</h1>
-        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginTop: 4 }}>Question {Math.min(turn + 1, MAX_TURNS)} of {MAX_TURNS} · {setup.role} · {setup.stage}</p>
+        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginTop: 4 }}>{isFree ? 'Free practice' : `Question ${Math.min(turn + 1, MAX_TURNS)} of ${MAX_TURNS}`} · {setup.role} · {setup.stage}</p>
       </div>
 
       <div ref={chatRef} style={{ minHeight: 300, maxHeight: 480, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16, padding: 16, background: 'var(--color-background-secondary)', borderRadius: 12 }}>
@@ -150,6 +207,18 @@ Keep responses to 2-3 sentences. No stage directions. No quotes around your spee
         </div>
       )}
 
+      {error && <div role="alert" style={{ fontSize: 13, color: '#dc2626', marginBottom: 10 }}>{error}</div>}
+
+      {turn >= MAX_TURNS && isFree && (
+        <div style={{ marginBottom: 16, padding: '16px 18px', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 10, background: 'var(--color-background-secondary)' }}>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Keep practicing.</div>
+          <div style={{ fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.6, marginBottom: 12 }}>That was your free practice question and feedback. Pro unlocks full five-question sessions with detailed feedback.</div>
+          <button onClick={() => setShowPaywall(true)} style={{ minHeight: 44, background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            Unlock unlimited practice — $20/month
+          </button>
+        </div>
+      )}
+
       {turn < MAX_TURNS && (
         <div style={{ display: 'flex', gap: 8 }}>
           <input style={{ flex: 1, height: 40, border: '0.5px solid var(--color-border-secondary)', borderRadius: 8, padding: '0 12px', fontSize: 13, background: '#fff' }} placeholder="Your answer…" value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send() } }} disabled={loading} />
@@ -158,6 +227,6 @@ Keep responses to 2-3 sentences. No stage directions. No quotes around your spee
           </button>
         </div>
       )}
-    </div></ProGate>
+    </div>
   )
 }

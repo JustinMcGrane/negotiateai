@@ -2,26 +2,13 @@
 import { useState, useRef, useEffect, Suspense } from 'react'
 import { Send, Briefcase, Sparkles, ChevronDown, ChevronUp, Brain, Paperclip, FileText, X, Download, BookmarkCheck, Columns2, ClipboardList } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
-import { UpgradeModal } from '@/components/negotiate/UpgradeModal'
+import { Paywall } from '@/components/negotiate/Paywall'
 import posthog from 'posthog-js'
+import { readStream, readPaywall, PaywallError } from '@/lib/readStream'
+import { track } from '@/lib/analytics'
+import type { PaywallReason } from '@/lib/entitlements/policy'
 
-type Message = { role: 'user' | 'assistant'; content: string }
-
-async function readStream(res: Response): Promise<Record<string, unknown>> {
-  const reader = res.body?.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  while (reader) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-  }
-  const marker = buffer.lastIndexOf('\n\nRESULT:')
-  if (marker !== -1) return JSON.parse(buffer.slice(marker + 9))
-  const errMarker = buffer.lastIndexOf('\n\nERROR:')
-  if (errMarker !== -1) throw new Error(buffer.slice(errMarker + 8))
-  throw new Error('No result in stream')
-}
+type Message = { role: 'user' | 'assistant'; content: string; locked?: boolean }
 
 function looksLikeResume(text: string) {
   // Must contain actual resume section headings as standalone lines (not just mentioned in prose)
@@ -30,8 +17,6 @@ function looksLikeResume(text: string) {
   const headingLines = lines.filter(l => SECTION_HEADINGS.some(h => l === h || l === h + ':'))
   return headingLines.length >= 2 && text.length > 400
 }
-
-const FREE_LIMIT = 10
 
 function getFreeIntro(firstName?: string | null) {
   const hey = firstName ? `Hey ${firstName}!` : `Hey!`
@@ -77,8 +62,10 @@ function RecruiterPageInner() {
   const [loading, setLoading] = useState(false)
   const [used, setUsed] = useState(0)
   const [limitReached, setLimitReached] = useState(false)
-  const [upgradeHook, setUpgradeHook] = useState<string | undefined>()
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+  const [limit, setLimit] = useState<number | null>(null)
+  const [paywall, setPaywall] = useState<{ reason: PaywallReason; source: string } | null>(null)
+  const [guestLimit, setGuestLimit] = useState(false)
+  const [sendError, setSendError] = useState('')
   const [isPro, setIsPro] = useState(false)
   const [memory, setMemory] = useState<Record<string, string>>({})
   const [showMemory, setShowMemory] = useState(false)
@@ -109,6 +96,23 @@ function RecruiterPageInner() {
   const isProRef = useRef(isPro)
 
   useEffect(() => { messagesRef.current = messages }, [messages])
+
+  // The server is the source of truth for plan and remaining messages (persists across refresh and sign-in).
+  useEffect(() => {
+    fetch('/api/entitlements', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        const f = d?.features?.sarah_chat
+        if (!d?.authenticated || !f) return
+        setIsPro(d.isPro === true)
+        if (!d.isPro) {
+          setUsed(f.used ?? 0)
+          setLimit(f.limit ?? null)
+          if (f.allowed === false) setLimitReached(true)
+        }
+      })
+      .catch(() => {})
+  }, [])
   useEffect(() => { isProRef.current = isPro }, [isPro])
 
   // Persist conversation across navigation
@@ -197,7 +201,7 @@ function RecruiterPageInner() {
     if (!initialized || !isCheckin || checkinTriggered) return
     setCheckinTriggered(true)
     const checkinMsg = "I'd like to do my quarterly check-in. Can you help me review my progress and update my career strategy?"
-    setTimeout(() => send(checkinMsg), 500)
+    setTimeout(() => send(checkinMsg, { automated: true }), 500)
   }, [initialized, isCheckin, checkinTriggered]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -294,7 +298,9 @@ function RecruiterPageInner() {
 
   async function exportPDF(content: string) {
     if (!isPro) {
-      setShowUpgradeModal(true)
+      // A locked PDF download is its own paywall. It must never claim the user's messages are used up.
+      track('premium_feature_clicked', { feature: 'resume_download', source: 'chat' })
+      setPaywall({ reason: 'resume_download_locked', source: 'chat_pdf' })
       return
     }
     setExportLoading(true)
@@ -343,7 +349,7 @@ function RecruiterPageInner() {
     } catch {}
   }
 
-  async function send(text?: string) {
+  async function send(text?: string, opts: { automated?: boolean } = {}) {
     const content = (text ?? input).trim()
     if (!content || loading || limitReached) return
     const userMsg: Message = { role: 'user', content }
@@ -352,6 +358,15 @@ function RecruiterPageInner() {
     setInput('')
     setLoading(true)
     setSuggestedPrompts([])
+    setSendError('')
+    const requestId = crypto.randomUUID()
+
+    // On any failure the unsent message goes back to the input box and out of the transcript,
+    // so nothing the user typed is lost and failed turns never pollute the conversation history.
+    const restore = () => {
+      setMessages(prev => (prev[prev.length - 1] === userMsg ? prev.slice(0, -1) : prev))
+      if (!opts.automated) setInput(content)
+    }
 
     try {
       const jobContext = jobDescriptionSaved
@@ -364,29 +379,44 @@ function RecruiterPageInner() {
         body: JSON.stringify({
           messages: allMessages,
           resumeContext: resumeText,
+          requestId,
+          automated: opts.automated === true,
           ...(jobContext ? { contextNote: jobContext } : {}),
         }),
       })
 
+      // Server-confirmed limit for a signed-in user.
+      const pw = await readPaywall(res)
+      if (pw) {
+        restore()
+        if (typeof pw.detail.used === 'number') setUsed(pw.detail.used)
+        if (typeof pw.detail.limit === 'number') setLimit(pw.detail.limit)
+        if (pw.reason === 'chat_limit_reached') setLimitReached(true)
+        setPaywall({ reason: pw.reason as PaywallReason, source: 'chat' })
+        return
+      }
+
+      // Visitor (not signed in) reached the free preview limit: invite them to create an account, not to pay.
       if (res.status === 429) {
-        const errData = await res.json().catch(() => ({}))
+        restore()
+        setGuestLimit(true)
         setLimitReached(true)
-        setUsed(FREE_LIMIT)
-        if (errData.upgradeHook) setUpgradeHook(errData.upgradeHook)
-        posthog.capture('upgrade_modal_shown', { feature: 'recruiter' })
-        setShowUpgradeModal(true)
         return
       }
 
       if (!res.ok) {
-        setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I ran into an issue. Please try again in a moment." }])
+        restore()
+        setSendError("Sorry, I ran into an issue. You have not been charged a message — please try again.")
         return
       }
 
       const data = await readStream(res)
 
       if (data.used !== undefined) setUsed(data.used as number)
+      if (typeof data.limit === 'number') setLimit(data.limit)
+      if (!data.isPro && data.remaining === 0) setLimitReached(true)
       posthog.capture('sarah_message_sent', { message_count: data.used ?? 0 })
+      track('first_ai_response_received', { feature: 'sarah_chat' }, { dedupeKey: 'sarah' })
 
       if (data.isPro && !isPro) {
         setIsPro(true)
@@ -403,19 +433,29 @@ function RecruiterPageInner() {
 
       let replyContent = data.content as string
       replyContent = replyContent.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim()
+      const locked = data.locked as { reason?: string } | null
 
       setMessages(prev => {
-        const next = [...prev, { role: 'assistant' as const, content: replyContent }]
-        if (looksLikeResume(replyContent)) {
+        const next = [...prev, { role: 'assistant' as const, content: replyContent, ...(locked ? { locked: true } : {}) }]
+        // Only a complete, unlocked resume is saved. A free preview is never stored as if it were the full document.
+        if (!locked && looksLikeResume(replyContent)) {
           setTimeout(() => saveResume(replyContent, next.length - 1), 0)
         }
         return next
       })
 
+      if (locked) track('premium_feature_clicked', { feature: 'resume_rewrite', source: 'chat_preview' }, { dedupeKey: 'preview' })
       generateFollowUps(replyContent)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      setMessages(prev => [...prev, { role: 'assistant', content: `Error: ${msg}` }])
+      restore()
+      if (err instanceof PaywallError) {
+        if (typeof err.detail.used === 'number') setUsed(err.detail.used)
+        if (err.reason === 'chat_limit_reached') setLimitReached(true)
+        setPaywall({ reason: err.reason as PaywallReason, source: 'chat' })
+      } else {
+        const msg = err instanceof Error ? err.message : ''
+        setSendError(msg && msg.includes('not been charged') ? msg : 'Something went wrong. You have not been charged a message — please try again.')
+      }
     } finally {
       setLoading(false)
     }
@@ -438,7 +478,7 @@ function RecruiterPageInner() {
     el.style.height = Math.min(el.scrollHeight, 120) + 'px'
   }
 
-  const remaining = Math.max(0, FREE_LIMIT - used)
+  const remaining = limit === null ? null : Math.max(0, limit - used)
   const memoryEntries = Object.entries(memory).filter(([, v]) => v)
   const memoryLabels: Record<string, string> = {
     targetRole: 'Target role',
@@ -453,7 +493,15 @@ function RecruiterPageInner() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', maxWidth: 800, margin: '0 auto', padding: '0 24px', overflow: 'hidden' }} data-component="recruiter-page">
-      {showUpgradeModal && <UpgradeModal upgradeHook={upgradeHook} onClose={() => setShowUpgradeModal(false)} />}
+      {paywall && (
+        <Paywall
+          reason={paywall.reason}
+          source={paywall.source}
+          context={{ used, remaining }}
+          returnPath="/recruiter"
+          onClose={() => setPaywall(null)}
+        />
+      )}
       {/* Header */}
       <div style={{ padding: '24px 0 16px', borderBottom: '0.5px solid var(--color-border-tertiary)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -495,9 +543,9 @@ function RecruiterPageInner() {
                 {showMemory ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
               </button>
             )}
-            {used > 0 && !limitReached && !isPro && (
+            {remaining !== null && !limitReached && !isPro && (
               <span style={{ fontSize: 11, color: 'var(--color-text-tertiary)' }}>
-                {remaining} free messages left
+                {remaining} free {remaining === 1 ? 'message' : 'messages'} left
               </span>
             )}
             <Sparkles size={16} color="#f59e0b" />
@@ -568,6 +616,19 @@ function RecruiterPageInner() {
                 }}
                 dangerouslySetInnerHTML={{ __html: renderContent(msg.content) }}
               />
+              {/* Free preview of a full resume: offer the specific upgrade for it */}
+              {msg.role === 'assistant' && msg.locked && (
+                <button
+                  onClick={() => setPaywall({ reason: 'resume_rewrite_locked', source: 'chat_preview' })}
+                  style={{
+                    alignSelf: 'flex-start', minHeight: 40,
+                    background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)', color: '#fff',
+                    border: 'none', borderRadius: 8, padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                  }}
+                >
+                  Unlock my full resume
+                </button>
+              )}
               {/* Resume action buttons */}
               {msg.role === 'assistant' && looksLikeResume(msg.content) && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -853,27 +914,51 @@ function RecruiterPageInner() {
       {/* Input / Limit */}
       {limitReached ? (
         <div style={{ padding: '20px 0 24px', borderTop: '0.5px solid var(--color-border-tertiary)' }}>
-          <button
-            onClick={() => setShowUpgradeModal(true)}
-            style={{
-              width: '100%',
-              background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
-              color: '#fff', border: 'none', borderRadius: 10,
-              padding: '14px 20px', fontSize: 14, fontWeight: 700,
-              cursor: 'pointer', textAlign: 'center',
-            }}
-          >
-            Get Started Free
-          </button>
-          <p style={{ fontSize: 11, color: 'var(--color-text-tertiary)', textAlign: 'center', marginTop: 8 }}>
-            You&apos;ve used your 10 free messages · Upgrade for unlimited access
-          </p>
+          {guestLimit ? (
+            <>
+              <a
+                href="/signup?intent=salary"
+                style={{
+                  display: 'block', width: '100%', boxSizing: 'border-box',
+                  background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
+                  color: '#fff', borderRadius: 10, padding: '14px 20px', fontSize: 14, fontWeight: 700,
+                  textAlign: 'center', textDecoration: 'none',
+                }}
+              >
+                Create a free account to keep going
+              </a>
+              <p style={{ fontSize: 11, color: 'var(--color-text-tertiary)', textAlign: 'center', marginTop: 8 }}>
+                You&apos;ve reached the preview limit. A free account saves your conversation.
+              </p>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => setPaywall({ reason: 'chat_limit_reached', source: 'chat_limit_bar' })}
+                style={{
+                  width: '100%', minHeight: 48,
+                  background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
+                  color: '#fff', border: 'none', borderRadius: 10,
+                  padding: '14px 20px', fontSize: 14, fontWeight: 700,
+                  cursor: 'pointer', textAlign: 'center',
+                }}
+              >
+                Continue with Sarah — $20/month
+              </button>
+              <p style={{ fontSize: 11, color: 'var(--color-text-tertiary)', textAlign: 'center', marginTop: 8 }}>
+                {limit !== null ? `You've used your ${limit} free ${limit === 1 ? 'message' : 'messages'}.` : "You've used your free messages."} Your conversation is still here.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <div style={{ padding: '12px 0 24px' }}>
           <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" style={{ display: 'none' }} onChange={handleFileUpload} />
           {uploadError && (
             <div style={{ fontSize: 12, color: '#ef4444', marginBottom: 8 }}>{uploadError}</div>
+          )}
+          {sendError && (
+            <div role="alert" style={{ fontSize: 12, color: '#ef4444', marginBottom: 8 }}>{sendError}</div>
           )}
           {resumeFilename && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, background: 'rgba(102,126,234,0.08)', border: '0.5px solid rgba(102,126,234,0.3)', borderRadius: 8, padding: '6px 10px', width: 'fit-content' }}>

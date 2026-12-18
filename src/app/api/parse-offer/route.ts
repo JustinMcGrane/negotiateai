@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
+import { proGateResponse } from '@/lib/entitlements/server'
 
 export const maxDuration = 60
 
@@ -11,6 +12,8 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const gate = await proGateResponse(user.id, 'negotiation_tools')
+    if (gate) return gate
 
     const { text } = await req.json()
 

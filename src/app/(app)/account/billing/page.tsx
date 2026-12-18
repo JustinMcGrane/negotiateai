@@ -3,11 +3,13 @@ import { useState, useEffect } from 'react'
 import { Check } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { startCheckout } from '@/lib/checkout'
+import { useEntitlements } from '@/lib/entitlements/client'
 
 export default function BillingPage() {
   const [loading, setLoading] = useState<string | null>(null)
   const [currentPlan, setCurrentPlan] = useState<string | null>(null)
   const [checkoutError, setCheckoutError] = useState('')
+  const ent = useEntitlements()
 
   useEffect(() => {
     createClient().auth.getUser().then(async ({ data }) => {
@@ -24,13 +26,23 @@ export default function BillingPage() {
     if (err) { setCheckoutError(err); setLoading(null) }
   }
 
+  const chatLimit = (ent.status === 'ready' ? ent.data.features.sarah_chat?.limit : null) ?? 5
+  const trialDays = ent.status === 'ready' ? ent.data.trialDays : 0
+
   const plans = [
     {
       key: 'free',
       name: 'Free',
       price: '$0',
-      sub: 'Forever free',
-      features: ['10 messages with Sarah (lifetime)', '1 resume analysis', '1 cover letter', 'All calculators (salary, equity, raise, paycheck)'],
+      sub: 'Free, no credit card needed',
+      features: [
+        `${chatLimit} coaching ${chatLimit === 1 ? 'message' : 'messages'} with Sarah`,
+        '1 resume analysis: ATS estimate, strengths, missing keywords, 3 rewritten example bullets',
+        '1 cover letter preview',
+        'Track up to 3 job applications',
+        'Salary, paycheck and cost calculators, plus a few equity and compensation runs each month',
+        '1 interview practice question with feedback',
+      ],
       cta: 'Current plan',
       disabled: true,
       priceId: '',
@@ -39,8 +51,17 @@ export default function BillingPage() {
       key: 'pro',
       name: 'Pro',
       price: '$20',
-      sub: '/month · Cancel anytime',
-      features: ['Unlimited conversations with Sarah', 'Resume builder with AI feedback & ATS scoring', 'Job tracker to manage your entire search', 'Offer evaluator & counter-offer builder', 'Equity calculator & total comp breakdown', 'Negotiation playbook & raise builder', 'Cover letter generator'],
+      sub: trialDays > 0 ? `/month after a ${trialDays}-day free trial · Cancel anytime` : '/month · Cancel anytime',
+      features: [
+        'Unlimited conversations with Sarah',
+        'Complete resume rewrites, job-specific tailoring and PDF download',
+        'Unlimited resume analyses and cover letters',
+        'Unlimited job application tracking and job search',
+        'Offer evaluator, counter-offer builder, negotiation playbook and raise builder',
+        'Full interview and negotiation practice with detailed feedback',
+        'Career planning, promotion and annual review tools',
+        'Full equity and compensation analysis',
+      ],
       cta: 'Upgrade to Pro Now',
       disabled: false,
       priceId: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID || '',
@@ -51,7 +72,7 @@ export default function BillingPage() {
   return (
     <div style={{ padding: '32px 32px 80px', maxWidth: 860 }}>
       <h1 style={{ fontSize: 18, fontWeight: 500, marginBottom: 8 }}>Billing &amp; plans</h1>
-      <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 32 }}>Start free — upgrade to Pro for unlimited access.</p>
+      <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 32 }}>Start free. Upgrade to Pro when you want unlimited coaching and the complete resume and career tools.</p>
 
       {checkoutError && <p role="alert" style={{ fontSize: 13, color: '#dc2626', marginBottom: 16, lineHeight: 1.5 }}>{checkoutError}</p>}
 
