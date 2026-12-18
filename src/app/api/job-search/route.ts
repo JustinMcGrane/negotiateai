@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { proGateResponse } from '@/lib/entitlements/server'
 
 type JSearchJob = {
   job_title?: string
@@ -58,6 +59,8 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const gate = await proGateResponse(user.id, 'job_search')
+    if (gate) return gate
 
     const { query, location, jobType, datePosted } = await req.json()
     const apiKey = process.env.RAPIDAPI_KEY

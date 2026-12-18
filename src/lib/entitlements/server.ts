@@ -145,3 +145,10 @@ export function trialDaysForPrice(priceId: string | null | undefined): number {
   const trialPrice = process.env.STRIPE_PRO_TRIAL_PRICE_ID
   return trialPrice && priceId && priceId === trialPrice ? PRO_TRIAL_DAYS : 0
 }
+
+// One-line guard for Pro-only API routes. Returns a 403 paywall response for free users, otherwise null.
+export async function proGateResponse(userId: string, feature: FeatureId): Promise<Response | null> {
+  const ctx = await getEntitlementContext(userId)
+  if (ctx.plan === 'pro') return null
+  return Response.json({ error: 'paywall', feature, reason: FEATURES[feature].reason }, { status: 403 })
+}

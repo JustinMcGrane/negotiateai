@@ -1,22 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
+import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
 
 export const maxDuration = 60
 
 function getClient() { return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) }
-
-async function trackUsage(feature: string) {
-  try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-    const period = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
-    const svc = createServiceClient()
-    const { data } = await svc.from('usage_tracking').select('count').eq('user_id', user.id).eq('feature', feature).eq('period', period).single()
-    await svc.from('usage_tracking').upsert({ user_id: user.id, feature, period, count: (data?.count ?? 0) + 1 }, { onConflict: 'user_id,feature,period' })
-  } catch {}
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,10 +13,18 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { data: profileData } = await supabase.from('profiles').select('plan').eq('id', user.id).single()
-    if (!['pro', 'elite'].includes((profileData?.plan ?? '').toLowerCase())) return NextResponse.json({ error: 'Pro subscription required' }, { status: 403 })
+    const ctx = await getEntitlementContext(user.id)
+    const decision = await canUseFeature(ctx, 'calculator_equity')
+    if (!decision.allowed) return NextResponse.json(paywallResponseBody('calculator_equity', decision), { status: 403 })
+    const isPro = ctx.plan === 'pro'
 
-    const { type, amount, valuation, strikePrice, vestingSchedule, stage } = await req.json()
+    const body = await req.json().catch(() => ({}))
+    const { type, amount, valuation, strikePrice, vestingSchedule, stage } = body
+    // Invalid submissions are rejected before anything is charged.
+    if (!type || !(Number(amount) > 0) || !(Number(valuation) > 0)) {
+      return NextResponse.json({ error: 'invalid_input', message: 'Enter the grant amount and company valuation to continue.' }, { status: 400 })
+    }
+    const requestId = typeof body.requestId === 'string' ? body.requestId.slice(0, 80) : undefined
 
     const prompt = `You are a startup equity expert. Return ONLY valid JSON.
 
@@ -66,12 +63,26 @@ Return this JSON (dollar values as integers):
           }
           const match = fullText.match(/\{[\s\S]*\}/)
           if (!match) throw new Error('No JSON in response')
-          trackUsage('equity-model')
-          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify(JSON.parse(match[0]))))
+          const parsed = JSON.parse(match[0])
+          if (typeof parsed.conservative !== 'number' || typeof parsed.base !== 'number' || typeof parsed.optimistic !== 'number') {
+            throw new Error('incomplete result')
+          }
+          const recorded = await recordSuccessfulUsage(ctx, 'calculator_equity', { requestId })
+          if (!recorded.ok) {
+            controller.enqueue(new TextEncoder().encode('\n\nPAYWALL:' + JSON.stringify(paywallResponseBody('calculator_equity', { reason: 'advanced_calculator_locked', used: recorded.used, limit: recorded.limit, remaining: 0 }))))
+            controller.close()
+            return
+          }
+          // Free: the three scenario values. Pro adds likelihood, written assessment and questions to ask.
+          const remaining = isPro || recorded.limit === null ? null : Math.max(0, recorded.limit - recorded.used)
+          const out = isPro
+            ? { ...parsed, remaining }
+            : { conservative: parsed.conservative, base: parsed.base, optimistic: parsed.optimistic, locked: true, remaining }
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify(out)))
           controller.close()
         } catch (err) {
           console.error('[equity-model] error:', err)
-          controller.enqueue(new TextEncoder().encode('\n\nERROR:Modeling failed'))
+          controller.enqueue(new TextEncoder().encode('\n\nERROR:Modeling failed. You have not been charged — please try again.'))
           controller.close()
         }
       }

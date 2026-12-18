@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
+import { proGateResponse } from '@/lib/entitlements/server'
 
 export const maxDuration = 60
 
@@ -11,8 +12,8 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    const { data: profile } = await supabase.from('profiles').select('plan').eq('id', user.id).single()
-    if (profile?.plan !== 'elite' && profile?.plan !== 'pro') return NextResponse.json({ error: 'elite_required' }, { status: 403 })
+    const gate = await proGateResponse(user.id, 'career_plan')
+    if (gate) return gate
 
     const { currentRole, targetRole, tenure, strengths, gaps, companySize, timeframe } = await req.json()
 

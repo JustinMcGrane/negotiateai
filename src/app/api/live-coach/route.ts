@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
+import { proGateResponse } from '@/lib/entitlements/server'
 
 export const maxDuration = 60
 
@@ -45,16 +46,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('plan')
-      .eq('id', user.id)
-      .single()
-
-    const isElite = profile?.plan === 'elite' || profile?.plan === 'pro'
-    if (!isElite) {
-      return NextResponse.json({ error: 'elite_required', message: 'Live coaching is a Pro feature.' }, { status: 403 })
-    }
+    const gate = await proGateResponse(user.id, 'negotiation_tools')
+    if (gate) return gate
 
     const { messages, context } = await req.json()
 

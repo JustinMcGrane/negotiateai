@@ -31,6 +31,7 @@ export type FeatureId =
   | 'calculator_comp'
   | 'negotiation_tools'
   | 'career_plan'
+  | 'job_search'
 
 export type UsagePeriod = 'lifetime' | 'monthly'
 
@@ -115,6 +116,8 @@ export const FEATURES: Record<FeatureId, FeatureRule> = {
   // Counter-offer, objections, playbook, offer evaluator, raise builder, roleplay, live coach, etc.
   negotiation_tools: { label: 'Advanced negotiation tools', reason: 'negotiation_tool_locked', access: 'pro' },
   career_plan: { label: 'Career plan and promotion tools', reason: 'career_plan_locked', access: 'pro' },
+  // Calls a paid external jobs API, so it is Pro-only and enforced on the server.
+  job_search: { label: 'Job search', reason: 'general_upgrade', access: 'pro' },
 }
 
 // Free users may keep at most this many job applications. Mirrored in the SQL trigger in
