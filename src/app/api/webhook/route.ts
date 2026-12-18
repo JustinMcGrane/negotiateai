@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createServiceClient } from '@/lib/supabase/server'
+import { isProPlan } from '@/lib/entitlements/policy'
+import { serverTrack } from '@/lib/analytics-server'
 
 function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
 
@@ -26,15 +28,21 @@ export async function POST(req: NextRequest) {
     const supabase = createServiceClient()
 
     // Never downgrade owner account
-    const { data: profileCheck } = await supabase.from('profiles').select('email').eq('stripe_customer_id', customerId).single()
+    const { data: profileCheck } = await supabase.from('profiles').select('id, email, plan').eq('stripe_customer_id', customerId).single()
     const isOwner = profileCheck?.email === 'jmcgrane6@gmail.com'
+    const wasPro = isProPlan(profileCheck?.plan)
 
     if (sub.status === 'active' || sub.status === 'trialing') {
       const priceId = sub.items.data[0]?.price.id
       const plan = priceId === process.env.STRIPE_ELITE_PRICE_ID ? 'elite' : 'pro'
       await supabase.from('profiles').update({ plan }).eq('stripe_customer_id', customerId)
-    } else if (!isOwner && (sub.status === 'canceled' || sub.status === 'unpaid' || sub.status === 'past_due')) {
+      // Count the conversion once: only when the account actually moves from free to paid.
+      if (!wasPro) await serverTrack('subscription_activated', profileCheck?.id, { plan, trial: sub.status === 'trialing' }, event.id)
+    } else if (!isOwner && (sub.status === 'canceled' || sub.status === 'unpaid' || sub.status === 'incomplete_expired')) {
+      // past_due is intentionally NOT downgraded: Stripe keeps retrying the card for several days,
+      // and a temporary card failure should not instantly lock out a paying customer.
       await supabase.from('profiles').update({ plan: 'free' }).eq('stripe_customer_id', customerId)
+      if (wasPro) await serverTrack('subscription_cancelled', profileCheck?.id, { status: sub.status }, event.id)
     }
   }
 
@@ -54,11 +62,21 @@ export async function POST(req: NextRequest) {
     const customerId = typeof session.customer === 'string' ? session.customer : session.customer?.id
 
     if (userId) {
+      const { data: before } = await supabase.from('profiles').select('plan').eq('id', userId).single()
+      // A one-time report purchase must never overwrite an existing Pro/elite plan.
+      const nextPlan = isReport && isProPlan(before?.plan) ? before?.plan : plan
       const { error } = await supabase
         .from('profiles')
-        .update({ plan, ...(customerId ? { stripe_customer_id: customerId } : {}) })
+        .update({ plan: nextPlan, ...(customerId ? { stripe_customer_id: customerId } : {}) })
         .eq('id', userId)
       if (error) console.error('[webhook] Failed to update profile for user', userId, error)
+      else if (!isReport && !isProPlan(before?.plan)) {
+        await serverTrack('subscription_activated', userId, {
+          plan,
+          source_feature: session.metadata?.source ?? null,
+          paywall_reason: session.metadata?.reason ?? null,
+        }, event.id)
+      }
     } else if (customerId) {
       // Guest checkout — account will be created on /upgrade/success.
       // Store stripe_customer_id now so the profile update on account creation can match it.
