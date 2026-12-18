@@ -477,7 +477,7 @@ export default function LandingPage() {
         <div className={s.footerInner}>
           <div className={s.footerTop}>
             <div className={s.footerBrand}>
-              <Image src="/logo.svg" alt="Hayven" width={130} height={36} style={{ objectFit: 'contain', marginBottom: 12 }} />
+              <Image src="/logo.svg" alt="Hayven" width={130} height={36} style={{ objectFit: 'contain', marginBottom: 12, marginLeft: -27 }} />
               <div>AI-powered career and salary negotiation tools for professionals who want to get paid what they&apos;re worth.</div>
             </div>
             <div className={s.footerLinks}>
@@ -489,9 +489,9 @@ export default function LandingPage() {
                   ))}
                 </div>
               </div>
-              <div className={s.footerCol}>
+              <div className={`${s.footerCol} ${s.footerColWide}`}>
                 <div className={s.footerColTitle}>TOOLS</div>
-                <div className={s.footerColLinks}>
+                <div className={`${s.footerColLinks} ${s.footerColLinksTwo}`}>
                   {[
                     { href: '/compensation-analyzer', label: 'Compensation Analyzer' },
                     { href: '/negotiation-simulator', label: 'Negotiation Simulator' },
