@@ -25,6 +25,15 @@ export function AuthSidePanel({ intent, className }: { intent: Intent | null; cl
         <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', lineHeight: 1.6, marginTop: 24 }}>
           Pro ($20/month) adds unlimited coaching, complete resume rewrites and PDF download, and the full set of career tools. Upgrade only if you want it.
         </p>
+        {/* Same testimonial as on the homepage. */}
+        <figure style={{ margin: '32px 0 0', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 14, padding: '20px 22px' }}>
+          <blockquote style={{ margin: 0, fontSize: 14, color: 'rgba(255,255,255,0.8)', lineHeight: 1.65, fontStyle: 'italic' }}>
+            &ldquo;I really like that Sarah made my resume analysis experience personalized — it felt like I was actually talking to a real human being and that&apos;s unique. She even created a tailored plan for me to get to my salary goal with outlined steps and a specific plan. This truly helped me feel confident for my next interview. Thanks Hayven!&rdquo;
+          </blockquote>
+          <figcaption style={{ marginTop: 14, fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>
+            <strong style={{ color: 'rgba(255,255,255,0.85)', fontWeight: 600 }}>Israel</strong> &mdash; Software Engineer, Hayven user
+          </figcaption>
+        </figure>
       </div>
     </div>
   )
