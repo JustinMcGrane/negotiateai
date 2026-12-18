@@ -116,7 +116,7 @@ export default function PricingPage() {
                 <li key={t} style={{ display: 'flex', gap: 10 }}><Check size={16} color="#4169E1" style={{ flexShrink: 0, marginTop: 2 }} />{t}</li>
               ))}
             </ul>
-            <Link href="/account/billing" style={{ marginTop: 'auto', textAlign: 'center', fontSize: 15, fontWeight: 700, color: '#fff', textDecoration: 'none', background: '#4169E1', borderRadius: 10, padding: '12px 16px' }}>
+            <Link href="/signup?redirect=/account/billing" style={{ marginTop: 'auto', textAlign: 'center', fontSize: 15, fontWeight: 700, color: '#fff', textDecoration: 'none', background: '#4169E1', borderRadius: 10, padding: '12px 16px' }}>
               Get Pro
             </Link>
           </div>
