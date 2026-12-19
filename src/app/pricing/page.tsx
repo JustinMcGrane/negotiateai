@@ -69,7 +69,7 @@ export default function PricingPage() {
     <div style={{ background: '#fff', minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, Inter, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 
-      <header style={{ borderBottom: '0.5px solid #e5e7eb', padding: '0 32px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, background: '#fff', zIndex: 50 }}>
+      <header className="marketing-header" style={{ borderBottom: '0.5px solid #e5e7eb', padding: '0 32px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, background: '#fff', zIndex: 50 }}>
         <Link href="/" style={{ display: 'flex', alignItems: 'center' }}>
           <Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority />
         </Link>
@@ -124,7 +124,8 @@ export default function PricingPage() {
 
         <section style={{ marginBottom: 64 }}>
           <h2 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: '#0f172a', marginBottom: 20 }}>What is included</h2>
-          <div style={{ overflowX: 'auto', border: '1px solid #e5e7eb', borderRadius: 12 }}>
+          <p className="table-scroll-hint">Swipe sideways to see Free and Pro columns</p>
+          <div className="table-scroll" style={{ overflowX: 'auto', border: '1px solid #e5e7eb', borderRadius: 12 }}>
             <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
                 <tr style={{ background: '#f8fafc' }}>

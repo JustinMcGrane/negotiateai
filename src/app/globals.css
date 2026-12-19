@@ -107,6 +107,97 @@ input:focus, select:focus, textarea:focus { outline: none; }
   .landing-hero-mockup { display: none !important; }
 }
 
+/* Marketing headers: keep logo + Sign in + CTA on one uncramped row */
+@media (max-width: 767px) {
+  header.marketing-header,
+  header.landing-header,
+  header.tool-landing-header,
+  header:has(a[href="/login"]) {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    gap: 8px !important;
+    min-height: 56px;
+  }
+
+  header.marketing-header img[alt="Hayven"],
+  header.landing-header img[alt="Hayven"],
+  header.tool-landing-header img[alt="Hayven"],
+  header:has(a[href="/login"]) img[alt="Hayven"] {
+    width: 112px !important;
+    height: auto !important;
+    max-height: 36px;
+  }
+
+  header.marketing-header a[href="/login"],
+  header.landing-header a[href="/login"],
+  header.tool-landing-header a[href="/login"],
+  header:has(a[href="/login"]) a[href="/login"] {
+    white-space: nowrap !important;
+    flex-shrink: 0;
+    font-size: 13px !important;
+    padding: 6px 8px !important;
+  }
+
+  header.marketing-header a[href="/signup"],
+  header.landing-header a[href="/signup"],
+  header.tool-landing-header a[href="/signup"],
+  header:has(a[href="/login"]) a[href="/signup"] {
+    white-space: nowrap !important;
+    flex-shrink: 0;
+    font-size: 12px !important;
+    padding: 8px 10px !important;
+    gap: 4px !important;
+  }
+
+  header.marketing-header > div:last-child,
+  header.landing-header > div:last-child,
+  header.tool-landing-header > div:last-child,
+  header:has(a[href="/login"]) > div:last-child {
+    flex-shrink: 0;
+    gap: 4px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  header.marketing-header a[href="/signup"] svg,
+  header.landing-header a[href="/signup"] svg,
+  header.tool-landing-header a[href="/signup"] svg,
+  header:has(a[href="/login"]) a[href="/signup"] svg {
+    display: none;
+  }
+}
+
+/* Horizontal table scroll + mobile cue */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.table-scroll-hint {
+  display: none;
+  font-size: 12px;
+  color: #64748b;
+  margin: 0 0 8px;
+}
+
+@media (max-width: 767px) {
+  .table-scroll-hint {
+    display: block;
+  }
+
+  .table-scroll {
+    background:
+      linear-gradient(to right, #fff 30%, rgba(255, 255, 255, 0)),
+      linear-gradient(to left, #fff 30%, rgba(255, 255, 255, 0)) 100% 0,
+      radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.14), rgba(15, 23, 42, 0)),
+      radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.14), rgba(15, 23, 42, 0)) 100% 0;
+    background-repeat: no-repeat;
+    background-size: 28px 100%, 28px 100%, 12px 100%, 12px 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+}
+
 @media print {
   .no-print { display: none !important; }
   .print-only { display: block !important; }

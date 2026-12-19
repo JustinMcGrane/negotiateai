@@ -89,13 +89,13 @@ export function TemplatesTabs() {
       </div>
 
       {tab === 'resumes' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 24 }}>
           {resumeTemplates.map((t, i) => <ResumeCard key={i} t={t} i={i} />)}
         </div>
       )}
 
       {tab === 'cover-letters' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 24 }}>
           {coverLetterTemplates.map((t, i) => <CoverLetterCard key={i} t={t} />)}
         </div>
       )}

@@ -115,7 +115,7 @@ const organizationSchema = {
   ],
   contactPoint: {
     '@type': 'ContactPoint',
-    email: 'GetHayven@gmail.com',
+    email: 'hello@gethayven.com',
     contactType: 'customer support',
   },
 }
@@ -188,7 +188,7 @@ export default function LandingPage() {
       </div>
 
       {/* Header */}
-      <header className={`landing-header ${s.header}`}>
+      <header className={`landing-header marketing-header ${s.header}`}>
         <Link href="/" className={s.headerLogo}>
           <Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority />
         </Link>
@@ -545,7 +545,7 @@ export default function LandingPage() {
               </div>
               <div className={s.footerCol}>
                 <div className={s.footerColTitle}>SUPPORT</div>
-                <a href="mailto:GetHayven@gmail.com" className={s.footerLink}>GetHayven@gmail.com</a>
+                <a href="mailto:hello@gethayven.com" className={s.footerLink}>hello@gethayven.com</a>
               </div>
             </div>
           </div>

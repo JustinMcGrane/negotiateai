@@ -22,6 +22,7 @@
   font-size: 14px;
   color: #64748b;
   text-decoration: none;
+  white-space: nowrap;
 }
 .getStarted {
   font-size: 14px;
@@ -31,6 +32,7 @@
   padding: 8px 18px;
   border-radius: 8px;
   text-decoration: none;
+  white-space: nowrap;
 }
 .hero {
   background: #0f172a;
@@ -254,9 +256,17 @@
 }
 .tableWrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.tableScrollHint {
+  display: none;
+  font-size: 12px;
+  color: #64748b;
+  margin: 0 0 8px;
 }
 .table {
   width: 100%;
+  min-width: 560px;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -395,8 +405,20 @@
 }
 
 @media (max-width: 768px) {
+  .nav { padding: 0 16px; }
   .hero { padding: 48px 20px 56px; }
   .calcSection, .tableSection, .tableSectionAlt, .faqSection { padding: 64px 20px; }
   .resultsGrid { grid-template-columns: 1fr 1fr; }
   .table { font-size: 13px; }
+  .tableScrollHint { display: block; }
+  .tableWrap {
+    background:
+      linear-gradient(to right, #fff 30%, rgba(255, 255, 255, 0)),
+      linear-gradient(to left, #fff 30%, rgba(255, 255, 255, 0)) 100% 0,
+      radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.14), rgba(15, 23, 42, 0)),
+      radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.14), rgba(15, 23, 42, 0)) 100% 0;
+    background-repeat: no-repeat;
+    background-size: 28px 100%, 28px 100%, 12px 100%, 12px 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
 }
