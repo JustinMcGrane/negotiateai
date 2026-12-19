@@ -14,11 +14,11 @@ import { LandingSarahWidget } from '@/components/negotiate/LandingSarahWidget'
 import { HeroWidget } from '@/components/negotiate/HeroWidget'
 
 export const metadata: Metadata = {
-  title: 'Hayven — Salary Negotiation Coach & Career Tools',
-  description: 'Know your market rate, build your counter-offer, and negotiate with confidence. Free salary negotiation tools, AI career coaching, and resume feedback — start in 60 seconds.',
+  title: 'Hayven AI — Salary Negotiation Coach & Career Tools',
+  description: 'Hayven (gethayven.com): know your market rate, build your counter-offer, and practice negotiating with AI coaching and free salary tools.',
   alternates: { canonical: 'https://www.gethayven.com' },
   openGraph: {
-    title: 'Hayven — Salary Negotiation Coach & Career Tools',
+    title: 'Hayven AI — Salary Negotiation Coach & Career Tools',
     description: 'Know your market rate, build your counter-offer, and negotiate with confidence. Free salary negotiation tools and AI career coaching.',
     url: 'https://www.gethayven.com',
     type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Hayven — Salary Negotiation Coach & Career Tools',
+    title: 'Hayven AI — Salary Negotiation Coach & Career Tools',
     description: 'Know your market rate, counter any offer, and negotiate your next raise. Free to start.',
     images: ['/opengraph-image'],
   },
