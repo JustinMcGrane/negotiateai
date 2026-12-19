@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Marketing Manager Resume Examples & Tips | Hayven',
-  description: 'Marketing manager resume examples that get interviews. Learn what metrics to include, how to write bullets that prove ROI, and what hiring managers actually want to see.',
+  title: 'Marketing Manager Resume Examples: Senior & Growth',
+  description: 'Marketing manager resume examples for senior, business, and growth marketing roles. See which metrics to include and bullets that prove ROI.',
   alternates: { canonical: 'https://www.gethayven.com/blog/marketing-manager-resume' },
   openGraph: {
     type: 'article',
