@@ -120,7 +120,7 @@ export default function ResumeBuilderPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }} />
 
       {/* Header */}
-      <header className={s.header}>
+      <header className={`${s.header} marketing-header`}>
         <Link href="/" className={s.headerLogo}>
           <Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority />
         </Link>
@@ -249,7 +249,7 @@ export default function ResumeBuilderPage() {
 
       {/* How to improve your resume with AI */}
       <section style={{ background: '#f8fafc', borderTop: '0.5px solid #e5e7eb', borderBottom: '0.5px solid #e5e7eb', padding: '72px 24px' }}>
-        <div style={{ maxWidth: 1040, margin: '0 auto', display: 'grid', gridTemplateColumns: '1fr 420px', gap: 64, alignItems: 'center' }}>
+        <div className={s.aiSplit}>
           <div>
             <p style={{ fontSize: 13, fontWeight: 700, color: '#64748b', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>Powered by AI</p>
             <h2 style={{ fontSize: 'clamp(24px, 3vw, 36px)', fontWeight: 800, letterSpacing: '-0.02em', color: '#0f172a', marginBottom: 12, lineHeight: 1.15 }}>
@@ -311,7 +311,7 @@ export default function ResumeBuilderPage() {
 
       {/* Article + Sidebar */}
       <section style={{ background: '#f8fafc', borderTop: '0.5px solid #e5e7eb', borderBottom: '0.5px solid #e5e7eb', padding: '72px 24px' }}>
-        <div style={{ maxWidth: 1040, margin: '0 auto', display: 'grid', gridTemplateColumns: '1fr 300px', gap: 56, alignItems: 'start' }}>
+        <div className={s.articleSplit}>
           <div>
             <h2 style={{ fontSize: 'clamp(22px, 3vw, 32px)', fontWeight: 800, letterSpacing: '-0.02em', color: '#0f172a', marginBottom: 24 }}>
               How to write a resume that actually gets interviews
@@ -324,7 +324,7 @@ export default function ResumeBuilderPage() {
             <h3 style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', margin: '32px 0 12px' }}>The top of your resume is the most valuable real estate</h3>
             <p style={{ fontSize: 15, color: '#475569', lineHeight: 1.85, marginBottom: 20 }}>Recruiters stop when they&apos;ve seen enough — usually within the first third of the first page. Your summary, your most recent role title, and your first two or three bullets carry disproportionate weight. Lead with your strongest accomplishment. Don&apos;t save the best for last.</p>
           </div>
-          <div style={{ position: 'sticky', top: 80 }}>
+          <div className={s.articleAside}>
             <div style={{ background: '#fff', border: '0.5px solid #e5e7eb', borderRadius: 14, padding: 28 }}>
               <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 16 }}>By the numbers</div>
               {[

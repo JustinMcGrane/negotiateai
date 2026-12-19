@@ -62,7 +62,7 @@ export default function SalaryToHourlyCalculator() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
 
       {/* Nav */}
-      <header className={s.nav}>
+      <header className={`${s.nav} marketing-header`}>
         <Link href="/" className={s.navBrand}>Hayven</Link>
         <div className={s.navActions}>
           <Link href="/login" className={s.signIn}>Sign in</Link>
@@ -185,7 +185,8 @@ export default function SalaryToHourlyCalculator() {
         <div className={s.tableInner}>
           <h2 className={s.sectionTitle}>Annual salary to hourly rate chart</h2>
           <p className={s.sectionDesc}>Based on 40 hours per week, 52 weeks per year.</p>
-          <div className={s.tableWrap}>
+          <p className={s.tableScrollHint}>Swipe sideways to see Daily and the other columns</p>
+          <div className={`${s.tableWrap} table-scroll`}>
             <table className={s.table}>
               <thead className={s.thead}>
                 <tr>
@@ -221,7 +222,8 @@ export default function SalaryToHourlyCalculator() {
         <div className={s.tableInner}>
           <h2 className={s.sectionTitle}>Hourly to annual salary chart</h2>
           <p className={s.sectionDesc}>Based on 40 hours per week, 52 weeks per year.</p>
-          <div className={s.tableWrap}>
+          <p className={s.tableScrollHint}>Swipe sideways to see Daily and the other columns</p>
+          <div className={`${s.tableWrap} table-scroll`}>
             <table className={s.table}>
               <thead className={s.theadAlt}>
                 <tr>

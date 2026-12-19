@@ -83,7 +83,7 @@ export default function AccountPage() {
     const supabase = createClient()
     await supabase.auth.signOut()
     setDeleteLoading(false)
-    setDeleteMsg('To complete account deletion, email GetHayven@gmail.com')
+    setDeleteMsg('To complete account deletion, email hello@gethayven.com')
   }
 
   const planLabel = { free: 'Free', pro: 'Professional', elite: 'Elite', report: 'Report' }[profile?.plan || 'free'] || 'Free'
