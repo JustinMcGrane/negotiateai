@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Financial Analyst Resume: Examples & Tips That Get Interviews | Hayven',
+  title: 'Financial Analyst Resume Examples & Tips | Hayven',
   description: 'Write a financial analyst resume that gets callbacks. Real examples, the right metrics to include, and how to structure your finance experience to stand out.',
   alternates: { canonical: 'https://www.gethayven.com/blog/financial-analyst-resume' },
   openGraph: {

@@ -2,6 +2,13 @@ export function GET() {
   const body = `User-agent: *
 Allow: /
 
+# Public resume SEO pages. These must stay crawlable even though the
+# private /resume app route is disallowed below.
+Allow: /resume-builder
+Allow: /resume-coach
+Allow: /resume-templates
+Allow: /resume-skills
+
 # Auth pages
 Disallow: /login
 Disallow: /signup
@@ -14,7 +21,10 @@ Disallow: /dashboard
 Disallow: /account
 Disallow: /progress
 Disallow: /jobs
-Disallow: /resume
+# Private resume app only. A bare "Disallow: /resume" prefix-matches
+# public /resume-* SEO URLs, so the rule is narrowed to the app route.
+Disallow: /resume$
+Disallow: /resume/
 Disallow: /goals
 Disallow: /team
 Disallow: /development

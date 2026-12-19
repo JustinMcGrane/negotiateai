@@ -11,11 +11,13 @@ export const metadata: Metadata = {
     description: 'Step-by-step guide to negotiating your salary. Market research, counter-offer strategies, negotiation scripts, and email templates.',
     url: 'https://www.gethayven.com/salary-negotiation',
     type: 'article',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Salary Negotiation: The Complete Guide | Hayven',
     description: 'Learn how to negotiate salary with confidence — market research, counter-offer scripts, email templates, and objection handling.',
+    images: ['/opengraph-image'],
   },
 }
 

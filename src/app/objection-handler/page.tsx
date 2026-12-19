@@ -11,11 +11,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Salary Objection Handler — Beat Recruiter Pushback | Hayven',
     description: 'Word-for-word scripts for every recruiter objection — "the offer is firm," "we\'re at budget," and more.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Salary Negotiation Objection Handler | Hayven',
     description: 'Know exactly what to say when they push back. Handle every salary negotiation objection.',
+    images: ['/opengraph-image'],
   },
 }
 

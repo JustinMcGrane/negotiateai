@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'What Does a Career Coach Do? (And Do You Actually Need One?) | Hayven',
+  title: 'What Does a Career Coach Do? | Hayven',
   description: 'Career coaches cost $200–$500/hr. Here\'s what they actually do, when it\'s worth it, and how AI tools give you the same help for free.',
   alternates: { canonical: 'https://www.gethayven.com/blog/what-does-a-career-coach-do' },
   openGraph: {

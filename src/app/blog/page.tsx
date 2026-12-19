@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     url: 'https://www.gethayven.com/blog',
     siteName: 'Hayven',
     type: 'website',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
 }
 

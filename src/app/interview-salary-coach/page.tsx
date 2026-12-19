@@ -11,11 +11,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Salary Expectations in an Interview: What to Say | Hayven',
     description: 'Don\'t freeze when they ask about salary. Get the exact script to deflect, anchor, and stay in control.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Interview Salary Coach | Hayven',
     description: 'Know exactly what to say when they ask about salary. Deflect, anchor, and negotiate from strength.',
+    images: ['/opengraph-image'],
   },
 }
 

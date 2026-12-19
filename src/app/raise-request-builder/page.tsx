@@ -5,17 +5,19 @@ import { ArrowRight, CheckCircle, FileText, TrendingUp, Award } from 'lucide-rea
 import { LandingNav } from '@/components/negotiate/LandingNav'
 
 export const metadata: Metadata = {
-  title: 'How to Ask for a Raise — Script, Talking Points & Email Template | Hayven',
+  title: 'Raise Request Builder: Scripts & Email | Hayven',
   description: 'Build a raise request your manager can\'t ignore. Get market data for your role, your accomplishments framed as business value, and the exact script for the conversation. Free.',
   alternates: { canonical: 'https://www.gethayven.com/raise-request-builder' },
   openGraph: {
-    title: 'How to Ask for a Raise — Script, Talking Points & Template | Hayven',
+    title: 'Raise Request Builder: Scripts & Email | Hayven',
     description: 'Build a raise request your manager can\'t ignore — market data, impact framing, and the exact script.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'How to Ask for a Raise | Hayven',
     description: 'Build a compelling raise request with data, talking points, and the exact script to ask for more.',
+    images: ['/opengraph-image'],
   },
 }
 

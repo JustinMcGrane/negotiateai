@@ -4,17 +4,19 @@ import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'Free Resume Templates — ATS-Friendly, Modern & Professional | Hayven',
+  title: 'Free ATS-Friendly Resume Templates | Hayven',
   description: 'Download free resume templates built for ATS compatibility. Modern, professional, and executive designs with AI-powered feedback and bullet rewrites. Free to start.',
   alternates: { canonical: 'https://www.gethayven.com/resume-templates' },
   openGraph: {
     title: 'Free Resume Templates — ATS-Friendly | Hayven',
     description: 'Modern, professional, and executive resume templates with AI scoring and bullet rewrites.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Resume Templates | Hayven',
     description: 'Free ATS-friendly resume templates with AI-powered feedback.',
+    images: ['/opengraph-image'],
   },
 }
 

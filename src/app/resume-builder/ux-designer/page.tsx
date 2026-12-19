@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: 'UX Designer Resume — AI Builder & Templates | Hayven',
   description: 'Build a UX designer resume that gets interviews. AI-powered ATS scoring, bullet rewrites, and design-specific keyword analysis. Free to start.',
   alternates: { canonical: 'https://www.gethayven.com/resume-builder/ux-designer' },
-  openGraph: { title: 'UX Designer Resume Builder | Hayven', description: 'AI resume builder for UX designers. ATS scoring, bullet rewrites, and design templates.' },
+  openGraph: { title: 'UX Designer Resume Builder | Hayven', description: 'AI resume builder for UX designers. ATS scoring, bullet rewrites, and design templates.', images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }] },
 }
 
 const bullets = {

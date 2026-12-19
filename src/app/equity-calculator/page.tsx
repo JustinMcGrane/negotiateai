@@ -11,11 +11,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Stock Option & RSU Calculator — Free | Hayven',
     description: 'Calculate what your equity is worth at any exit valuation. Free tool for tech employees and job seekers.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Stock Option & RSU Calculator | Hayven',
     description: 'Calculate what your stock options and RSUs are actually worth today and at exit. Free equity calculator.',
+    images: ['/opengraph-image'],
   },
 }
 

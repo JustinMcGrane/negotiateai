@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Salary Guides by Role | Hayven',
     description: 'Explore salary data and negotiation tips for dozens of roles.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
 }
 

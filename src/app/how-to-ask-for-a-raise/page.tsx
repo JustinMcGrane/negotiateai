@@ -11,11 +11,13 @@ export const metadata: Metadata = {
     description: 'Step-by-step guide to asking for a raise — when to ask, how much, what to say, and how to handle every response from your manager.',
     url: 'https://www.gethayven.com/how-to-ask-for-a-raise',
     type: 'article',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'How to Ask for a Raise: Complete Guide | Hayven',
     description: 'When to ask, how much to request, scripts that work, and how to handle rejection — the complete guide to getting a raise.',
+    images: ['/opengraph-image'],
   },
 }
 

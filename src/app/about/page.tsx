@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'About Hayven — AI-Powered Salary Negotiation',
     description: 'Hayven helps professionals stop leaving money on the table. AI-powered tools for market rates, counter-offers, and negotiation practice.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
 }
 

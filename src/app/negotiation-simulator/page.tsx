@@ -5,17 +5,19 @@ import { ArrowRight, CheckCircle, Mic, BarChart2, RefreshCw } from 'lucide-react
 import { LandingNav } from '@/components/negotiate/LandingNav'
 
 export const metadata: Metadata = {
-  title: 'Salary Negotiation Practice — AI Roleplay & Scored Feedback | Hayven',
+  title: 'Salary Negotiation Practice with AI | Hayven',
   description: 'Practice negotiating before the real call. Run realistic scenarios against an AI recruiter, get scored feedback on every response, and walk in knowing exactly what to say.',
   alternates: { canonical: 'https://www.gethayven.com/negotiation-simulator' },
   openGraph: {
-    title: 'Salary Negotiation Practice — AI Roleplay & Scored Feedback | Hayven',
+    title: 'Salary Negotiation Practice with AI | Hayven',
     description: 'Practice against an AI recruiter before the real call. Scored feedback on every response. Free.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Salary Negotiation Practice Tool | Hayven',
     description: 'Practice salary negotiation with an AI coach. Run real scenarios, get feedback, and build confidence.',
+    images: ['/opengraph-image'],
   },
 }
 

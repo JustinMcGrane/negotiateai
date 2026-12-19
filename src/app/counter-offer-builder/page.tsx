@@ -11,11 +11,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Counter Offer Letter Generator — Script & Email Template | Hayven',
     description: 'Get the exact words to counter any job offer — email template, call script, and the right number to ask for.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Counter Offer Letter Generator | Hayven',
     description: 'Build a compelling counter-offer in minutes. Get the exact script, the right number, and the reasoning to back it up.',
+    images: ['/opengraph-image'],
   },
 }
 

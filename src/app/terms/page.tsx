@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Terms of Service | Hayven',
-  description: 'Terms of Service for Hayven.',
+  description: 'Hayven Terms of Service covering accounts, monthly subscriptions, acceptable use, AI-generated content, and limits of liability.',
   alternates: { canonical: 'https://www.gethayven.com/terms' },
 }
 
