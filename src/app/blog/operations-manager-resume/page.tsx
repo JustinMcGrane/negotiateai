@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Operations Manager Resume: Examples & Tips That Get Interviews | Hayven',
+  title: 'Operations Manager Resume Examples & Tips | Hayven',
   description: 'Write an operations manager resume that gets callbacks. Real examples, the right metrics to include, and how to structure your ops experience to stand out.',
   alternates: { canonical: 'https://www.gethayven.com/blog/operations-manager-resume' },
   openGraph: {

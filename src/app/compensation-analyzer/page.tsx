@@ -11,11 +11,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Salary Market Rate Tool — See What You Should Be Earning | Hayven',
     description: 'Find out if you\'re underpaid in 60 seconds. Get your salary range by role, city, and level. Free.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Salary Market Rate Tool | Hayven',
     description: 'Find out exactly what you should be earning. See your market rate at every percentile by role, location, and experience.',
+    images: ['/opengraph-image'],
   },
 }
 

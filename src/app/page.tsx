@@ -22,11 +22,13 @@ export const metadata: Metadata = {
     description: 'Know your market rate, build your counter-offer, and negotiate with confidence. Free salary negotiation tools and AI career coaching.',
     url: 'https://www.gethayven.com',
     type: 'website',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Hayven — Salary Negotiation Coach & Career Tools',
     description: 'Know your market rate, counter any offer, and negotiate your next raise. Free to start.',
+    images: ['/opengraph-image'],
   },
 }
 
@@ -536,7 +538,7 @@ export default function LandingPage() {
               <div className={s.footerCol}>
                 <div className={s.footerColTitle}>LEGAL</div>
                 <div className={s.footerColLinks}>
-                  {[{ href: '/privacy', label: 'Privacy Policy' }, { href: '/terms', label: 'Terms of Service' }].map(({ href, label }) => (
+                  {[{ href: '/privacy', label: 'Privacy Policy' }, { href: '/terms', label: 'Terms of Service' }, { href: '/contact', label: 'Contact' }].map(({ href, label }) => (
                     <Link key={href} href={href} className={s.footerLink}>{label}</Link>
                   ))}
                 </div>

@@ -11,11 +11,13 @@ export const metadata: Metadata = {
     description: 'The coaching $300/hr advisors charge — for free. Salary benchmarking, negotiation strategy, and resume feedback 24/7.',
     url: 'https://www.gethayven.com/ai-career-coach',
     type: 'website',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'AI Career Coach | Hayven',
     description: 'Salary benchmarking, negotiation strategy, resume feedback — personalized AI career coaching, free to start.',
+    images: ['/opengraph-image'],
   },
 }
 

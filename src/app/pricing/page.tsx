@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: 'https://www.gethayven.com/pricing' },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: 'https://www.gethayven.com/pricing' },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: 'https://www.gethayven.com/pricing', images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }] },
 }
 
 const schema = {

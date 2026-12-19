@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Why Most People Never Negotiate Their Salary (And How to Fix It) | Hayven',
+  title: 'Why Most People Never Negotiate Salary | Hayven',
   description: '73% of employers expect a counter-offer. Most candidates never make one. Here\'s the psychology behind why — and the mindset shift that changes everything.',
   alternates: { canonical: 'https://www.gethayven.com/blog/why-professionals-leave-money-on-table' },
   openGraph: {

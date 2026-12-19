@@ -9,6 +9,7 @@ export const metadata: Metadata = {
     description: 'Sarah is your personalized AI career coach. Get salary advice, resume feedback, negotiation coaching, and interview prep — all in one conversation.',
     url: 'https://www.gethayven.com/sarah',
     type: 'website',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
 }
 

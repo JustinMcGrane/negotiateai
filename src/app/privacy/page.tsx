@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | Hayven',
-  description: 'Privacy Policy for Hayven.',
+  description: 'Hayven Privacy Policy: what we collect, how salary and career data is used, which vendors we rely on, and how to request deletion.',
   alternates: { canonical: 'https://www.gethayven.com/privacy' },
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Product Manager Resume: Examples & Tips That Get Interviews | Hayven',
+  title: 'Product Manager Resume Examples & Tips | Hayven',
   description: 'Write a product manager resume that gets callbacks. Real examples, the right metrics to include, and how to frame your PM experience so hiring managers immediately see your impact.',
   alternates: { canonical: 'https://www.gethayven.com/blog/product-manager-resume' },
   openGraph: {

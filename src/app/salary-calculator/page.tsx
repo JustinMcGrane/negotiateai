@@ -3,19 +3,21 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'Salary Calculators: Know Your Worth, Calculate Your Raise | Hayven',
+  title: 'Free Salary Calculators for Your Raise | Hayven',
   description: 'Free salary calculators: raise calculator, salary-to-hourly converter, paycheck calculator, and equity calculator. Plus AI-powered market rate analysis with Sarah.',
   alternates: { canonical: 'https://www.gethayven.com/salary-calculator' },
   openGraph: {
-    title: 'Salary Calculators: Know Your Worth, Calculate Your Raise | Hayven',
+    title: 'Free Salary Calculators for Your Raise | Hayven',
     description: 'Free salary calculators for raises, hourly rates, paychecks, and equity — plus AI market rate analysis.',
     url: 'https://www.gethayven.com/salary-calculator',
     type: 'website',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Salary Calculators | Hayven',
     description: 'Raise calculator, salary-to-hourly, paycheck calculator, equity calculator — and AI market rate analysis.',
+    images: ['/opengraph-image'],
   },
 }
 

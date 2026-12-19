@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: 'Product Manager Resume — AI Builder & Templates | Hayven',
   description: 'Build a product manager resume that gets interviews. AI-powered ATS scoring, bullet rewrites, and PM-specific keyword analysis. Free to start.',
   alternates: { canonical: 'https://www.gethayven.com/resume-builder/product-manager' },
-  openGraph: { title: 'Product Manager Resume Builder | Hayven', description: 'AI resume builder for PMs. ATS scoring, bullet rewrites, and PM-specific templates.' },
+  openGraph: { title: 'Product Manager Resume Builder | Hayven', description: 'AI resume builder for PMs. ATS scoring, bullet rewrites, and PM-specific templates.', images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }] },
 }
 
 const bullets = {

@@ -7,17 +7,19 @@ import { TemplatesTabs } from '@/components/resume-builder/TemplatesTabs'
 import s from './resume-builder.module.css'
 
 export const metadata: Metadata = {
-  title: 'Free AI Resume Builder — ATS Score, Bullet Rewrites & Feedback | Hayven',
+  title: 'Free AI Resume Builder with ATS Score | Hayven',
   description: 'Upload your resume and get a real ATS score, rewritten bullets, and a prioritized fix list in 60 seconds. Used by job seekers who got callbacks at Google, Stripe, and Meta. Free.',
   alternates: { canonical: 'https://www.gethayven.com/resume-builder' },
   openGraph: {
-    title: 'Free AI Resume Builder — ATS Score, Bullet Rewrites & Feedback | Hayven',
+    title: 'Free AI Resume Builder with ATS Score | Hayven',
     description: 'ATS score, rewritten bullets, and a prioritized fix list — free. Results in 60 seconds.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free AI Resume Builder | Hayven',
     description: 'ATS scoring, bullet rewrites, and recruiter-grade feedback — free. Results in 60 seconds.',
+    images: ['/opengraph-image'],
   },
 }
 

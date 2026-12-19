@@ -11,11 +11,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Job Offer Evaluator — Score & Know What to Counter | Hayven',
     description: 'Score any offer 0–100. See what\'s below market and exactly what to push on before you sign.',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Job Offer Evaluator | Hayven',
     description: 'Score any job offer instantly. Get red flags, total comp breakdown, and a clear counter strategy.',
+    images: ['/opengraph-image'],
   },
 }
 

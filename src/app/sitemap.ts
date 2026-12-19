@@ -13,7 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: base, lastModified: D('2026-12-08'), priority: 1.0 },
     { url: `${base}/about`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/pricing`, lastModified: D('2026-12-18'), priority: 0.8 },
-    { url: `${base}/sarah`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/contact`, lastModified: D('2026-12-19'), priority: 0.5 },
 
     // AI coach
     { url: `${base}/ai-career-coach`, lastModified: D('2026-12-08'), priority: 0.9 },

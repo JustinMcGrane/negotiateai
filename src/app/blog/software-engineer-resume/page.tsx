@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Software Engineer Resume: Examples & Tips That Get Interviews | Hayven',
+  title: 'Software Engineer Resume Examples & Tips | Hayven',
   description: 'A software engineer resume that gets interviews. See what to include, what to cut, and how to structure it — with examples for every level.',
   alternates: { canonical: 'https://www.gethayven.com/blog/software-engineer-resume' },
   openGraph: {
