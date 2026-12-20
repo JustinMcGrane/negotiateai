@@ -1,6 +1,6 @@
 'use client'
 import { saveWorthContext } from '@/lib/worth-context'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import Image from 'next/image'
@@ -24,6 +24,15 @@ export function WorthClient() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    try {
+      const raw = new URLSearchParams(window.location.search).get('salary')
+      if (!raw) return
+      const n = Number(raw.replace(/[^0-9]/g, ''))
+      if (n > 0) setSalary(String(n))
+    } catch { /* ignore */ }
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
