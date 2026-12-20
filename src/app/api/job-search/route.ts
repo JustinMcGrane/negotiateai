@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     const apiKey = process.env.RAPIDAPI_KEY
 
     if (!apiKey) {
-      return NextResponse.json({ jobs: [], debugError: 'No RAPIDAPI_KEY env var set' })
+      return NextResponse.json({ error: 'Job search is temporarily unavailable', jobs: [] }, { status: 503 })
     }
 
     const baseParams: Record<string, string> = {
@@ -92,7 +92,8 @@ export async function POST(req: NextRequest) {
     const firstBody = await firstRes.json()
 
     if (!firstRes.ok || firstBody?.message) {
-      return NextResponse.json({ jobs: [], debugError: `JSearch error ${firstRes.status}: ${firstBody?.message || JSON.stringify(firstBody).slice(0, 200)}` })
+      console.error('[job-search] JSearch error', firstRes.status, firstBody?.message)
+      return NextResponse.json({ error: 'Job search failed', jobs: [] }, { status: 502 })
     }
 
     // search-v2 may return data as array or wrap jobs differently
@@ -132,6 +133,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ jobs })
   } catch (err) {
     console.error('[job-search] Error:', err)
-    return NextResponse.json({ jobs: [], debugError: String(err) }, { status: 200 })
+    return NextResponse.json({ error: 'Job search failed', jobs: [] }, { status: 502 })
   }
 }

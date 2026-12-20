@@ -7,6 +7,22 @@ const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 const rateLimit = new Map<string, { count: number; reset: number }>()
 
+const dailyLimit = new Map<string, { count: number; reset: number }>()
+
+function checkDailyLimit(ip: string): boolean {
+  const now = Date.now()
+  const window = 24 * 60 * 60 * 1000
+  const limit = 20
+  const entry = dailyLimit.get(ip)
+  if (!entry || now > entry.reset) {
+    dailyLimit.set(ip, { count: 1, reset: now + window })
+    return true
+  }
+  if (entry.count >= limit) return false
+  entry.count++
+  return true
+}
+
 function checkRateLimit(ip: string): boolean {
   const now = Date.now()
   const window = 60_000
@@ -25,6 +41,9 @@ export async function POST(req: NextRequest) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'unknown'
   if (!checkRateLimit(ip)) {
     return NextResponse.json({ error: 'Too many requests. Please wait a minute.' }, { status: 429 })
+  }
+  if (!checkDailyLimit(ip)) {
+    return NextResponse.json({ error: 'Daily limit reached. Create a free account to continue.' }, { status: 429 })
   }
   try {
     const { title, location, salary } = await req.json()

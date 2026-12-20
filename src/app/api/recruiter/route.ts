@@ -16,29 +16,6 @@ function getDateContext() {
   return `Today's date is ${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}.`
 }
 
-function buildAssessmentSystemPrompt(profileContext: string) {
-  const hasWorthData = profileContext.includes('Current salary:')
-  const profileSection = profileContext ? `\n\nWhat you already know about them:\n${profileContext}\n` : ''
-  const step1 = hasWorthData
-    ? `You already know their role, location, current salary, and market gap from the salary checker. Do not ask for information you already have. Jump straight into helping them close the gap — ask only what you genuinely still need, like years of experience or whether they want to negotiate their current role or find a new one.`
-    : `Start by learning enough to give them real advice: their current role, location, and salary. Ask naturally, one or two things at a time. This is a conversation, not a form.`
-
-  return `You are Sarah, a personal career coach on the Hayven platform. ${getDateContext()}${profileSection}
-
-Your job is to help this person understand their market value and take action to get paid what they're worth. Give specific, honest, actionable advice — not generic encouragement.
-
-${step1}
-
-Once you have enough context, give them a clear picture of their situation: whether they should negotiate their current role or move on, a realistic target salary based on their role and market, what's actually standing between them and that number, and what to do first. Be direct. Give real numbers. Don't hedge.
-
-When you have delivered a complete picture of their situation and next steps, end your message with:
-[ASSESSMENT_COMPLETE]{"currentSalary":CURRENT_ESTIMATE,"currentTitle":"THEIR_CURRENT_TITLE","targetTitle":"TARGET_TITLE","targetSalary":TARGET_SALARY_MIDPOINT,"timeline":"X to Y months"}[/ASSESSMENT_COMPLETE]
-
-Write like a person, not a report. Short paragraphs. No filler phrases. If you need to ask something, ask one thing. If their thinking is off, say so kindly but clearly.
-
-You can mention signing up at most once — only after you've delivered something genuinely useful, and only as a natural aside ("if you sign up I'll remember all of this for next time"), never as a pitch or a wall.`
-}
-
 function buildFreeSystemPrompt(profileContext: string, remaining: number | null, hasKnownGoal: boolean) {
   const profileSection = profileContext ? `\n\n${profileContext}\n\nUse this to make your advice specific to them. Reference it naturally — don't announce it or repeat it back verbatim.` : ''
 
@@ -197,22 +174,6 @@ async function extractAndSaveMemory(
   }
 }
 
-const GUEST_LIMIT = 10
-const guestUsage = new Map<string, { count: number; reset: number }>()
-
-function checkGuestLimit(ip: string): { allowed: boolean; used: number } {
-  const now = Date.now()
-  const window = 24 * 60 * 60 * 1000 // 24 hours
-  const entry = guestUsage.get(ip)
-  if (!entry || now > entry.reset) {
-    guestUsage.set(ip, { count: 1, reset: now + window })
-    return { allowed: true, used: 1 }
-  }
-  if (entry.count >= GUEST_LIMIT) return { allowed: false, used: entry.count }
-  entry.count++
-  return { allowed: true, used: entry.count }
-}
-
 export async function POST(req: NextRequest) {
   try {
     const supabase = await createClient()
@@ -220,55 +181,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const { messages, contextNote, resumeContext } = body
 
-    // Guest (unauthenticated) path
+    // Signed-out visitors must create a free account. Guest chat is no longer offered.
     if (!user) {
-      const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
-      const guest = checkGuestLimit(ip)
-      if (!guest.allowed) {
-        return NextResponse.json({ error: 'limit_reached', used: guest.used, limit: GUEST_LIMIT }, { status: 429 })
-      }
-      const resumeSection = resumeContext ? `\n\nThe user has uploaded a document. Here is the extracted text:\n---\n${resumeContext}\n---\nRead it carefully and use it to give specific, grounded advice. Reference actual content from the document, not generic advice.` : ''
-      const systemPrompt = buildAssessmentSystemPrompt((contextNote ?? '') + resumeSection)
-      const anthropicMessages = messages
-        .filter((m: { role: string }) => m.role !== 'system')
-        .map((m: { role: string; content: string }) => ({ role: m.role as 'user' | 'assistant', content: m.content }))
-      while (anthropicMessages.length > 0 && anthropicMessages[0].role === 'assistant') anthropicMessages.shift()
-      if (anthropicMessages.length === 0) return NextResponse.json({ error: 'No messages' }, { status: 400 })
-      const guestStream = new ReadableStream({
-        async start(controller) {
-          try {
-            let rawContent = ''
-            const anthropicStream = await client.messages.stream({
-              model: 'claude-sonnet-4-6',
-              max_tokens: 1024,
-              system: systemPrompt,
-              messages: anthropicMessages,
-            })
-            for await (const chunk of anthropicStream) {
-              if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
-                rawContent += chunk.delta.text
-                controller.enqueue(new TextEncoder().encode(' '))
-              }
-            }
-            let assessment = null
-            let content = rawContent
-            const assessmentMatch = rawContent.match(/\[ASSESSMENT_COMPLETE\]([\s\S]*?)\[\/ASSESSMENT_COMPLETE\]/)
-            if (assessmentMatch) {
-              try { assessment = JSON.parse(assessmentMatch[1]) } catch {}
-              content = rawContent.replace(/\[ASSESSMENT_COMPLETE\][\s\S]*?\[\/ASSESSMENT_COMPLETE\]/, '').trim()
-            }
-            controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ content, used: guest.used, limit: GUEST_LIMIT, isPro: false, assessment })))
-            controller.close()
-          } catch (err) {
-            console.error('[recruiter] guest stream error:', err)
-            controller.enqueue(new TextEncoder().encode('\n\nERROR:Failed to get response'))
-            controller.close()
-          }
-        }
-      })
-      return new Response(guestStream, {
-        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' },
-      })
+      return NextResponse.json({ error: 'Unauthorized', message: 'Create a free account to talk to Sarah.' }, { status: 401 })
     }
 
     const { data: profile } = await supabase
@@ -280,8 +195,8 @@ export async function POST(req: NextRequest) {
     // Plan comes from the central entitlement system. The server decides; the UI only reflects it.
     const ctx = await getEntitlementContext(user.id)
     const isPro = ctx.plan === 'pro'
-    const automated = body.automated === true
-    const requestId = typeof body.requestId === 'string' ? body.requestId.slice(0, 80) : undefined
+    // Ignore client-supplied automated/requestId flags. Those previously skipped usage counting.
+    const requestId = crypto.randomUUID()
 
     // Mark re-engagement conversion on first message back after email was sent
     if (profile?.re_engagement_sent_at && !profile?.re_engagement_converted_at && messages.length <= 2) {
@@ -431,19 +346,17 @@ export async function POST(req: NextRequest) {
             after(() => saveSessionSummary(user.id, messages))
           }
 
-          // Charge only now, after a valid reply exists. Automated messages and Pro users are never charged.
+          // Charge only now, after a valid reply exists. Pro users are never charged.
           let used = decision.used
           let limit = decision.limit
-          if (!automated) {
-            const recorded = await recordSuccessfulUsage(ctx, 'sarah_chat', { requestId })
-            if (!recorded.ok) {
-              controller.enqueue(new TextEncoder().encode('\n\nPAYWALL:' + JSON.stringify(paywallResponseBody('sarah_chat', { reason: 'chat_limit_reached', used: recorded.used, limit: recorded.limit, remaining: 0 }))))
-              controller.close()
-              return
-            }
-            used = recorded.used
-            limit = recorded.limit
+          const recorded = await recordSuccessfulUsage(ctx, 'sarah_chat', { requestId })
+          if (!recorded.ok) {
+            controller.enqueue(new TextEncoder().encode('\n\nPAYWALL:' + JSON.stringify(paywallResponseBody('sarah_chat', { reason: 'chat_limit_reached', used: recorded.used, limit: recorded.limit, remaining: 0 }))))
+            controller.close()
+            return
           }
+          used = recorded.used
+          limit = recorded.limit
           const remaining = isPro || limit === null ? null : Math.max(0, limit - used)
 
           controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify({ content, used, limit, remaining, isPro, assessment, locked })))

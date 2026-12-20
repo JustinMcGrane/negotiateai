@@ -7,6 +7,7 @@ import {
 } from '@/lib/career-profile'
 import { parseIntent, INTENT_DESTINATION } from '@/lib/acquisition'
 import { loadCareerProfile, saveCareerProfile } from '@/lib/career-profile-server'
+import { allowRequest } from '@/lib/rate-limit'
 
 export const maxDuration = 60
 
@@ -121,6 +122,9 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!allowRequest(`onboarding-chat:${user.id}`, 20, 60 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
 
     const body = await req.json().catch(() => null)
     const raw: unknown[] = Array.isArray(body?.messages) ? body.messages : []

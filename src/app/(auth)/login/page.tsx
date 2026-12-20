@@ -21,6 +21,7 @@ function LoginForm() {
   const searchParams = useSearchParams()
   // Only same-site paths are honored (no open redirects).
   const redirectTo = safeInternalPath(searchParams.get('redirect'), '/dashboard')
+  const oauthError = searchParams.get('error') === 'oauth'
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -40,9 +41,13 @@ function LoginForm() {
 
   const handleGoogleLogin = async () => {
     const supabase = createClient()
+    const callback = new URL('/auth/callback', window.location.origin)
+    callback.searchParams.set('next', redirectTo)
+    const intent = searchParams.get('intent')
+    if (intent) callback.searchParams.set('intent', intent)
     await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: { redirectTo: callback.toString() },
     })
   }
 
@@ -116,9 +121,9 @@ function LoginForm() {
             <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required style={inp} />
           </div>
 
-          {error && (
-            <div style={{ fontSize: 13, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 14px' }}>
-              {error}
+          {(error || oauthError) && (
+            <div role="alert" style={{ fontSize: 13, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 14px' }}>
+              {error || 'Google sign-in did not complete. Please try again.'}
             </div>
           )}
 

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Check, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { startCheckout } from '@/lib/checkout'
+import { CheckoutReturnBanner } from '@/components/negotiate/CheckoutReturnBanner'
 
 export default function UpgradePage() {
   const [loading, setLoading] = useState(false)
@@ -26,7 +27,8 @@ export default function UpgradePage() {
   ]
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-background-secondary)', padding: '40px 24px 80px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--color-background-secondary)', padding: '96px 24px 80px' }}>
+      <CheckoutReturnBanner />
       <div style={{ maxWidth: 480, margin: '0 auto' }}>
         <Link href="/dashboard" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-text-secondary)', textDecoration: 'none', marginBottom: 32 }}>
           <ArrowLeft size={14} /> Back to dashboard

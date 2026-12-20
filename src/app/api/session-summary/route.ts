@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { allowRequest } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -12,6 +13,9 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!allowRequest(`session-summary:${user.id}`, 8, 60 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
 
     const contentType = req.headers.get('content-type') ?? ''
     const body = contentType.includes('application/json') ? await req.json() : JSON.parse(await req.text())
@@ -68,10 +72,10 @@ Return:
           }).eq('id', user.id)
 
           if (sendEmail) {
-            const { data: profile } = await svc.from('profiles').select('email, full_name').eq('id', user.id).single()
+            const { data: profile } = await svc.from('profiles').select('email, name').eq('id', user.id).single()
             const resendKey = process.env.RESEND_API_KEY
             if (resendKey && profile?.email) {
-              const name = profile.full_name?.split(' ')[0] ?? 'there'
+              const name = profile.name?.split(' ')[0] ?? 'there'
               const actionItemsHtml = summary.actionItems
                 .map((item: string) => `<li style="margin:0 0 8px;font-size:15px;color:#334155;line-height:1.6;">${item}</li>`)
                 .join('')

@@ -32,13 +32,15 @@ async function readUsed(ctx: EntitlementContext, feature: FeatureId): Promise<nu
   const allowance = getAllowance(feature, ctx.legacy)
   if (!rule.usageKey || !allowance) return 0
   const svc = createServiceClient()
-  const { data } = await svc
+  const { data, error } = await svc
     .from('usage_tracking')
     .select('count')
     .eq('user_id', ctx.userId)
     .eq('feature', rule.usageKey)
     .eq('period', periodKey(allowance.period))
     .maybeSingle()
+  // A failed lookup must not look like unused allowance.
+  if (error) throw new Error(`usage lookup failed: ${error.message}`)
   return data?.count ?? 0
 }
 

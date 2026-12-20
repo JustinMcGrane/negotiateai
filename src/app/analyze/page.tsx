@@ -1,6 +1,8 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { startCheckout } from '@/lib/checkout'
+import { CheckoutReturnBanner } from '@/components/negotiate/CheckoutReturnBanner'
 
 const LOADING_STEPS = [
   'Checking market rates for your role...',
@@ -260,14 +262,11 @@ export default function AnalyzePage() {
   useEffect(() => {
     async function checkSub() {
       try {
-        // Unlocked via Stripe redirect
         const params = new URLSearchParams(window.location.search)
-        if (params.get('unlocked') === '1') {
-          setIsUnlocked(true)
-          setSubChecked(true)
-          return
+        const sessionId = params.get('session_id')
+        if (params.get('upgraded') === '1' && sessionId) {
+          await fetch('/api/checkout/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) }).catch(() => {})
         }
-        // Check Supabase profile plan
         const res = await fetch('/api/subscription-status')
         const data = await res.json()
         if (data.subscribed) setIsUnlocked(true)
@@ -321,15 +320,16 @@ export default function AnalyzePage() {
   }
 
   async function handleUnlock() {
-    const err = await startCheckout({ source: 'analyze_unlock', returnPath: '/analyze?unlocked=1' })
+    const err = await startCheckout({ source: 'analyze_unlock', returnPath: '/analyze' })
     if (err) window.alert(err)
   }
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
+      <CheckoutReturnBanner />
       <header className="border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <a href="/" className="text-sm font-semibold text-gray-900 tracking-tight">Hayven</a>
-        <a href="/recruiter" className="text-sm text-gray-500 hover:text-gray-800 transition-colors">Full platform →</a>
+        <Link href="/" className="text-sm font-semibold text-gray-900 tracking-tight">Hayven</Link>
+        <Link href="/recruiter" className="text-sm text-gray-500 hover:text-gray-800 transition-colors">Full platform →</Link>
       </header>
 
       <main className="flex-1 flex flex-col items-center px-6 py-16">

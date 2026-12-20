@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendCheckinReminder } from '@/lib/email'
+import { rejectUnlessCronSecret } from '@/lib/cron-auth'
 
 export const runtime = 'nodejs'
 
 export async function GET(req: NextRequest) {
-  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = rejectUnlessCronSecret(req)
+  if (denied) return denied
 
   const supabase = createServiceClient()
   const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString()

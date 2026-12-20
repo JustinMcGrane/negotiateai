@@ -35,7 +35,7 @@ export default function BillingPage() {
       const data = await res.json().catch(() => ({}))
       if (data.url) { window.location.href = data.url; return }
     } catch { /* fall through to the message below */ }
-    setCheckoutError("We couldn't open your subscription settings. Please try again, or email GetHayven@gmail.com and we'll cancel or change it for you.")
+    setCheckoutError("We couldn't open your subscription settings. Please try again, or email hello@gethayven.com and we'll cancel or change it for you.")
     setPortalBusy(false)
   }
 

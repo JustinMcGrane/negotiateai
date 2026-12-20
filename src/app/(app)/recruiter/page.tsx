@@ -149,6 +149,12 @@ function RecruiterPageInner() {
     }
 
     async function init() {
+      const statusRes = await fetch('/api/subscription-status').catch(() => null)
+      const status = statusRes ? await statusRes.json().catch(() => ({})) : {}
+      if (!status.userId) {
+        setInitialized(true)
+        return
+      }
       // If messages restored from sessionStorage, skip the intro fetch
       if (messagesRef.current.length > 0) {
         try {
@@ -200,7 +206,7 @@ function RecruiterPageInner() {
       setInitialized(true)
     }
     init()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (!initialized || !isCheckin || checkinTriggered) return
@@ -344,6 +350,7 @@ function RecruiterPageInner() {
         body: JSON.stringify({
           messages: [{ role: 'user', content: `Based on this career coaching response, suggest 3 short follow-up questions the user might want to ask. Return ONLY a JSON array of 3 strings, each under 10 words.\n\nResponse:\n${lastReply.slice(0, 1000)}` }],
           systemPrompt: 'You generate short follow-up question suggestions. Return only a JSON array of 3 strings.',
+          mode: 'followup',
         }),
       })
       const data = await readStream(res)

@@ -10,7 +10,10 @@ class Query {
   insert(p) { this.op = 'insert'; this.payload = p; return this }
   rows() { return (db().tables[this.table] ??= []).filter(r => this.filters.every(([c, v]) => r[c] === v)) }
   async single() { const r = this.rows()[0]; return { data: r ?? null, error: r ? null : { message: 'not found' } } }
-  async maybeSingle() { return { data: this.rows()[0] ?? null, error: null } }
+  async maybeSingle() {
+    if (db().failUsageLookup && this.table === 'usage_tracking') return { data: null, error: { message: 'lookup failed' } }
+    return { data: this.rows()[0] ?? null, error: null }
+  }
   then(resolve, reject) { return this.run().then(resolve, reject) }
   async run() {
     if (this.op === 'insert') {

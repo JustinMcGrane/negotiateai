@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
   const typedRole = typeof body.targetRole === 'string' ? body.targetRole.trim().slice(0, 120) : ''
   const targetRole = typedRole || (await loadCareerProfile(supabase, user.id)).profile.targetJobTitle || ''
   const jobDescription = typeof body.jobDescription === 'string' ? body.jobDescription : ''
-  const requestId = typeof body.requestId === 'string' ? body.requestId.slice(0, 80) : undefined
+  const requestId = crypto.randomUUID()
   const hasJD = jobDescription.trim().length > 50
 
   const resumeSnippet = resumeText.slice(0, 8000)

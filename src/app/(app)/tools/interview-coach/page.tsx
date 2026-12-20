@@ -21,6 +21,7 @@ export default function InterviewCoach() {
   const chatRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const [showPaywall, setShowPaywall] = useState(false)
+  const [sessionId, setSessionId] = useState('')
   const ent = useEntitlements()
   const isFree = ent.status === 'ready' && !ent.data.isPro
   // Free: one question and one feedback response. Pro: the full five-question session.
@@ -44,12 +45,14 @@ Keep responses to 2-3 sentences. No stage directions. No quotes around your spee
     setError('')
     setStarted(true)
     setLoading(true)
+    const nextSession = crypto.randomUUID()
+    setSessionId(nextSession)
     track('premium_feature_clicked', { feature: 'interview_practice', source: 'interview_coach' }, { dedupeKey: 'start' })
     try {
       const res = await fetch('/api/negotiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: [{ role: 'user', content: 'Start the interview.' }], systemPrompt, mode: 'interview', requestId: crypto.randomUUID() }),
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Start the interview.' }], systemPrompt, mode: 'interview', sessionId: nextSession }),
       })
       const pw = await readPaywall(res)
       if (pw) { setStarted(false); setShowPaywall(true); return }
@@ -98,7 +101,7 @@ Keep responses to 2-3 sentences. No stage directions. No quotes around your spee
       const res = await fetch('/api/negotiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: trimmed, systemPrompt: systemPrompt + (isLast ? '\n\nThis is the final turn. Now give COACHING FEEDBACK: with 3 numbered tips.' : ''), mode: 'interview', requestId: crypto.randomUUID() }),
+        body: JSON.stringify({ messages: trimmed, systemPrompt: systemPrompt + (isLast ? '\n\nThis is the final turn. Now give COACHING FEEDBACK: with 3 numbered tips.' : ''), mode: 'interview', sessionId }),
       })
       const pw = await readPaywall(res)
       if (pw) { restore(); setShowPaywall(true); return }

@@ -2,29 +2,67 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { safeInternalPath } from '@/lib/acquisition'
 
-// Routes that need auth checking — everything else passes through without touching Supabase.
-// This prevents cookie-refresh responses from confusing crawlers on public pages.
-const AUTH_RELEVANT_PREFIXES = [
-  '/dashboard', '/tools', '/resume', '/progress', '/account', '/report',
-  '/jobs', '/tracker', '/roleplay', '/live-coach', '/onboarding', '/analyze',
-  '/login', '/signup',
-]
+function isPublicResumeSeo(pathname: string): boolean {
+  return pathname === '/resume-builder' || pathname.startsWith('/resume-builder/')
+    || pathname === '/resume-coach' || pathname.startsWith('/resume-coach/')
+    || pathname === '/resume-templates' || pathname.startsWith('/resume-templates/')
+    || pathname === '/resume-skills' || pathname.startsWith('/resume-skills/')
+}
 
 function needsAuthCheck(pathname: string): boolean {
-  // /tools/salaries is public — skip it
   if (pathname.startsWith('/tools/salaries')) return false
-  return AUTH_RELEVANT_PREFIXES.some(p => pathname.startsWith(p))
+  if (isPublicResumeSeo(pathname)) return false
+  return (
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/tools') ||
+    pathname === '/resume' || pathname.startsWith('/resume/') ||
+    pathname.startsWith('/progress') ||
+    pathname.startsWith('/account') ||
+    pathname.startsWith('/report') ||
+    pathname.startsWith('/jobs') ||
+    pathname.startsWith('/tracker') ||
+    pathname.startsWith('/roleplay') ||
+    pathname.startsWith('/live-coach') ||
+    pathname.startsWith('/onboarding') ||
+    pathname.startsWith('/analyze') ||
+    pathname.startsWith('/recruiter') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/signup')
+  )
+}
+
+function isProtected(pathname: string): boolean {
+  if (isPublicResumeSeo(pathname)) return false
+  return (
+    pathname.startsWith('/dashboard') ||
+    (pathname.startsWith('/tools') && !pathname.startsWith('/tools/salaries')) ||
+    pathname === '/resume' || pathname.startsWith('/resume/') ||
+    pathname.startsWith('/progress') ||
+    pathname.startsWith('/account') ||
+    pathname.startsWith('/report') ||
+    pathname.startsWith('/jobs') ||
+    pathname.startsWith('/tracker') ||
+    pathname.startsWith('/roleplay') ||
+    pathname.startsWith('/live-coach') ||
+    pathname.startsWith('/onboarding') ||
+    pathname.startsWith('/analyze') ||
+    pathname.startsWith('/recruiter')
+  )
 }
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // Public pages: skip Supabase entirely — no cookie dance, no redirect risk for crawlers
   if (!needsAuthCheck(pathname)) {
     return NextResponse.next()
   }
 
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    if (isProtected(pathname)) {
+      const login = new URL('/login', request.url)
+      login.searchParams.set('redirect', pathname)
+      return NextResponse.redirect(login)
+    }
     return NextResponse.next()
   }
 
@@ -55,30 +93,23 @@ export async function middleware(request: NextRequest) {
     ]) as Awaited<ReturnType<typeof supabase.auth.getUser>>
     user = result.data.user
   } catch {
+    if (isProtected(pathname)) {
+      const login = new URL('/login', request.url)
+      login.searchParams.set('redirect', pathname)
+      return NextResponse.redirect(login)
+    }
     return NextResponse.next()
   }
 
   const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/signup')
-  const isProtected =
-    pathname.startsWith('/dashboard') ||
-    (pathname.startsWith('/tools') && !pathname.startsWith('/tools/salaries')) ||
-    (pathname === '/resume' || pathname.startsWith('/resume/')) ||
-    pathname.startsWith('/progress') ||
-    pathname.startsWith('/account') ||
-    pathname.startsWith('/report') ||
-    pathname.startsWith('/jobs') ||
-    pathname.startsWith('/tracker') ||
-    pathname.startsWith('/roleplay') ||
-    pathname.startsWith('/live-coach') ||
-    pathname.startsWith('/onboarding') ||
-    pathname.startsWith('/analyze')
 
-  if (!user && isProtected) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  if (!user && isProtected(pathname)) {
+    const login = new URL('/login', request.url)
+    login.searchParams.set('redirect', pathname)
+    return NextResponse.redirect(login)
   }
 
   if (user && isAuthRoute) {
-    // Only same-site paths are honored. An absolute URL here would be an open redirect.
     const redirect = safeInternalPath(request.nextUrl.searchParams.get('redirect'), '/dashboard')
     return NextResponse.redirect(new URL(redirect, request.url))
   }
@@ -87,5 +118,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
 }
