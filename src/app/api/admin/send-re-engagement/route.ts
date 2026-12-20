@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendReEngagementEmail } from '@/lib/email'
+import { rejectUnlessCronSecret } from '@/lib/cron-auth'
 
 export const runtime = 'nodejs'
 
@@ -8,16 +9,15 @@ export const runtime = 'nodejs'
 // Call with: POST /api/admin/send-re-engagement
 // Protected by CRON_SECRET.
 export async function POST(req: NextRequest) {
-  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = rejectUnlessCronSecret(req)
+  if (denied) return denied
 
   const supabase = createServiceClient()
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString()
 
   const { data: users } = await supabase
     .from('profiles')
-    .select('id, full_name, email, created_at, last_session_at')
+    .select('id, name, email, created_at, last_session_at')
     .eq('plan', 'free')
     .lt('created_at', fourteenDaysAgo)
     .or(`last_session_at.is.null,last_session_at.lte.${fourteenDaysAgo}`)
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   for (const u of users || []) {
     if (!u.email) continue
     try {
-      const firstName = (u.full_name || u.email).split(/[ @]/)[0]
+      const firstName = (u.name || u.email).split(/[ @]/)[0]
       await sendReEngagementEmail(u.email, firstName)
       await supabase
         .from('profiles')

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
+import { canUseFeature, getEntitlementContext, paywallResponseBody } from '@/lib/entitlements/server'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -12,6 +13,11 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const ctx = await getEntitlementContext(user.id)
+    const decision = await canUseFeature(ctx, 'resume_analysis')
+    if (ctx.plan !== 'pro' && !decision.allowed) {
+      return NextResponse.json(paywallResponseBody('resume_analysis', decision), { status: 403 })
+    }
 
     const { resumeText, jobDescription } = await req.json()
     if (!resumeText) return NextResponse.json({ error: 'No resume text provided' }, { status: 400 })

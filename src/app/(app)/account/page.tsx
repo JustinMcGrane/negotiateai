@@ -59,8 +59,8 @@ export default function AccountPage() {
       setPasswordMsg({ text: 'Passwords do not match.', ok: false })
       return
     }
-    if (newPassword.length < 6) {
-      setPasswordMsg({ text: 'Password must be at least 6 characters.', ok: false })
+    if (newPassword.length < 8) {
+      setPasswordMsg({ text: 'Password must be at least 8 characters.', ok: false })
       return
     }
     setPasswordSaving(true)
@@ -80,10 +80,22 @@ export default function AccountPage() {
 
   async function deleteAccount() {
     setDeleteLoading(true)
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    setDeleteLoading(false)
-    setDeleteMsg('To complete account deletion, email hello@gethayven.com')
+    setDeleteMsg('')
+    try {
+      const res = await fetch('/api/account/delete', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setDeleteMsg(data.error || 'Could not delete the account. Email hello@gethayven.com and we will help.')
+        setDeleteLoading(false)
+        return
+      }
+      const supabase = createClient()
+      await supabase.auth.signOut()
+      router.push('/')
+    } catch {
+      setDeleteMsg('Could not delete the account. Email hello@gethayven.com and we will help.')
+      setDeleteLoading(false)
+    }
   }
 
   const planLabel = { free: 'Free', pro: 'Professional', elite: 'Elite', report: 'Report' }[profile?.plan || 'free'] || 'Free'
@@ -128,7 +140,11 @@ export default function AccountPage() {
           }}>Upgrade to Pro Now →</a>
         )}
         {isPro && (
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>Active</div>
+          <a href="/account/billing" style={{
+            background: 'transparent', color: '#fff',
+            padding: '8px 16px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.3)',
+            fontSize: 13, fontWeight: 600, textDecoration: 'none',
+          }}>Manage billing</a>
         )}
       </div>
 
@@ -238,7 +254,7 @@ export default function AccountPage() {
                 type="password"
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder="At least 8 characters"
                 style={inputStyle}
               />
             </div>

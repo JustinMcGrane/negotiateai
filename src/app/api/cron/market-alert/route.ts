@@ -2,15 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendMarketAlert } from '@/lib/email'
+import { rejectUnlessCronSecret } from '@/lib/cron-auth'
 
 export const runtime = 'nodejs'
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 export async function GET(req: NextRequest) {
-  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = rejectUnlessCronSecret(req)
+  if (denied) return denied
 
   const supabase = createServiceClient()
   const { data: users } = await supabase

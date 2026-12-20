@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendReEngagementEmail } from '@/lib/email'
+import { rejectUnlessCronSecret } from '@/lib/cron-auth'
 
 export const runtime = 'nodejs'
 
 // Runs weekly. Emails free users who signed up 14+ days ago and haven't
 // been active in 14+ days and haven't received a re-engagement email yet.
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = rejectUnlessCronSecret(req)
+  if (denied) return denied
 
   const supabase = createServiceClient()
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString()

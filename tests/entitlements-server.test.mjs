@@ -77,6 +77,12 @@ test('fallback: a failed insert is reported as not-recorded rather than silently
   assert.equal((await recordSuccessfulUsage(ctx, 'resume_analysis')).ok, false)
 })
 
+test('failed usage lookup is not treated as zero uses', async () => {
+  const ctx = await seed()
+  globalThis.__db.failUsageLookup = true
+  await assert.rejects(() => canUseFeature(ctx, 'sarah_chat'), /usage lookup failed/)
+})
+
 test('open features (job tracker, basic calculator) are never metered', async () => {
   const ctx = await seed()
   assert.deepEqual(await recordSuccessfulUsage(ctx, 'job_tracker'), { ok: true, used: 0, limit: null })

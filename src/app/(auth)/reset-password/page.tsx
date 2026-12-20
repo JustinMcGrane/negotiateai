@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { AuthCard, AuthError, AuthSuccessIcon, authLabel } from '@/components/auth/AuthCard'
@@ -12,6 +12,26 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const supabase = createClient()
+    const code = new URLSearchParams(window.location.search).get('code')
+    async function establish() {
+      if (code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+        if (exchangeError) {
+          setError('This reset link is invalid or has expired. Request a new one.')
+          setReady(true)
+          return
+        }
+      }
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) setError('Open the reset link from your email to choose a new password.')
+      setReady(true)
+    }
+    establish()
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -51,7 +71,7 @@ export default function ResetPasswordPage() {
           <input id="confirm-password" type="password" value={confirm} onChange={e => setConfirm(e.target.value)} placeholder="Repeat password" required className="hv-auth-input" />
         </div>
         {error && <AuthError message={error} />}
-        <button type="submit" disabled={loading} className="hv-auth-btn">{loading ? 'Updating…' : 'Update password'}</button>
+        <button type="submit" disabled={loading || !ready} className="hv-auth-btn">{loading ? 'Updating…' : 'Update password'}</button>
       </form>
     </AuthCard>
   )

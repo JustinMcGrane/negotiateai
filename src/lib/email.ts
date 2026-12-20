@@ -1,6 +1,6 @@
 import { Resend } from 'resend'
 
-const FROM = process.env.RESEND_FROM_EMAIL ?? 'Hayven <hello@negotiateai.com>'
+const FROM = process.env.RESEND_FROM_EMAIL ?? 'Hayven <hello@gethayven.com>'
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.gethayven.com'
 function getResend() { return new Resend(process.env.RESEND_API_KEY) }
 

@@ -19,6 +19,7 @@ function SignupForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [confirmEmail, setConfirmEmail] = useState(false)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -41,16 +42,31 @@ function SignupForm() {
     setError('')
     const supabase = createClient()
     track('signup_started', { method: 'email' })
-    const { error } = await supabase.auth.signUp({ email, password, options: { data: { name, ...(intent ? { acquisition_intent: intent } : {}) } } })
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters')
+      setLoading(false)
+      return
+    }
+    const callback = new URL('/auth/callback', window.location.origin)
+    callback.searchParams.set('next', redirectTo)
+    if (intent) callback.searchParams.set('intent', intent)
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: callback.toString(),
+        data: { name, ...(intent ? { acquisition_intent: intent } : {}) },
+      },
+    })
     if (error) {
       track('signup_failed', { method: 'email', failure: /registered|exists/i.test(error.message) ? 'already_registered' : /password/i.test(error.message) ? 'weak_password' : 'other' })
       setError(error.message)
       setLoading(false)
+    } else if (!data.session) {
+      setConfirmEmail(true)
+      setLoading(false)
     } else {
-      const supabase2 = createClient()
-      const { data: { user } } = await supabase2.auth.getUser()
-      // The analytics provider only ever sees the internal user id. Never an email or name.
-      if (user) track('signup_completed', { method: 'email' })
+      if (data.user) track('signup_completed', { method: 'email' })
       fetch('/api/welcome', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -64,9 +80,12 @@ function SignupForm() {
   const handleGoogleSignup = async () => {
     track('signup_started', { method: 'google' })
     const supabase = createClient()
+    const callback = new URL('/auth/callback', window.location.origin)
+    callback.searchParams.set('next', redirectTo)
+    if (intent) callback.searchParams.set('intent', intent)
     await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: { redirectTo: callback.toString() },
     })
   }
 
@@ -95,6 +114,18 @@ function SignupForm() {
           </Link>
         </div>
 
+        {confirmEmail ? (
+          <>
+            <h1 style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 6 }}>Check your email</h1>
+            <p style={{ fontSize: 14, color: '#64748b', marginBottom: 28, lineHeight: 1.6 }}>
+              We sent a confirmation link to <strong style={{ color: '#0f172a' }}>{email}</strong>. Open it to finish creating your account.
+            </p>
+            <p style={{ fontSize: 13, color: '#94a3b8', textAlign: 'center' }}>
+              Already confirmed? <Link href="/login" style={{ color: '#0f172a', fontWeight: 600, textDecoration: 'none' }}>Sign in</Link>
+            </p>
+          </>
+        ) : (
+        <>
         <h1 style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 6 }}>
           {copy.headline}
         </h1>
@@ -138,7 +169,7 @@ function SignupForm() {
           </div>
           <div>
             <label style={lbl}>PASSWORD</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Min. 6 characters" minLength={6} required style={inp} />
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Min. 8 characters" minLength={8} required style={inp} />
           </div>
 
           {error && (
@@ -167,6 +198,8 @@ function SignupForm() {
           {' '}and{' '}
           <Link href="/privacy" style={{ color: '#94a3b8', textDecoration: 'underline' }}>Privacy Policy</Link>.
         </p>
+        </>
+        )}
       </div>
 
       <AuthSidePanel intent={intent} className="signup-right-panel" />

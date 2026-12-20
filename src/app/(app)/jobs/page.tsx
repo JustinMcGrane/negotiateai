@@ -212,12 +212,12 @@ export default function JobsPage() {
         body: JSON.stringify({ query, location, jobType: jobType === 'Any' ? '' : jobType, datePosted: datePosted === 'Any' ? '' : datePosted }),
       })
       const data = await res.json()
-      if (data.debugError) {
-        console.error('[job-search debug]', data.debugError)
-        setDebugError(data.debugError)
-      } else {
-        setDebugError(null)
+      if (!res.ok) {
+        setDebugError(data.error || 'Job search failed')
+        setJobs([])
+        return
       }
+      setDebugError(null)
       setJobs(data.jobs || [])
     } catch (e) {
       console.error('[job-search fetch error]', e)

@@ -9,6 +9,8 @@ export async function GET(req: NextRequest) {
 
   try {
     const session = await getStripe().checkout.sessions.retrieve(sessionId)
+    const settled = session.status === 'complete' && (session.payment_status === 'paid' || session.payment_status === 'no_payment_required')
+    if (!settled) return NextResponse.json({ error: 'Checkout is not complete' }, { status: 402 })
     const email = session.customer_details?.email || ''
     return NextResponse.json({ email })
   } catch {

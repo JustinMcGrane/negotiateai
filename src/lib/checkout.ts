@@ -2,7 +2,7 @@ import { track } from '@/lib/analytics'
 import { safeInternalPath } from '@/lib/acquisition'
 
 export const CHECKOUT_ERROR_MESSAGE =
-  "We couldn't start checkout. Please try again, or email GetHayven@gmail.com and we'll sort it out."
+  "We couldn't start checkout. Please try again, or email hello@gethayven.com and we'll sort it out."
 
 // Starts Stripe checkout. On success the browser navigates away and this resolves to null;
 // on failure it resolves to a message to show the user.

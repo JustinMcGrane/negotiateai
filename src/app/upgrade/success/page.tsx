@@ -24,8 +24,8 @@ function SuccessForm() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!password || password.length < 6) {
-      setError('Password must be at least 6 characters')
+    if (!password || password.length < 8) {
+      setError('Password must be at least 8 characters')
       return
     }
     setLoading(true)
@@ -105,7 +105,7 @@ function SuccessForm() {
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              placeholder="Min 6 characters"
+              placeholder="Min 8 characters"
               autoFocus
               required
               style={{

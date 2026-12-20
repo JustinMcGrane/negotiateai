@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { parseIntent, safeInternalPath } from '@/lib/acquisition'
 import { saveCareerProfile } from '@/lib/career-profile-server'
 import { serverTrack } from '@/lib/analytics-server'
+import { sendWelcomeEmail } from '@/lib/welcome-email'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -23,11 +24,7 @@ export async function GET(request: Request) {
         if (isNewUser) {
           // Send welcome email only on first signup
           const name = user.user_metadata?.full_name || user.user_metadata?.name || ''
-          fetch(`${origin}/api/welcome`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: user.email, name }),
-          }).catch(() => {})
+          sendWelcomeEmail(user.email, name).catch(() => {})
         }
       }
       if (user) {

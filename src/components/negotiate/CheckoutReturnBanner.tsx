@@ -59,7 +59,7 @@ export function CheckoutReturnBanner() {
     cancelled: 'No problem. Checkout was cancelled and your work is exactly where you left it.',
   }
   return (
-    <div role="status" style={{ position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 120, maxWidth: 'calc(100vw - 32px)', background: state === 'active' ? '#065f46' : '#0f172a', color: '#fff', padding: '10px 16px', borderRadius: 10, fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div role="status" style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 120, background: state === 'active' ? '#065f46' : '#0f172a', color: '#fff', padding: '10px 16px', fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
       <span>{text[state]}</span>
       {(state === 'pending' || state === 'cancelled') && (
         <button onClick={() => setState('hidden')} aria-label="Dismiss" style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', cursor: 'pointer', minWidth: 32, minHeight: 32, fontSize: 16 }}>×</button>
