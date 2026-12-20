@@ -9,9 +9,9 @@ export interface SignupCopy {
 }
 
 const COMMON = [
-  'Free coaching messages with Sarah, your career coach',
-  'Your first resume analysis, with an estimated ATS score and rewritten example bullets',
-  'A cover letter preview and one interview practice question with feedback',
+  '5 coaching messages with Sarah, your career coach',
+  'Your first resume analysis, with an estimated ATS score and a preview of the premium parts',
+  'A cover letter preview and 2 interview practice sessions (1 question with feedback)',
   'Track up to 3 job applications',
   'Salary and paycheck calculators',
 ]
@@ -45,7 +45,7 @@ export function getSignupCopy(intent: Intent | null | undefined): SignupCopy {
     case 'interview':
       return {
         headline: 'Create your free account to practice interviewing',
-        subhead: 'Get one practice question with personalized feedback for free, plus coaching from Sarah.',
+        subhead: 'Get 2 practice sessions with 1 question and feedback for free, plus coaching from Sarah.',
         included: [COMMON[2], COMMON[0], COMMON[1], COMMON[3], COMMON[4]],
       }
     default:

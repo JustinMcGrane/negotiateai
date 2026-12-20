@@ -16,13 +16,13 @@ export default function UpgradePage() {
   }
 
   const features = [
-    'Unlimited conversations with Sarah',
-    'Resume builder with AI feedback & ATS scoring',
-    'Job tracker to manage your entire search',
-    'Offer evaluator & counter-offer builder',
-    'Equity calculator & total comp breakdown',
-    'Negotiation playbook & raise builder',
-    'Cover letter generator',
+    'Unlimited conversations with Sarah (free includes 5 messages)',
+    'Unlimited resume analyses, full rewrites, tailoring and PDF download (free includes 1 analysis preview)',
+    'Unlimited job tracker (free tracks up to 3 applications)',
+    'Offer evaluator and counter-offer builder (Pro)',
+    'Unlimited equity calculator runs and full analysis (free includes 3 runs per month)',
+    'Negotiation playbook and raise builder (Pro)',
+    'Full cover letters, unlimited (free includes 1 opening-paragraph preview)',
   ]
 
   return (

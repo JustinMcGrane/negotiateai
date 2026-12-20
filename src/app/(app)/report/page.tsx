@@ -17,11 +17,11 @@ export default async function ReportPage() {
     return (
       <div style={{ padding: '32px 32px 80px', maxWidth: 600 }}>
         <h1 style={{ fontSize: 18, fontWeight: 500, marginBottom: 8 }}>Compensation report</h1>
-        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 24 }}>Purchase a one-time compensation report to get a full audit of your compensation.</p>
+        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 24 }}>The compensation report is included with Hayven Pro. Upgrade to generate a full audit of your compensation.</p>
         <div style={{ background: '#141414', color: '#fff', borderRadius: 12, padding: '24px 28px' }}>
-          <div style={{ fontSize: 15, fontWeight: 500, marginBottom: 4 }}>One-time compensation report — $49</div>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', marginBottom: 16 }}>Full audit using all Intelligence and Strategy tools. PDF delivered. No subscription.</div>
-          <Link href="/account/billing" style={{ display: 'inline-block', background: '#fff', color: '#141414', padding: '8px 18px', borderRadius: 8, fontSize: 13, textDecoration: 'none' }}>Buy report →</Link>
+          <div style={{ fontSize: 15, fontWeight: 500, marginBottom: 4 }}>Included with Pro — $20/month</div>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', marginBottom: 16 }}>Full audit using the compensation and strategy tools available on Pro. Cancel anytime.</div>
+          <Link href="/account/billing" style={{ display: 'inline-block', background: '#fff', color: '#141414', padding: '8px 18px', borderRadius: 8, fontSize: 13, textDecoration: 'none' }}>View Pro billing →</Link>
         </div>
       </div>
     )

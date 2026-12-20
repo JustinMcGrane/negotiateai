@@ -121,10 +121,10 @@ export default function AboutPage() {
               <div style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>Free</div>
               <div style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>$0</div>
               <ul style={{ fontSize: 14, color: '#475569', lineHeight: 1.9, paddingLeft: 20, margin: 0 }}>
-                <li>One full resume analysis</li>
-                <li>Salary, hourly and paycheck calculators</li>
+                <li>One resume analysis (a preview of the premium parts)</li>
+                <li>Salary, hourly, paycheck and cost calculators</li>
                 <li>Job tracker (up to 3 applications)</li>
-                <li>A few messages with Sarah, your AI coach</li>
+                <li>5 messages with Sarah, your AI coach</li>
               </ul>
             </div>
             <div style={{ border: '2px solid #4169E1', borderRadius: 12, padding: '24px 24px', background: '#f8f9ff' }}>
@@ -151,7 +151,7 @@ export default function AboutPage() {
             },
             {
               q: 'Is Hayven free to use?',
-              a: 'Yes. Hayven has a free tier with a resume analysis, salary calculators, a job tracker and a few messages with the AI coach. The Pro plan ($20/month) unlocks unlimited coaching, full resume rewrites and every negotiation tool. See the pricing page for the full comparison.',
+              a: 'Yes. Hayven has a free tier with one resume analysis preview, salary calculators, a job tracker for up to 3 applications, and 5 messages with the AI coach. The Pro plan ($20/month) unlocks unlimited coaching, full resume rewrites and every negotiation tool. See the pricing page for the full comparison.',
             },
             {
               q: 'How accurate is the salary data?',

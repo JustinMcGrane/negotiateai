@@ -102,7 +102,7 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
 
       {/* Top paying cities */}
       <section style={{ maxWidth: 800, margin: '0 auto', padding: '52px 24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 40 }}>
+        <div className="salary-split-grid">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 24 }}>
               <MapPin size={16} color="#4169E1" />
@@ -110,9 +110,9 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
               {data.topPayingCities.map((c, i) => (
-                <div key={c.city} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: i < data.topPayingCities.length - 1 ? '0.5px solid #f1f5f9' : 'none' }}>
-                  <span style={{ fontSize: 14, color: '#374151' }}>{c.city}</span>
-                  <span style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>{fmt(c.median)}</span>
+                <div key={c.city} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, padding: '12px 0', borderBottom: i < data.topPayingCities.length - 1 ? '0.5px solid #f1f5f9' : 'none' }}>
+                  <span style={{ fontSize: 14, color: '#374151', minWidth: 0, overflowWrap: 'anywhere' }}>{c.city}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{fmt(c.median)}</span>
                 </div>
               ))}
             </div>
@@ -124,9 +124,9 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
               {data.topPayingIndustries.map((ind, i) => (
-                <div key={ind.industry} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: i < data.topPayingIndustries.length - 1 ? '0.5px solid #f1f5f9' : 'none' }}>
-                  <span style={{ fontSize: 14, color: '#374151' }}>{ind.industry}</span>
-                  <span style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>{fmt(ind.median)}</span>
+                <div key={ind.industry} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, padding: '12px 0', borderBottom: i < data.topPayingIndustries.length - 1 ? '0.5px solid #f1f5f9' : 'none' }}>
+                  <span style={{ fontSize: 14, color: '#374151', minWidth: 0, overflowWrap: 'anywhere' }}>{ind.industry}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{fmt(ind.median)}</span>
                 </div>
               ))}
             </div>

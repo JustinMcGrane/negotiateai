@@ -99,7 +99,7 @@ function SignupForm() {
           {copy.headline}
         </h1>
         <p style={{ fontSize: 14, color: '#64748b', marginBottom: 28, lineHeight: 1.6 }}>
-          {copy.subhead} No credit card required.
+          {copy.subhead}
         </p>
 
         {/* Google OAuth — primary */}
