@@ -92,7 +92,7 @@ const faqs = [
   },
   {
     q: 'Are these resume templates free?',
-    a: 'Yes. All Hayven resume templates are free to use. You can also run your existing resume through our AI analyzer for a free ATS score, section-by-section feedback, and a prioritized fix list — no credit card required.',
+    a: 'Yes. All Hayven resume templates are free to use. A free account also includes one resume analysis: an estimated ATS score, strengths, missing keywords, and a preview of the premium parts. No credit card required.',
   },
 ]
 
@@ -131,9 +131,9 @@ export default function ResumeTemplatesPage() {
           Six ATS-tested designs — from clean single-column to executive. Pick your template, then let Hayven&apos;s AI score your content and rewrite your bullets.
         </p>
         <Link href="/signup" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', padding: '14px 32px', borderRadius: 10, fontSize: 16, fontWeight: 700, textDecoration: 'none', boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>
-          Get Your Free Resume Score <ArrowRight size={16} />
+          Get your resume analysis preview <ArrowRight size={16} />
         </Link>
-        <p style={{ fontSize: 13, color: '#94a3b8', marginTop: 12 }}>No credit card · ATS score in 60 seconds</p>
+        <p style={{ fontSize: 13, color: '#94a3b8', marginTop: 12 }}>No credit card · 1 free analysis with a preview of the premium parts</p>
       </section>
 
       <section style={{ maxWidth: 860, margin: '0 auto', padding: '0 24px 80px' }}>

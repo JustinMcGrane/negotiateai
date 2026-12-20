@@ -17,33 +17,38 @@ export const metadata: Metadata = {
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ background: '#fff', minHeight: '100vh' }}>
-      <header style={{
+    <div style={{ background: '#fff', minHeight: '100vh', overflowX: 'hidden' }}>
+      <header className="marketing-header" style={{
         borderBottom: '0.5px solid #e5e7eb',
-        padding: '0 32px', height: 60,
+        padding: '0 16px', height: 60,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        position: 'sticky', top: 0, background: '#fff', zIndex: 50,
+        position: 'sticky', top: 0, background: '#fff', zIndex: 50, gap: 8,
       }}>
-        <Link href="/" style={{ display: 'flex', alignItems: 'center' }}>
-          <Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority />
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+          <Image src="/logo.svg" alt="Hayven" width={150} height={42} style={{ objectFit: 'contain', maxWidth: '100%', height: 'auto' }} priority />
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Link href="/login" style={{ fontSize: 14, color: '#6b7280', textDecoration: 'none', padding: '7px 14px' }}>Sign in</Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <Link href="/login" style={{ fontSize: 14, color: '#6b7280', textDecoration: 'none', padding: '7px 10px' }}>Sign in</Link>
           <Link href="/signup" style={{
             fontSize: 14, fontWeight: 700,
             background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)',
             color: '#fff',
-            textDecoration: 'none', padding: '8px 18px', borderRadius: 8,
+            textDecoration: 'none', padding: '8px 14px', borderRadius: 8,
             display: 'flex', alignItems: 'center', gap: 6,
             boxShadow: '0 3px 10px rgba(239,68,68,0.3)',
-          }}>Upgrade to Pro Now <ArrowRight size={14} /></Link>
+          }}>Get Started Free <ArrowRight size={14} /></Link>
         </div>
       </header>
-      <main style={{ maxWidth: 720, margin: '0 auto', padding: '64px 24px 120px' }}>
+      <main style={{ maxWidth: 900, margin: '0 auto', padding: '48px 16px 96px' }}>
         {children}
       </main>
-      <footer style={{ borderTop: '0.5px solid #e5e7eb', padding: '32px 24px', textAlign: 'center' }}>
-        <Link href="/" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none' }}>← Back to Hayven</Link>
+      <footer style={{ borderTop: '0.5px solid #e5e7eb', padding: '32px 16px', textAlign: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 24, flexWrap: 'wrap' }}>
+          <Link href="/" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none' }}>Home</Link>
+          <Link href="/about" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none' }}>About</Link>
+          <Link href="/pricing" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none' }}>Pricing</Link>
+          <Link href="/privacy" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none' }}>Privacy</Link>
+        </div>
       </footer>
     </div>
   )

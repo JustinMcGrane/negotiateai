@@ -46,7 +46,7 @@ export default function FeedbackPage() {
           <p style={{ fontSize: 15, color: '#64748b', lineHeight: 1.7, margin: '0 0 32px' }}>
             Your feedback genuinely helps us build something better. We read every response.
           </p>
-          <Link href="/sarah" style={{ display: 'inline-block', background: '#0f172a', color: '#fff', padding: '12px 24px', borderRadius: 9, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
+          <Link href="/ai-career-coach" style={{ display: 'inline-block', background: '#0f172a', color: '#fff', padding: '12px 24px', borderRadius: 9, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
             Try Sarah again →
           </Link>
         </div>

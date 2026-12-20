@@ -198,6 +198,25 @@ input:focus, select:focus, textarea:focus { outline: none; }
   }
 }
 
+.salary-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+}
+
+@media (max-width: 720px) {
+  .salary-split-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 380px) {
+  .table-scroll-hint {
+    display: block;
+  }
+}
+
 @media print {
   .no-print { display: none !important; }
   .print-only { display: block !important; }

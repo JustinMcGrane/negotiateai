@@ -58,6 +58,7 @@ const jsonLd = {
       url: 'https://www.gethayven.com/how-to-ask-for-a-raise',
       datePublished: '2026-10-16',
       dateModified: '2026-10-16',
+      image: 'https://www.gethayven.com/opengraph-image',
       publisher: {
         '@type': 'Organization',
         name: 'Hayven',
@@ -136,7 +137,7 @@ export default function HowToAskForARaisePage() {
             }}>
               Build my raise request <ArrowRight size={15} />
             </Link>
-            <Link href="/sarah" style={{
+            <Link href="/ai-career-coach" style={{
               height: 50, display: 'inline-flex', alignItems: 'center', gap: 8,
               padding: '0 28px', background: '#1a4fa0', color: '#fff',
               borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none',
@@ -341,7 +342,7 @@ export default function HowToAskForARaisePage() {
                 { label: 'Raise Request Builder', href: '/raise-request-builder', desc: 'Build a personalized raise request with talking points and market data.' },
                 { label: 'Raise Calculator', href: '/raise-calculator', desc: 'See what a raise means for your lifetime earnings.' },
                 { label: 'Salary Negotiation Guide', href: '/salary-negotiation', desc: 'For new job offers — counter-offer strategies and scripts.' },
-                { label: 'AI Career Coach (Sarah)', href: '/sarah', desc: 'Get coached through your raise conversation, personalized to your situation.' },
+                { label: 'AI Career Coach (Sarah)', href: '/ai-career-coach', desc: 'Get coached through your raise conversation, personalized to your situation.' },
                 { label: 'Scripts That Work', href: '/blog/how-to-ask-for-a-raise-scripts-that-work', desc: 'Detailed scripts for every raise scenario.' },
                 { label: 'Salary Calculator', href: '/salary-calculator', desc: 'All Hayven salary tools in one place.' },
                 { label: 'Salary Guides by Role', href: '/tools/salaries', desc: 'See p25–p90 salary ranges for your role before your conversation.' },
@@ -393,7 +394,7 @@ export default function HowToAskForARaisePage() {
               }}>
                 Build my raise request <ArrowRight size={15} />
               </Link>
-              <Link href="/sarah" style={{
+              <Link href="/ai-career-coach" style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
                 background: '#1a4fa0',
                 color: '#fff',

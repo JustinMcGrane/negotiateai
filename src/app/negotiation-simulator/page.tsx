@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.gethayven.com/negotiation-simulator' },
   openGraph: {
     title: 'Salary Negotiation Practice with AI | Hayven',
-    description: 'Practice against an AI recruiter before the real call. Scored feedback on every response. Free.',
+    description: 'Practice against an AI recruiter before the real call. Scored feedback on every response. Included with Pro.',
     images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
   },
   twitter: {
@@ -62,7 +62,7 @@ const schema = {
   url: 'https://www.gethayven.com/negotiation-simulator',
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  offers: { '@type': 'Offer', price: '20', priceCurrency: 'USD', description: 'Included with Hayven Pro' },
   description: 'Practice salary negotiation with an AI recruiter. Get scored feedback on every response and walk into the real conversation confident.',
 }
 
@@ -91,7 +91,7 @@ export default function NegotiationSimulatorPage() {
           <Link href="/signup" style={{ height: 48, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 28px', background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>Get Started Free <ArrowRight size={15} /></Link>
         </div>
         <div style={{ display: 'flex', gap: 24, justifyContent: 'center', flexWrap: 'wrap' }}>
-          {['Realistic AI coach', 'Scored feedback', 'Free to start'].map(t => (
+          {['Realistic AI coach', 'Scored feedback', 'Included with Pro'].map(t => (
             <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#64748b' }}><CheckCircle size={14} color="#16a34a" />{t}</div>
           ))}
         </div>
@@ -144,7 +144,7 @@ export default function NegotiationSimulatorPage() {
 
       <section style={{ background: '#0f172a', padding: '72px 24px', textAlign: 'center' }}>
         <h2 style={{ fontSize: 'clamp(24px, 4vw, 38px)', fontWeight: 800, color: '#fff', letterSpacing: '-0.02em', marginBottom: 16 }}>The real conversation is coming. Practice now.</h2>
-        <p style={{ fontSize: 16, color: '#94a3b8', maxWidth: 480, margin: '0 auto 36px' }}>Start your first simulation free — no credit card required.</p>
+        <p style={{ fontSize: 16, color: '#94a3b8', maxWidth: 480, margin: '0 auto 36px' }}>Included with Pro. Create a free account to get started — no credit card required.</p>
         <Link href="/signup" style={{ height: 50, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 32px', background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>Get Started Free <ArrowRight size={15} /></Link>
       </section>
 

@@ -5,8 +5,8 @@ import { ArrowRight, CheckCircle, LayoutDashboard, Bell, TrendingUp } from 'luci
 import { LandingNav } from '@/components/negotiate/LandingNav'
 
 export const metadata: Metadata = {
-  title: 'Free Job Application Tracker | Hayven',
-  description: 'Stop losing offers in your inbox. Track every application, follow-up, and interview in one place — see exactly where you stand with each role. Free.',
+  title: 'Job Application Tracker | Hayven',
+  description: 'Stop losing offers in your inbox. Track every application, follow-up, and interview in one place. Free accounts can track up to 3 applications.',
   alternates: { canonical: 'https://www.gethayven.com/job-tracker' },
   openGraph: {
     title: 'Free Job Application Tracker | Hayven',
@@ -53,7 +53,7 @@ const schema = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  description: 'Free job application tracker. Track every application, follow-up, and interview in one place.',
+  description: 'Job application tracker. Free accounts can track up to 3 applications. Pro is unlimited.',
 }
 
 export default function JobTrackerPage() {
@@ -90,10 +90,9 @@ export default function JobTrackerPage() {
       {/* Hero */}
       <section style={{ maxWidth: 900, margin: '0 auto', padding: '56px 24px 72px', textAlign: 'center' }}>
         <h1 style={{
-          fontSize: 'clamp(36px, 6.5vw, 76px)',
+          fontSize: 'clamp(28px, 6.5vw, 76px)',
           fontWeight: 800, lineHeight: 1.12,
           letterSpacing: '-0.03em', marginBottom: 24, color: '#0f172a',
-          whiteSpace: 'nowrap',
         }}>
           Your job search,<br />
           <span style={{ color: '#4169E1' }}>finally under control.</span>
@@ -120,7 +119,7 @@ export default function JobTrackerPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 24, justifyContent: 'center', flexWrap: 'wrap' }}>
-          {['Free to use', 'No spreadsheets needed', 'Set up in minutes'].map(t => (
+          {['Up to 3 applications free', 'No spreadsheets needed', 'Set up in minutes'].map(t => (
             <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#64748b' }}>
               <CheckCircle size={14} color="#16a34a" />
               {t}

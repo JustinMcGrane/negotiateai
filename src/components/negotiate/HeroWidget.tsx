@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { saveWorthContext } from '@/lib/worth-context'
 import { track } from '@/lib/analytics'
+import { ordinal } from '@/lib/ordinal'
 
 type Step = 'form' | 'loading' | 'result'
 
@@ -337,7 +338,7 @@ export function HeroWidget() {
                   </div>
                   <div>
                     <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b', letterSpacing: '0.06em', marginBottom: 3 }}>PERCENTILE</div>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: '#e2e8f0' }}>{result.percentile}th</div>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: '#e2e8f0' }}>{ordinal(result.percentile)}</div>
                   </div>
                 </div>
               </div>

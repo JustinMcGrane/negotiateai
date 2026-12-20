@@ -58,6 +58,7 @@ const jsonLd = {
       url: 'https://www.gethayven.com/salary-negotiation',
       datePublished: '2026-10-16',
       dateModified: '2026-10-16',
+      image: 'https://www.gethayven.com/opengraph-image',
       publisher: {
         '@type': 'Organization',
         name: 'Hayven',
@@ -417,7 +418,7 @@ export default function SalaryNegotiationPage() {
                 { label: 'How to Negotiate After a Job Offer', href: '/blog/how-to-negotiate-salary-after-job-offer', desc: 'Specific tactics for new job offer negotiations.' },
                 { label: 'Salary Guides by Role', href: '/tools/salaries', desc: 'See p25–p90 salary ranges for your specific role and city.' },
                 { label: 'Compensation Analyzer', href: '/compensation-analyzer', desc: 'Get your personalized market rate in 30 seconds.' },
-                { label: 'AI Career Coach (Sarah)', href: '/sarah', desc: 'Get a personalized negotiation strategy from your AI coach.' },
+                { label: 'AI Career Coach (Sarah)', href: '/ai-career-coach', desc: 'Get a personalized negotiation strategy from your AI coach.' },
               ].map(({ label, href, desc }) => (
                 <Link key={href} href={href} style={{ display: 'block', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '20px 20px', textDecoration: 'none' }}>
                   <div style={{ fontSize: 15, fontWeight: 700, color: '#1a4fa0', marginBottom: 6 }}>{label}</div>

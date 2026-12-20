@@ -167,7 +167,7 @@ export default function SalaryCalculatorPage() {
             }}>
               Raise Calculator <ArrowRight size={15} />
             </Link>
-            <Link href="/sarah" style={{
+            <Link href="/ai-career-coach" style={{
               height: 50, display: 'inline-flex', alignItems: 'center', gap: 8,
               padding: '0 28px', background: '#1a4fa0', color: '#fff',
               borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none',
@@ -226,7 +226,7 @@ export default function SalaryCalculatorPage() {
               She also builds your negotiation strategy, writes your counter-offer, and coaches you through the conversation — all in a single chat.
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <Link href="/sarah" style={{
+              <Link href="/ai-career-coach" style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
                 background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)',
                 color: '#fff',

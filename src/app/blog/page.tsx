@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 
 export const metadata: Metadata = {
@@ -184,20 +183,7 @@ const categoryColors: Record<string, string> = {
 
 export default function BlogIndex() {
   return (
-    <div style={{ background: '#fff', minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, Inter, sans-serif' }}>
-      <header style={{ borderBottom: '0.5px solid #e5e7eb', padding: '0 32px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, background: '#fff', zIndex: 50 }}>
-        <Link href="/" style={{ display: 'flex', alignItems: 'center' }}>
-          <Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority />
-        </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Link href="/login" style={{ fontSize: 14, color: '#6b7280', textDecoration: 'none', padding: '7px 14px' }}>Sign in</Link>
-          <Link href="/signup" style={{ fontSize: 14, fontWeight: 700, background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', textDecoration: 'none', padding: '8px 18px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>
-            Get Started Free <ArrowRight size={14} />
-          </Link>
-        </div>
-      </header>
-
-      <main style={{ maxWidth: 900, margin: '0 auto', padding: '64px 24px 120px' }}>
+    <div style={{ fontFamily: '-apple-system, BlinkMacSystemFont, Inter, sans-serif' }}>
         <div style={{ marginBottom: 56 }}>
           <p style={{ fontSize: 13, fontWeight: 700, color: '#4169E1', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 16 }}>Hayven Blog</p>
           <h1 style={{ fontSize: 'clamp(28px, 4vw, 44px)', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.03em', color: '#0f172a', marginBottom: 16 }}>
@@ -208,7 +194,7 @@ export default function BlogIndex() {
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: 24 }}>
           {posts.map(post => (
             <Link
               key={post.slug}
@@ -246,16 +232,6 @@ export default function BlogIndex() {
             Try Hayven Free <ArrowRight size={15} />
           </Link>
         </div>
-      </main>
-
-      <footer style={{ borderTop: '0.5px solid #e5e7eb', padding: '32px 24px', textAlign: 'center' }}>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 24, flexWrap: 'wrap' }}>
-          <Link href="/" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none' }}>Home</Link>
-          <Link href="/about" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none' }}>About</Link>
-          <Link href="/pricing" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none' }}>Pricing</Link>
-          <Link href="/privacy" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none' }}>Privacy</Link>
-        </div>
-      </footer>
     </div>
   )
 }

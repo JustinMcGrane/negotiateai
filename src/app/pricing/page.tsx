@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowRight, Check, Minus } from 'lucide-react'
-import { FEATURES, FREE_JOB_APPLICATION_LIMIT, getAllowance, type FeatureId } from '@/lib/entitlements/policy'
+import { FREE_JOB_APPLICATION_LIMIT } from '@/lib/entitlements/policy'
 
 const TITLE = 'Hayven Pricing — Free Plan and Pro ($20/month)'
 const DESCRIPTION = 'Start free with a resume analysis, salary calculators and a job tracker. Upgrade to Hayven Pro for $20/month for unlimited coaching, full resume rewrites and every negotiation tool.'
@@ -21,6 +21,7 @@ const schema = {
   description: 'Unlimited AI career coaching, complete resume rewrites with PDF download, and the full set of salary negotiation tools.',
   brand: { '@type': 'Brand', name: 'Hayven' },
   url: 'https://www.gethayven.com/pricing',
+  image: 'https://www.gethayven.com/opengraph-image',
   offers: [
     { '@type': 'Offer', name: 'Hayven Free', price: '0', priceCurrency: 'USD', url: 'https://www.gethayven.com/signup', availability: 'https://schema.org/InStock' },
     {
@@ -30,28 +31,21 @@ const schema = {
   ],
 }
 
-// Free allowances come straight from the entitlement policy, so this page cannot drift from what the product enforces.
-function freeAllowance(feature: FeatureId, noun: string): string {
-  const a = getAllowance(feature, false)
-  if (!a) return 'Included'
-  return a.period === 'lifetime' ? `${a.limit} ${noun}` : `${a.limit} ${noun} per month`
-}
-
 type Row = { label: string; free: string | null; pro: string }
 const ROWS: Row[] = [
-  { label: 'Resume analysis (ATS score, strengths, missing keywords)', free: freeAllowance('resume_analysis', 'analysis'), pro: 'Unlimited' },
-  { label: 'Full resume rewrite and job-specific tailoring', free: null, pro: 'Included' },
-  { label: 'Resume PDF download', free: null, pro: 'Included' },
-  { label: 'Cover letter', free: `Opening paragraph only (${getAllowance('cover_letter', false)?.limit ?? 1} free)`, pro: 'Full letters, unlimited' },
-  { label: 'Sarah, your AI career coach', free: freeAllowance('sarah_chat', 'messages'), pro: 'Unlimited' },
-  { label: 'Interview and negotiation practice', free: freeAllowance('interview_practice', 'sessions') + ' (1 question with feedback)', pro: 'Unlimited' },
-  { label: 'Compensation analyzer', free: freeAllowance('calculator_comp', 'runs'), pro: 'Unlimited' },
-  { label: 'Equity calculator', free: freeAllowance('calculator_equity', 'runs'), pro: 'Unlimited' },
-  { label: 'Salary, hourly and paycheck calculators', free: 'Included', pro: 'Included' },
+  { label: 'Resume analysis (ATS estimate, strengths, missing keywords)', free: '1 (a preview of the premium parts)', pro: 'Unlimited' },
+  { label: 'Full resume rewrite, job-specific tailoring', free: null, pro: 'Yes' },
+  { label: 'Resume PDF download', free: null, pro: 'Yes' },
+  { label: 'Cover letter', free: '1 preview (opening paragraph only)', pro: 'Full letters, unlimited' },
+  { label: 'Sarah, the AI career coach', free: '5 messages in total', pro: 'Unlimited' },
+  { label: 'Interview and negotiation practice', free: '2 sessions in total (1 question with feedback)', pro: 'Unlimited' },
+  { label: 'Compensation analyzer', free: '3 runs per month', pro: 'Unlimited' },
+  { label: 'Equity calculator', free: '3 runs per month', pro: 'Unlimited' },
+  { label: 'Salary, hourly, paycheck and cost calculators', free: 'Included', pro: 'Included' },
   { label: 'Job application tracker', free: `Up to ${FREE_JOB_APPLICATION_LIMIT} applications`, pro: 'Unlimited' },
-  { label: 'Counter-offer builder, objection handler, negotiation playbook, offer evaluator', free: null, pro: 'Included' },
-  { label: 'Career plan and promotion tools', free: null, pro: 'Included' },
-  { label: 'Job search', free: null, pro: 'Included' },
+  { label: 'Counter-offer builder, objection handler, negotiation playbook, offer evaluator', free: null, pro: 'Yes' },
+  { label: 'Career plan and promotion tools', free: null, pro: 'Yes' },
+  { label: 'Job search', free: null, pro: 'Yes' },
 ]
 
 const FAQ = [
@@ -81,7 +75,7 @@ export default function PricingPage() {
         </div>
       </header>
 
-      <main style={{ maxWidth: 960, margin: '0 auto', padding: '64px 24px 96px' }}>
+      <main style={{ maxWidth: 960, margin: '0 auto', padding: '64px 16px 96px', overflowX: 'hidden' }}>
         <section style={{ textAlign: 'center', marginBottom: 48 }}>
           <p style={{ fontSize: 13, fontWeight: 700, color: '#4169E1', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 16 }}>Pricing</p>
           <h1 style={{ fontSize: 'clamp(30px, 5vw, 48px)', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.03em', color: '#0f172a', margin: '0 0 16px' }}>
@@ -98,7 +92,7 @@ export default function PricingPage() {
             <div style={{ fontSize: 34, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>$0</div>
             <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 20px' }}>No credit card required.</p>
             <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 24px', display: 'grid', gap: 10, fontSize: 14, color: '#475569', lineHeight: 1.5 }}>
-              {['One full resume analysis', 'Sarah career coach: a few messages to try it', 'Salary, hourly and paycheck calculators', `Job tracker for up to ${FREE_JOB_APPLICATION_LIMIT} applications`, 'Compensation and equity calculators with monthly runs'].map(t => (
+              {['One resume analysis (a preview of the premium parts)', 'Sarah career coach: 5 messages in total', 'Salary, hourly, paycheck and cost calculators', `Job tracker for up to ${FREE_JOB_APPLICATION_LIMIT} applications`, 'Compensation and equity calculators: 3 runs per month each'].map(t => (
                 <li key={t} style={{ display: 'flex', gap: 10 }}><Check size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 2 }} />{t}</li>
               ))}
             </ul>
@@ -125,8 +119,8 @@ export default function PricingPage() {
         <section style={{ marginBottom: 64 }}>
           <h2 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: '#0f172a', marginBottom: 20 }}>What is included</h2>
           <p className="table-scroll-hint">Swipe sideways to see Free and Pro columns</p>
-          <div className="table-scroll" style={{ overflowX: 'auto', border: '1px solid #e5e7eb', borderRadius: 12 }}>
-            <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', textAlign: 'left' }}>
+          <div className="table-scroll" style={{ overflowX: 'auto', border: '1px solid #e5e7eb', borderRadius: 12, maxWidth: '100%' }}>
+            <table style={{ width: '100%', minWidth: 520, borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
                 <tr style={{ background: '#f8fafc' }}>
                   <th style={{ ...cell, borderTop: 'none', fontWeight: 700, color: '#0f172a' }} scope="col">Feature</th>
@@ -146,7 +140,7 @@ export default function PricingPage() {
             </table>
           </div>
           <p style={{ fontSize: 13, color: '#94a3b8', lineHeight: 1.6, marginTop: 12 }}>
-            Accounts created before these limits were introduced keep the allowances they signed up with. Hayven provides AI-generated guidance for informational purposes. Estimates are not guarantees.
+            The limits above apply to new signups. Older accounts keep the allowances they signed up with. Hayven provides AI-generated guidance for informational purposes. Estimates are not guarantees.
           </p>
         </section>
 

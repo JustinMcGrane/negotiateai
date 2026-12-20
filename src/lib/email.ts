@@ -39,7 +39,7 @@ export async function sendReEngagementEmail(to: string, firstName: string) {
     Or if you want to pick up where you left off — Sarah is still here.
   </p>
 
-  <a href="${APP_URL}/sarah" style="font-size:14px;color:#0f172a;font-weight:500;text-decoration:underline;">
+  <a href="${APP_URL}/ai-career-coach" style="font-size:14px;color:#0f172a;font-weight:500;text-decoration:underline;">
     Chat with Sarah →
   </a>
 
