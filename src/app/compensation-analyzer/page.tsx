@@ -3,6 +3,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowRight, CheckCircle, BarChart2, MapPin, TrendingUp } from 'lucide-react'
 import { LandingNav } from '@/components/negotiate/LandingNav'
+import { HeroWidget } from '@/components/negotiate/HeroWidget'
 
 export const metadata: Metadata = {
   title: 'Salary Market Rate Tool — See What You Should Be Earning | Hayven',
@@ -95,8 +96,11 @@ export default function CompensationAnalyzerPage() {
         <p style={{ fontSize: 18, color: '#475569', lineHeight: 1.7, maxWidth: 600, margin: '0 auto 40px' }}>
           To know what salary to ask for, you need your market rate — the 25th through 90th percentile for your exact role, level, and city. Hayven calculates that number in seconds so you can anchor your counter-offer to data, not instinct. Most candidates who negotiate at the 75th percentile receive 10–20% more than their initial offer.
         </p>
+        <div style={{ maxWidth: 420, margin: '0 auto 28px', textAlign: 'left' }}>
+          <HeroWidget />
+        </div>
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 48 }}>
-          <Link href="/signup" style={{ height: 48, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 28px', background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>Get Started Free <ArrowRight size={15} /></Link>
+          <Link href="/worth" style={{ height: 48, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 28px', background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>Check my market value <ArrowRight size={15} /></Link>
         </div>
         <div style={{ display: 'flex', gap: 24, justifyContent: 'center', flexWrap: 'wrap' }}>
           {['Role-specific ranges', 'Location-adjusted data', '3 free runs per month'].map(t => (
@@ -155,7 +159,7 @@ export default function CompensationAnalyzerPage() {
       <section style={{ background: '#0f172a', padding: '72px 24px', textAlign: 'center' }}>
         <h2 style={{ fontSize: 'clamp(24px, 4vw, 38px)', fontWeight: 800, color: '#fff', letterSpacing: '-0.02em', marginBottom: 16 }}>Know your number before the call.</h2>
         <p style={{ fontSize: 16, color: '#94a3b8', maxWidth: 480, margin: '0 auto 36px' }}>Get your market rate in seconds — free, no credit card required.</p>
-        <Link href="/signup" style={{ height: 50, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 32px', background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>Get Started Free <ArrowRight size={15} /></Link>
+        <Link href="/worth" style={{ height: 50, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 32px', background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>Check my market value <ArrowRight size={15} /></Link>
       </section>
 
       <footer style={{ borderTop: '0.5px solid #e5e7eb', padding: '32px 24px', display: 'flex', justifyContent: 'center', gap: 24 }}>

@@ -68,6 +68,15 @@ export function HeroWidget() {
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    try {
+      const raw = new URLSearchParams(window.location.search).get('salary')
+      if (!raw) return
+      const n = Number(raw.replace(/[^0-9]/g, ''))
+      if (n > 0) setSalary(String(n))
+    } catch { /* ignore */ }
+  }, [])
+
   async function analyze() {
     const salaryNum = Number(salary.replace(/[^0-9]/g, ''))
     if (!title.trim() || !salaryNum) return
@@ -279,7 +288,7 @@ export function HeroWidget() {
                     </div>
                   ))}
                 </div>
-                <div style={{ textAlign: 'center', marginTop: 10, fontSize: 11, color: '#334155' }}>Submit your info to unlock your result</div>
+                <div style={{ textAlign: 'center', marginTop: 10, fontSize: 11, color: '#334155' }}>See your estimated gap first — no account required</div>
               </div>
             </>
           )}
@@ -314,6 +323,37 @@ export function HeroWidget() {
               >
                 ← Check another salary
               </button>
+
+              {/* Partial result first: estimated gap only, before any signup details. */}
+              <div style={{ background: underpaid ? 'rgba(239,68,68,0.07)' : 'rgba(16,185,129,0.07)', border: `1px solid ${underpaid ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)'}`, borderRadius: 12, padding: '16px', marginBottom: 16 }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: '#64748b', letterSpacing: '0.08em', marginBottom: 6 }}>ESTIMATED GAP</div>
+                {underpaid ? (
+                  <div style={{ fontSize: 22, fontWeight: 800, color: '#ef4444', letterSpacing: '-0.02em' }}>
+                    {fmt(result.underpaid_by)}/yr gap
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 16, fontWeight: 700, color: '#34d399', letterSpacing: '-0.01em' }}>
+                    At or above the estimated market median
+                  </div>
+                )}
+              </div>
+
+              <div style={{ background: 'rgba(102,126,234,0.1)', border: '1px solid rgba(102,126,234,0.25)', borderRadius: 14, padding: '18px', marginBottom: 16 }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', marginBottom: 4 }}>
+                  {underpaid ? 'Ready to close the gap?' : 'Want to negotiate even higher?'}
+                </div>
+                <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 16, lineHeight: 1.6 }}>
+                  Sign up free — Sarah will build you a step-by-step plan.
+                </div>
+                <Link href="/signup?intent=salary" onClick={rememberForSignup} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: '#fff', color: '#0f172a', textDecoration: 'none', borderRadius: 9, padding: '12px 16px', minHeight: 44, fontSize: 14, fontWeight: 700, marginBottom: 8 }}>
+                  Create my free account
+                </Link>
+                <Link href="/login?redirect=/recruiter" onClick={rememberForSignup} style={{ display: 'block', textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.5)', textDecoration: 'none', padding: '8px 0' }}>
+                  Already have an account? Sign in
+                </Link>
+              </div>
+
+              {/* Remaining figures stay available under the same no-account access as before. */}
               <div style={{ display: 'flex', gap: 10, marginBottom: 16, alignItems: 'flex-start' }}>
                 <div style={{ width: 32, height: 32, borderRadius: '50%', flexShrink: 0, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: '#fff' }}>S</div>
                 <div style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px 14px 14px 14px', padding: '10px 14px', fontSize: 13, color: '#e2e8f0', lineHeight: 1.6 }}>
@@ -321,12 +361,7 @@ export function HeroWidget() {
                 </div>
               </div>
 
-              <div style={{ background: underpaid ? 'rgba(239,68,68,0.07)' : 'rgba(16,185,129,0.07)', border: `1px solid ${underpaid ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)'}`, borderRadius: 12, padding: '16px', marginBottom: 16 }}>
-                {underpaid && (
-                  <div style={{ fontSize: 22, fontWeight: 800, color: '#ef4444', letterSpacing: '-0.02em', marginBottom: 10 }}>
-                    {fmt(result.underpaid_by)}/yr gap
-                  </div>
-                )}
+              <div style={{ background: underpaid ? 'rgba(239,68,68,0.07)' : 'rgba(16,185,129,0.07)', border: `1px solid ${underpaid ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)'}`, borderRadius: 12, padding: '16px' }}>
                 <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
                   <div>
                     <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b', letterSpacing: '0.06em', marginBottom: 3 }}>MARKET MEDIAN</div>
@@ -341,21 +376,6 @@ export function HeroWidget() {
                     <div style={{ fontSize: 15, fontWeight: 700, color: '#e2e8f0' }}>{ordinal(result.percentile)}</div>
                   </div>
                 </div>
-              </div>
-
-              <div style={{ background: 'rgba(102,126,234,0.1)', border: '1px solid rgba(102,126,234,0.25)', borderRadius: 14, padding: '18px' }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', marginBottom: 4 }}>
-                  {underpaid ? 'Ready to close the gap?' : 'Want to negotiate even higher?'}
-                </div>
-                <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 16, lineHeight: 1.6 }}>
-                  Sign up free — Sarah will build you a step-by-step plan.
-                </div>
-                <Link href="/signup?intent=salary" onClick={rememberForSignup} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: '#fff', color: '#0f172a', textDecoration: 'none', borderRadius: 9, padding: '12px 16px', minHeight: 44, fontSize: 14, fontWeight: 700, marginBottom: 8 }}>
-                  Create my free account
-                </Link>
-                <Link href="/login?redirect=/recruiter" onClick={rememberForSignup} style={{ display: 'block', textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.5)', textDecoration: 'none', padding: '8px 0' }}>
-                  Already have an account? Sign in
-                </Link>
               </div>
             </>
           )}

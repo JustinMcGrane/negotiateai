@@ -54,6 +54,9 @@ export default function SalaryToHourlyCalculator() {
     return `$${n}`
   }
 
+  const enteredSalary = result?.annual ?? parseFloat(salary.replace(/,/g, ''))
+  const marketValueHref = enteredSalary > 0 ? `/worth?salary=${Math.round(enteredSalary)}` : '/worth'
+
   const schema = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Salary to Hourly Calculator', url: 'https://www.gethayven.com/salary-to-hourly-calculator', applicationCategory: 'FinanceApplication', operatingSystem: 'Windows, macOS, iOS, Android', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: 'Free salary to hourly rate calculator. Convert annual salary to hourly, daily, weekly, and monthly pay.' }
 
   return (
@@ -66,7 +69,7 @@ export default function SalaryToHourlyCalculator() {
         <Link href="/" className={s.navBrand}>Hayven</Link>
         <div className={s.navActions}>
           <Link href="/login" className={s.signIn}>Sign in</Link>
-          <Link href="/signup" className={s.getStarted}>Get Started Free</Link>
+          <Link href={marketValueHref} className={s.getStarted}>Get Started Free</Link>
         </div>
       </header>
 
@@ -173,7 +176,7 @@ export default function SalaryToHourlyCalculator() {
               <div className={s.ctaBoxTitle}>Is your salary actually fair?</div>
               <div className={s.ctaBoxDesc}>Sarah will benchmark your pay against your market in minutes.</div>
             </div>
-            <Link href="/signup" className={s.ctaBoxBtn}>
+            <Link href={marketValueHref} className={s.ctaBoxBtn}>
               Get Started Free <ArrowRight size={14} />
             </Link>
           </div>
@@ -295,7 +298,7 @@ export default function SalaryToHourlyCalculator() {
               </div>
             ))}
           </div>
-          <Link href="/signup" className={s.bottomCtaBtn}>
+          <Link href={marketValueHref} className={s.bottomCtaBtn}>
             Get Started Free <ArrowRight size={14} />
           </Link>
           <div className={s.bottomCtaNote}>Free to start · Cancel anytime.</div>
