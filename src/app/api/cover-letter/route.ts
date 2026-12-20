@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
 import { saveToolResult } from '@/lib/tool-results'
-import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
+import { bindUsageRequestId, canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
 import { FACTUAL_ACCURACY_RULES } from '@/lib/resume-accuracy'
 
 export const maxDuration = 60
@@ -103,7 +103,9 @@ Return ONLY valid JSON, no markdown:
           }
           if (letter.length < 80) throw new Error('The cover letter came back empty. You have not been charged — please try again.')
 
-          const recorded = await recordSuccessfulUsage(ctx, 'cover_letter', { requestId })
+          const recorded = await recordSuccessfulUsage(ctx, 'cover_letter', {
+            requestId: bindUsageRequestId(requestId, { jobTitle, company, jobDesc, resume, tone }),
+          })
           if (!recorded.ok) {
             controller.enqueue(enc.encode('\n\nPAYWALL:' + JSON.stringify(paywallResponseBody('cover_letter', { reason: 'cover_letter_locked', used: recorded.used, limit: recorded.limit, remaining: 0 }))))
             controller.close()

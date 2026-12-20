@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { getUserProfile, formatProfileContext } from '@/lib/profile-context'
 import { createClient } from '@/lib/supabase/server'
-import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
+import { bindUsageRequestId, canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
 import { saveToolResult } from '@/lib/tool-results'
 
 export const maxDuration = 60
@@ -71,7 +71,9 @@ Return this exact JSON structure with realistic US compensation data (salary in 
           if (typeof parsed.p25 !== 'number' || typeof parsed.p50 !== 'number' || typeof parsed.p75 !== 'number' || typeof parsed.p90 !== 'number') {
             throw new Error('incomplete result')
           }
-          const recorded = await recordSuccessfulUsage(ctx, 'calculator_comp', { requestId })
+          const recorded = await recordSuccessfulUsage(ctx, 'calculator_comp', {
+            requestId: bindUsageRequestId(requestId, { role, experience, location, companySize, industry }),
+          })
           if (!recorded.ok) {
             controller.enqueue(new TextEncoder().encode('\n\nPAYWALL:' + JSON.stringify(paywallResponseBody('calculator_comp', { reason: 'advanced_calculator_locked', used: recorded.used, limit: recorded.limit, remaining: 0 }))))
             controller.close()

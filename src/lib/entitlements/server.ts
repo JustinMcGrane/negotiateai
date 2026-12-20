@@ -1,3 +1,4 @@
+import { createHash } from 'crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import {
   DEFAULT_V2_START,
@@ -12,6 +13,15 @@ import {
   type PaywallReason,
   type Plan,
 } from './policy'
+
+// Bind a client request ID to the inputs of that request. A retry with the same
+// ID and the same inputs stays idempotent. Reusing the ID with different inputs
+// becomes a different counted request, so it cannot unlock another unpaid result.
+export function bindUsageRequestId(requestId: string | undefined, payload: unknown): string | undefined {
+  if (!requestId) return undefined
+  const digest = createHash('sha256').update(JSON.stringify(payload ?? null)).digest('hex').slice(0, 32)
+  return `${requestId}:${digest}`
+}
 
 export interface EntitlementContext {
   userId: string

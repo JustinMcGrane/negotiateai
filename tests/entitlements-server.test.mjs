@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getEntitlementContext, canUseFeature, recordSuccessfulUsage, requirePro, paywallResponseBody } from '../src/lib/entitlements/server.ts'
+import { getEntitlementContext, canUseFeature, recordSuccessfulUsage, requirePro, paywallResponseBody, bindUsageRequestId } from '../src/lib/entitlements/server.ts'
 
 const NEW_USER = '2027-01-10T00:00:00Z' // created after the v2 start date
 const OLD_USER = '2026-11-01T00:00:00Z'
@@ -87,4 +87,15 @@ test('open features (job tracker, basic calculator) are never metered', async ()
   const ctx = await seed()
   assert.deepEqual(await recordSuccessfulUsage(ctx, 'job_tracker'), { ok: true, used: 0, limit: null })
   assert.equal((await canUseFeature(ctx, 'calculator_basic')).allowed, true)
+})
+
+test('bindUsageRequestId keeps retries stable and separates reused IDs with different inputs', () => {
+  const payload = { role: 'Engineer', location: 'Austin' }
+  const first = bindUsageRequestId('req-1', payload)
+  const retry = bindUsageRequestId('req-1', { role: 'Engineer', location: 'Austin' })
+  const reused = bindUsageRequestId('req-1', { role: 'Engineer', location: 'Denver' })
+  assert.equal(first, retry)
+  assert.notEqual(first, reused)
+  assert.equal(bindUsageRequestId(undefined, payload), undefined)
+  assert.match(first, /^req-1:[0-9a-f]{32}$/)
 })
