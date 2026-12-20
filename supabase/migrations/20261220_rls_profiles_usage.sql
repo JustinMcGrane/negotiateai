@@ -1,9 +1,32 @@
 -- Review-only migration. Apply separately to the live database after Justin approves.
 -- Does not change stored plans, allowances, or usage counts.
+-- Safe to run more than once. Creates usage_events if 20261218_entitlements.sql has not been applied.
+-- If this original filename was already applied, also apply 20261221_rls_profiles_usage_correction.sql.
+
+-- 0. record_usage depends on usage_events and its request-id unique index.
+create table if not exists usage_events (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  feature text not null,
+  period text not null,
+  request_id text,
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists usage_events_request_uidx
+  on usage_events (user_id, feature, request_id)
+  where request_id is not null;
+
+create index if not exists usage_events_user_feature_idx on usage_events (user_id, feature, created_at desc);
+
+alter table usage_events enable row level security;
 
 -- 1. Users may read their own profile and update non-billing fields.
 --    plan, created_at, stripe_customer_id, and email stay server-controlled.
 drop policy if exists "Users own profile" on profiles;
+drop policy if exists "Users can read own profile" on profiles;
+drop policy if exists "Users can insert own profile" on profiles;
+drop policy if exists "Users can update own profile" on profiles;
 
 create policy "Users can read own profile"
   on profiles for select
@@ -29,6 +52,22 @@ begin
   if auth.uid() is null then
     return new;
   end if;
+
+  -- Signed-in inserts (including the insert half of an upsert) cannot set billing fields.
+  -- Unspecified columns keep table defaults, so account/onboarding/career upserts still work.
+  if tg_op = 'INSERT' then
+    if new.id is distinct from auth.uid()
+       or new.plan is distinct from 'free'
+       or new.stripe_customer_id is not null
+       or new.email is not null
+       or new.created_at < (now() - interval '5 minutes')
+       or new.created_at > (now() + interval '5 minutes')
+       or coalesce(new.sessions_used, 0) <> 0 then
+      raise exception 'protected profile columns cannot be set by the account owner';
+    end if;
+    return new;
+  end if;
+
   if new.plan is distinct from old.plan
      or new.created_at is distinct from old.created_at
      or new.stripe_customer_id is distinct from old.stripe_customer_id
@@ -42,7 +81,7 @@ $$;
 
 drop trigger if exists profiles_protect_billing on profiles;
 create trigger profiles_protect_billing
-  before update on profiles
+  before insert or update on profiles
   for each row execute function protect_profile_billing_columns();
 
 -- 2. usage_tracking is written only by the service role / record_usage RPC.
@@ -53,7 +92,9 @@ create policy "Users can read own usage"
   on usage_tracking for select
   using (auth.uid() = user_id);
 
--- 3. A reused request_id must not unlock another unpaid result.
+-- 3. A retried request_id is not charged twice and still returns ok = true.
+--    Application code binds a client request ID to a hash of that request's inputs,
+--    so reusing the ID with different inputs is a new counted request, not a free unlock.
 create or replace function record_usage(
   p_user uuid,
   p_feature text,
@@ -75,10 +116,10 @@ begin
   returning id into v_event_id;
 
   if v_event_id is null then
-    -- Same request_id already counted: this is a duplicate, not a new allowance.
+    -- Same request_id already counted: this is a retry of that request, not a new allowance.
     select count into v_used from usage_tracking
       where user_id = p_user and feature = p_feature and period = p_period;
-    return query select false, coalesce(v_used, 0);
+    return query select true, coalesce(v_used, 0);
     return;
   end if;
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
-import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
+import { bindUsageRequestId, canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
 
 export const maxDuration = 60
 
@@ -67,7 +67,9 @@ Return this JSON (dollar values as integers):
           if (typeof parsed.conservative !== 'number' || typeof parsed.base !== 'number' || typeof parsed.optimistic !== 'number') {
             throw new Error('incomplete result')
           }
-          const recorded = await recordSuccessfulUsage(ctx, 'calculator_equity', { requestId })
+          const recorded = await recordSuccessfulUsage(ctx, 'calculator_equity', {
+            requestId: bindUsageRequestId(requestId, { type, amount, valuation, strikePrice, vestingSchedule, stage }),
+          })
           if (!recorded.ok) {
             controller.enqueue(new TextEncoder().encode('\n\nPAYWALL:' + JSON.stringify(paywallResponseBody('calculator_equity', { reason: 'advanced_calculator_locked', used: recorded.used, limit: recorded.limit, remaining: 0 }))))
             controller.close()
