@@ -29,6 +29,15 @@ export async function POST(req: NextRequest) {
     const settled = session.status === 'complete' && (session.payment_status === 'paid' || session.payment_status === 'no_payment_required')
     if (!settled || session.mode !== 'subscription') return NextResponse.json({ isPro: false, pending: true })
 
+    // A Checkout Session stays complete and paid after its subscription is cancelled, so replaying an old
+    // session must not re-grant Pro: check that the subscription itself is still live.
+    const subscriptionId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id
+    if (!subscriptionId) return NextResponse.json({ isPro: false, pending: true })
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+    if (subscription.status !== 'active' && subscription.status !== 'trialing') {
+      return NextResponse.json({ isPro: false, pending: false, error: 'subscription_inactive' })
+    }
+
     const customerId = typeof session.customer === 'string' ? session.customer : session.customer?.id
     if (!owner) {
       // Guest purchase by someone who already had an account: only the owner of the verified email can claim it.
