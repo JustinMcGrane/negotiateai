@@ -18,12 +18,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const role = getRoleBySlug(slug)
   if (!role) return {}
   return {
-    title: `${role.title} Salary Guide 2026 | Hayven`,
-    description: `See real ${role.title} salary data: 25th to 90th percentile ranges, top-paying cities, and expert negotiation tips to help you earn more.`,
+    // Keep the rendered title within 60 characters; long role names drop the "Pay by City" suffix.
+    title: `${role.title} Salary 2026: Pay by City | Hayven`.length <= 60
+      ? `${role.title} Salary 2026: Pay by City | Hayven`
+      : `${role.title} Salary 2026 | Hayven`,
+    description: `Estimated ${role.title} pay in 2026: 25th–90th percentile salary ranges, top-paying cities, and negotiation tips to earn more.`,
     alternates: { canonical: `https://www.gethayven.com/tools/salaries/${slug}` },
     openGraph: {
       title: `${role.title} Salary Guide | Hayven`,
-      description: `Real ${role.title} salary ranges, top-paying markets, and negotiation tips.`,
+      description: `Estimated ${role.title} salary ranges, top-paying markets, and negotiation tips.`,
       images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
     },
   }
@@ -74,7 +77,7 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
           {role.title} Salary Guide
         </h1>
         <p style={{ fontSize: 17, color: '#475569', lineHeight: 1.7, maxWidth: 560, marginBottom: 0 }}>
-          Real salary ranges for {role.title}s in the US market — what you should expect, and what you can negotiate.
+          Estimated salary ranges for {role.title}s in the US market — what you should expect, and what you can negotiate.
         </p>
       </section>
 
