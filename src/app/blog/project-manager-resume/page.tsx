@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Project Manager Resume Examples & Tips | Hayven',
-  description: 'Write a project manager resume that gets callbacks. Real examples, the right metrics to include, and how to structure your PM experience to stand out.',
+  description: 'Project manager resume examples showing budget, team size, on-time delivery and scope variance, plus where to list PMP and Agile certifications.',
   alternates: { canonical: 'https://www.gethayven.com/blog/project-manager-resume' },
   openGraph: {
     type: 'article',
@@ -116,7 +116,7 @@ export default function Article() {
         </ul>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>Get your resume scored</h2>
-        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder/project-manager" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Project Manager Resume Analyzer</Link>. It checks ATS compatibility, keyword coverage, impact language, and structure — then gives you a prioritized fix list. Most users improve their score significantly in under 30 minutes.</p>
+        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>AI resume builder</Link>. It checks ATS compatibility, keyword coverage, impact language, and structure — then gives you a prioritized fix list. Most users improve their score significantly in under 30 minutes.</p>
         <p style={{ marginBottom: 24 }}>Once your resume is strong, make sure the offer reflects what PMs at your scope and level actually earn. Hayven&apos;s <Link href="/compensation-analyzer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Compensation Analyzer</Link> gives you market rate data by role, level, and city. When you get an offer, use the <Link href="/counter-offer-builder" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Counter Offer Builder</Link> to craft your response.</p>
       </div>
 
