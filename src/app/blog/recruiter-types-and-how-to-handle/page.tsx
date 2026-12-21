@@ -76,7 +76,7 @@ export default function Article() {
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>One thing all 5 types have in common</h2>
         <p style={{ marginBottom: 24 }}>Regardless of recruiter type, the fundamentals don&apos;t change. Know your number. Know your walk-away point. Don&apos;t accept the first offer without countering. And never give a number before they do.</p>
-        <p style={{ marginBottom: 24 }}>For a complete walkthrough of the negotiation from offer to signed, read <Link href="/blog/how-to-negotiate-salary-offer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>how to negotiate salary after a job offer</Link>.</p>
+        <p style={{ marginBottom: 24 }}>For a complete walkthrough of the negotiation from offer to signed, read <Link href="/blog/how-to-negotiate-salary-after-job-offer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>how to negotiate salary after a job offer</Link>.</p>
       </div>
 
       <div style={{ marginTop: 64, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 16, padding: '32px 28px' }}>
