@@ -350,7 +350,11 @@ export default function ResumePage() {
   // Show the user's most recent analysis again after a refresh or when their free analysis is used up:
   // results they already earned never disappear.
   useEffect(() => {
-    createClient().from('tool_results').select('data').eq('tool', 'resume').maybeSingle()
+    const supabase = createClient()
+    supabase.auth.getUser()
+      .then(({ data: { user } }) => user
+        ? supabase.from('tool_results').select('data').eq('user_id', user.id).eq('tool', 'resume').maybeSingle()
+        : { data: null })
       .then(({ data }) => {
         const saved = data?.data as Analysis | undefined
         if (saved && typeof saved.overallScore === 'number' && Array.isArray(saved.sections)) {
