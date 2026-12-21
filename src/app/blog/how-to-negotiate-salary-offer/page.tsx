@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'How to Negotiate a Salary Offer: Examples & Scripts | Hayven',
+  title: 'How to Negotiate a Salary Offer: Scripts & Strategy | Hayven',
   description: 'Salary offer negotiation examples: the exact words to counter, how much to ask for, how to handle pushback, and a confirmation email template.',
   alternates: { canonical: 'https://www.gethayven.com/blog/how-to-negotiate-salary-offer' },
   openGraph: {
