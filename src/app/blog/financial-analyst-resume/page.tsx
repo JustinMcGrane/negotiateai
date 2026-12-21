@@ -114,7 +114,7 @@ export default function Article() {
         </ul>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>Get your resume scored</h2>
-        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>AI resume builder</Link>. It checks ATS compatibility, keyword coverage for finance-specific terms, impact language, and model type mentions — then gives you a prioritized fix list.</p>
+        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder/financial-analyst" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Financial Analyst Resume Analyzer</Link>. It checks ATS compatibility, keyword coverage for finance-specific terms, impact language, and model type mentions — then gives you a prioritized fix list.</p>
         <p style={{ marginBottom: 24 }}>Once your resume is in shape, make sure the offers you receive reflect what financial analysts at your level and function actually earn. Hayven&apos;s <Link href="/equity-calculator" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Equity Calculator</Link> helps you understand the full value of any offer — including RSUs and options that finance candidates often undervalue. And if you&apos;re negotiating, our <Link href="/salary-negotiation" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>salary negotiation guide</Link> covers the full counter-offer process step by step.</p>
       </div>
 
