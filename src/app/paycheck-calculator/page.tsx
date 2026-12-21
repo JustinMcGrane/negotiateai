@@ -365,7 +365,7 @@ export default function PaycheckCalculator() {
           </div>
           <h3 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>Highest state income tax states</h3>
           <p style={{ fontSize: 15, color: '#64748b', lineHeight: 1.8 }}>
-            California (up to 13.3%), Hawaii (11%), New Jersey (10.75%), Oregon (9.9%), and Minnesota (9.85%) have the highest state income tax rates. If you live in one of these states, your take-home pay can be significantly lower than in a no-tax state at the same salary.
+            California (up to 13.3%), Hawaii (11%), New Jersey (10.75%), Oregon (9.9%), and Minnesota (9.85%) have the highest state income tax rates. If you live in one of these states, your take-home pay can be significantly lower than in a no-tax state at the same salary. Want to know what your salary works out to per hour? Use the <Link href="/salary-to-hourly-calculator" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>salary to hourly calculator</Link>.
           </p>
         </div>
       </section>
