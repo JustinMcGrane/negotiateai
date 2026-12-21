@@ -208,7 +208,8 @@ export default function LandingPage() {
           <h1 className={s.heroH1}>Are You Underpaid?</h1>
           <p className={s.heroSubtitle}>Find out in 30 seconds — free.</p>
         </div>
-        <div className={s.heroWidgetWrap}>
+        {/* Target of the "See my market value" button at the bottom of the page. The margin keeps it clear of the sticky header. */}
+        <div id="check-market-value" className={s.heroWidgetWrap} style={{ scrollMarginTop: 80 }}>
           <HeroWidget />
         </div>
       </section>
