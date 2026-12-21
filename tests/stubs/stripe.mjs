@@ -1,0 +1,21 @@
+// In-memory fake of the Stripe SDK calls the billing routes make. Tests configure globalThis.__stripe:
+// { sessions: {id: session}, customers: {id: customer}, subscriptions: [sub], listError, calls: [] }.
+function s() { return globalThis.__stripe }
+function log(name, arg) { (s().calls ??= []).push([name, arg]) }
+function missing(what) { const e = new Error(`No such ${what}`); e.code = 'resource_missing'; e.type = 'StripeInvalidRequestError'; return e }
+
+export default class Stripe {
+  constructor() {
+    return {
+      checkout: { sessions: { retrieve: async (id) => { log('sessions.retrieve', id); const v = s().sessions?.[id]; if (!v) throw missing('session'); return v } } },
+      customers: {
+        retrieve: async (id) => { log('customers.retrieve', id); const v = s().customers?.[id]; if (!v) throw missing('customer'); return v },
+        update: async (id, body) => { log('customers.update', [id, body]); const c = (s().customers ??= {})[id] ??= { id, metadata: {} }; Object.assign(c.metadata, body.metadata ?? {}); return c },
+      },
+      subscriptions: {
+        list: async (args) => { log('subscriptions.list', args); if (s().listError) throw s().listError; return { data: (s().subscriptions ?? []).filter(x => x.customer === args.customer) } },
+        cancel: async (id) => { log('subscriptions.cancel', id); const x = (s().subscriptions ?? []).find(y => y.id === id); if (x) x.status = 'canceled'; return x },
+      },
+    }
+  }
+}

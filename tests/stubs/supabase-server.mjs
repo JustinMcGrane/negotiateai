@@ -29,8 +29,27 @@ class Query {
   }
 }
 
+// Auth fake: tests set globalThis.__db.user (the signed-in user) and may set createUser / deleteUserError.
+function auth() {
+  return {
+    getUser: async () => ({ data: { user: db().user ?? null }, error: null }),
+    admin: {
+      createUser: async (args) => {
+        db().createUserCalls = (db().createUserCalls ?? 0) + 1
+        return db().createUser ? db().createUser(args) : { data: { user: { id: 'new-user' } }, error: null }
+      },
+      deleteUser: async (id) => {
+        if (db().deleteUserError) return { error: { message: db().deleteUserError } }
+        ;(db().deletedUsers ??= []).push(id)
+        return { error: null }
+      },
+    },
+  }
+}
+
 export function createServiceClient() {
   return {
+    auth: auth(),
     from: (t) => new Query(t),
     rpc: async (name, args) => {
       if (!db().rpc) return { data: null, error: { message: 'function record_usage does not exist' } }
