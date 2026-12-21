@@ -31,7 +31,7 @@ const RESOURCES = [
   { label: 'What to Say When a Recruiter Asks Your Salary', href: '/blog/what-to-say-when-recruiter-asks-current-salary' },
   { label: 'How to Negotiate a Remote Job Offer', href: '/blog/how-to-negotiate-remote-job-offer' },
   { label: 'Software Engineer Salary by City (2026)', href: '/blog/average-software-engineer-salary-by-city' },
-  { label: 'How to Ask for a Raise: Scripts That Work', href: '/blog/how-to-ask-for-a-raise-scripts-that-work' },
+  { label: 'How to Ask for a Raise: Scripts That Work', href: '/how-to-ask-for-a-raise' },
   { label: 'How to Evaluate a Job Offer', href: '/blog/how-to-evaluate-a-job-offer' },
 ]
 
