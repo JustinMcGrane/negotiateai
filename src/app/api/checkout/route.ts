@@ -3,6 +3,7 @@ import Stripe from 'stripe'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { safeInternalPath } from '@/lib/acquisition'
 import { isProPlan } from '@/lib/entitlements/policy'
+import { isAllowedPrice } from '@/lib/checkout-plan'
 import { PRO_TRIAL_DAYS, trialDaysForPrice } from '@/lib/entitlements/server'
 
 function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
@@ -20,6 +21,10 @@ export async function POST(req: NextRequest) {
 
     if (!priceId) {
       return NextResponse.json({ error: 'Missing priceId' }, { status: 400 })
+    }
+    // Only prices Hayven sells. A browser could otherwise start checkout for any active price in the Stripe account.
+    if (!isAllowedPrice(priceId)) {
+      return NextResponse.json({ error: 'Unknown price' }, { status: 400 })
     }
 
     const supabase = await createClient()

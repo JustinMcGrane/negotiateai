@@ -7,7 +7,10 @@ function missing(what) { const e = new Error(`No such ${what}`); e.code = 'resou
 export default class Stripe {
   constructor() {
     return {
-      checkout: { sessions: { retrieve: async (id) => { log('sessions.retrieve', id); const v = s().sessions?.[id]; if (!v) throw missing('session'); return v } } },
+      checkout: { sessions: {
+        retrieve: async (id) => { log('sessions.retrieve', id); const v = s().sessions?.[id]; if (!v) throw missing('session'); return v },
+        create: async (params) => { log('sessions.create', params); return { id: 'cs_test_new', url: 'https://checkout.stripe.test/cs_test_new' } },
+      } },
       customers: {
         retrieve: async (id) => { log('customers.retrieve', id); const v = s().customers?.[id]; if (!v) throw missing('customer'); return v },
         update: async (id, body) => { log('customers.update', [id, body]); const c = (s().customers ??= {})[id] ??= { id, metadata: {} }; Object.assign(c.metadata, body.metadata ?? {}); return c },
