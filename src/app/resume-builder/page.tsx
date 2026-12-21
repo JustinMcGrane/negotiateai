@@ -406,15 +406,15 @@ export default function ResumeBuilderPage() {
           <p className={s.sectionDesc}>Role-specific ATS keywords, before/after examples, and writing tips for your exact job target.</p>
           <div className={s.guidesGrid}>
             {[
-              { role: 'Software Engineer', color: '#6366f1', bg: '#eef2ff', href: '/resume-builder/software-engineer', desc: 'Tech stack placement, impact bullets, ATS keywords, latency/uptime metrics, and GitHub links.' },
-              { role: 'Product Manager', color: '#0284c7', bg: '#e0f2fe', href: '/resume-builder/product-manager', desc: 'OKRs, DAU/MAU, ARR, retention metrics, roadmap ownership, and cross-functional leadership.' },
-              { role: 'Account Executive', color: '#059669', bg: '#ecfdf5', href: '/resume-builder/account-executive', desc: 'Quota attainment, ACV, pipeline generation, deal size, and sales motion context.' },
-              { role: 'Marketing Manager', color: '#d97706', bg: '#fffbeb', href: '/resume-builder/marketing-manager', desc: 'ROAS, CAC, pipeline sourced, budget ownership, channel-specific metrics, and tool stack.' },
-              { role: 'Data Scientist', color: '#7c3aed', bg: '#f5f3ff', href: '/resume-builder/data-scientist', desc: 'Model performance metrics, AUC, business impact, production vs. prototype, and tool stack.' },
-              { role: 'UX Designer', color: '#db2777', bg: '#fdf2f8', href: '/resume-builder/ux-designer', desc: 'Conversion, drop-off, usability metrics, research methods, portfolio links, and design systems.' },
-              { role: 'Project Manager', color: '#0f766e', bg: '#f0fdfa', href: '/resume-builder/project-manager', desc: 'Budget scope, on-time delivery rates, team size, Agile/Scrum methodology, and stakeholder management.' },
-              { role: 'Financial Analyst', color: '#b45309', bg: '#fffbeb', href: '/resume-builder/financial-analyst', desc: 'DCF/LBO models, deal size, variance analysis, forecasting accuracy, and tool stack (Excel, Power BI, SQL).' },
-              { role: 'Operations Manager', color: '#1d4ed8', bg: '#eff6ff', href: '/resume-builder/operations-manager', desc: 'Cost savings, efficiency gains, team scale, process methodology (Lean, Six Sigma), and ERP systems.' },
+              { role: 'Software Engineer', color: '#6366f1', bg: '#eef2ff', href: '/blog/software-engineer-resume', desc: 'Tech stack placement, impact bullets, ATS keywords, latency/uptime metrics, and GitHub links.' },
+              { role: 'Product Manager', color: '#0284c7', bg: '#e0f2fe', href: '/blog/product-manager-resume', desc: 'OKRs, DAU/MAU, ARR, retention metrics, roadmap ownership, and cross-functional leadership.' },
+              { role: 'Account Executive', color: '#059669', bg: '#ecfdf5', href: '/blog/account-executive-resume', desc: 'Quota attainment, ACV, pipeline generation, deal size, and sales motion context.' },
+              { role: 'Marketing Manager', color: '#d97706', bg: '#fffbeb', href: '/blog/marketing-manager-resume', desc: 'ROAS, CAC, pipeline sourced, budget ownership, channel-specific metrics, and tool stack.' },
+              { role: 'Data Scientist', color: '#7c3aed', bg: '#f5f3ff', href: '/blog/data-scientist-resume', desc: 'Model performance metrics, AUC, business impact, production vs. prototype, and tool stack.' },
+              { role: 'UX Designer', color: '#db2777', bg: '#fdf2f8', href: '/blog/ux-designer-resume', desc: 'Conversion, drop-off, usability metrics, research methods, portfolio links, and design systems.' },
+              { role: 'Project Manager', color: '#0f766e', bg: '#f0fdfa', href: '/blog/project-manager-resume', desc: 'Budget scope, on-time delivery rates, team size, Agile/Scrum methodology, and stakeholder management.' },
+              { role: 'Financial Analyst', color: '#b45309', bg: '#fffbeb', href: '/blog/financial-analyst-resume', desc: 'DCF/LBO models, deal size, variance analysis, forecasting accuracy, and tool stack (Excel, Power BI, SQL).' },
+              { role: 'Operations Manager', color: '#1d4ed8', bg: '#eff6ff', href: '/blog/operations-manager-resume', desc: 'Cost savings, efficiency gains, team scale, process methodology (Lean, Six Sigma), and ERP systems.' },
             ].map(g => (
               <Link key={g.role} href={g.href} style={{ textDecoration: 'none' }}>
                 <div className={s.guideCard}>
