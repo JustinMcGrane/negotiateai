@@ -75,7 +75,7 @@ export default function Article() {
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>One thing most people get wrong</h2>
         <p style={{ marginBottom: 24 }}>Most people wait until the offer arrives to think about negotiation. By then, the recruiter has already anchored internally to a number — often based on what they guessed you were making. The salary conversation starts the moment a recruiter reaches out, not when the offer lands.</p>
-        <p style={{ marginBottom: 24 }}>Handle this question well and you&apos;ll walk into the offer conversation with your leverage intact. Handle it poorly and you&apos;ll spend the rest of the process fighting uphill. Once the offer does arrive, read <Link href="/blog/how-to-negotiate-salary-offer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>how to negotiate salary after a job offer</Link> for the exact scripts to use next.</p>
+        <p style={{ marginBottom: 24 }}>Handle this question well and you&apos;ll walk into the offer conversation with your leverage intact. Handle it poorly and you&apos;ll spend the rest of the process fighting uphill. Once the offer does arrive, read <Link href="/blog/how-to-negotiate-salary-after-job-offer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>how to negotiate salary after a job offer</Link> for the exact scripts to use next.</p>
       </div>
 
       <div style={{ marginTop: 64, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 16, padding: '32px 28px' }}>
