@@ -3,11 +3,11 @@ import Link from 'next/link'
 import { ArrowRight, CheckCircle } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'How to Ask for a Raise (The Complete 2026 Guide) | Hayven',
-  description: 'Learn how to ask for a raise at work with scripts that actually work. Covers when to ask, how much to request, documenting your case, the conversation itself, and handling rejection.',
+  title: 'How to Ask for a Raise (2026): Scripts & Steps | Hayven',
+  description: 'How to ask for a raise at work: when to ask, how much to request, how to build your case, word-for-word scripts, and what to do if the answer is no.',
   alternates: { canonical: 'https://www.gethayven.com/how-to-ask-for-a-raise' },
   openGraph: {
-    title: 'How to Ask for a Raise (The Complete 2026 Guide) | Hayven',
+    title: 'How to Ask for a Raise (2026): Scripts & Steps | Hayven',
     description: 'Step-by-step guide to asking for a raise — when to ask, how much, what to say, and how to handle every response from your manager.',
     url: 'https://www.gethayven.com/how-to-ask-for-a-raise',
     type: 'article',
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'How to Ask for a Raise: Complete Guide | Hayven',
+    title: 'How to Ask for a Raise (2026): Scripts & Steps | Hayven',
     description: 'When to ask, how much to request, scripts that work, and how to handle rejection — the complete guide to getting a raise.',
     images: ['/opengraph-image'],
   },
@@ -298,7 +298,7 @@ export default function HowToAskForARaisePage() {
               </div>
             </div>
             <p style={{ fontSize: 15, color: '#475569' }}>
-              More detailed scripts: <Link href="/blog/how-to-ask-for-a-raise-scripts-that-work" style={{ color: '#4A90D9', textDecoration: 'none', fontWeight: 600 }}>How to Ask for a Raise: Scripts That Work</Link>
+              Want a request written for your situation? The <Link href="/raise-request-builder" style={{ color: '#4A90D9', textDecoration: 'none', fontWeight: 600 }}>raise request builder</Link> drafts your talking points, and the <Link href="/raise-calculator" style={{ color: '#4A90D9', textDecoration: 'none', fontWeight: 600 }}>raise calculator</Link> shows what the raise is worth over time.
             </p>
           </div>
         </section>
@@ -343,7 +343,6 @@ export default function HowToAskForARaisePage() {
                 { label: 'Raise Calculator', href: '/raise-calculator', desc: 'See what a raise means for your lifetime earnings.' },
                 { label: 'Salary Negotiation Guide', href: '/salary-negotiation', desc: 'For new job offers — counter-offer strategies and scripts.' },
                 { label: 'AI Career Coach (Sarah)', href: '/ai-career-coach', desc: 'Get coached through your raise conversation, personalized to your situation.' },
-                { label: 'Scripts That Work', href: '/blog/how-to-ask-for-a-raise-scripts-that-work', desc: 'Detailed scripts for every raise scenario.' },
                 { label: 'Salary Calculator', href: '/salary-calculator', desc: 'All Hayven salary tools in one place.' },
                 { label: 'Salary Guides by Role', href: '/tools/salaries', desc: 'See p25–p90 salary ranges for your role before your conversation.' },
                 { label: 'Paycheck Calculator', href: '/paycheck-calculator', desc: 'See exactly what your raise means for your take-home pay.' },
