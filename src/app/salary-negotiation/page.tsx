@@ -415,7 +415,7 @@ export default function SalaryNegotiationPage() {
               {[
                 { label: 'How to Ask for a Raise', href: '/how-to-ask-for-a-raise', desc: 'Step-by-step guide for getting a raise at your current job.' },
                 { label: 'Salary Negotiation Email Templates', href: '/blog/salary-negotiation-email-template', desc: 'Copy-paste email scripts for your counter-offer.' },
-                { label: 'How to Negotiate After a Job Offer', href: '/blog/how-to-negotiate-salary-offer', desc: 'Specific tactics for new job offer negotiations.' },
+                { label: 'How to Negotiate After a Job Offer', href: '/blog/how-to-negotiate-salary-after-job-offer', desc: 'Specific tactics for new job offer negotiations.' },
                 { label: 'Salary Guides by Role', href: '/tools/salaries', desc: 'See p25–p90 salary ranges for your specific role and city.' },
                 { label: 'Compensation Analyzer', href: '/compensation-analyzer', desc: 'Get your personalized market rate in 30 seconds.' },
                 { label: 'AI Career Coach (Sarah)', href: '/ai-career-coach', desc: 'Get a personalized negotiation strategy from your AI coach.' },
