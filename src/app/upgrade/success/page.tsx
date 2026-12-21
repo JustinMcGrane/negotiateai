@@ -13,6 +13,7 @@ function SuccessForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [fetching, setFetching] = useState(true)
+  const [claimPath, setClaimPath] = useState('')
 
   useEffect(() => {
     if (!sessionId) { setFetching(false); return }
@@ -39,6 +40,10 @@ function SuccessForm() {
     const data = await res.json()
 
     if (!res.ok) {
+      // Existing account: sign in, then the app confirms the purchase against the verified email.
+      if (data.code === 'account_exists' || data.code === 'already_completed' || data.code === 'signed_in_purchase') {
+        setClaimPath(`/login?redirect=${encodeURIComponent(`/dashboard?upgraded=1&session_id=${sessionId}`)}`)
+      }
       setError(data.error || 'Something went wrong')
       setLoading(false)
       return
@@ -119,6 +124,11 @@ function SuccessForm() {
 
           {error && (
             <p style={{ fontSize: 13, color: '#f87171', margin: 0 }}>{error}</p>
+          )}
+          {claimPath && (
+            <a href={claimPath} style={{ display: 'block', textAlign: 'center', height: 44, lineHeight: '44px', borderRadius: 8, background: '#fff', color: '#0f172a', fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>
+              Sign in to add this purchase
+            </a>
           )}
 
           <button
