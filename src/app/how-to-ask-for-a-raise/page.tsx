@@ -298,7 +298,7 @@ export default function HowToAskForARaisePage() {
               </div>
             </div>
             <p style={{ fontSize: 15, color: '#475569' }}>
-              Want a request written for your situation? The <Link href="/raise-request-builder" style={{ color: '#4A90D9', textDecoration: 'none', fontWeight: 600 }}>raise request builder</Link> drafts your talking points, and the <Link href="/raise-calculator" style={{ color: '#4A90D9', textDecoration: 'none', fontWeight: 600 }}>raise calculator</Link> shows what the raise is worth over time.
+              More detailed scripts: <Link href="/blog/how-to-ask-for-a-raise-scripts-that-work" style={{ color: '#4A90D9', textDecoration: 'none', fontWeight: 600 }}>How to Ask for a Raise: Scripts That Work</Link>
             </p>
           </div>
         </section>
@@ -343,6 +343,7 @@ export default function HowToAskForARaisePage() {
                 { label: 'Raise Calculator', href: '/raise-calculator', desc: 'See what a raise means for your lifetime earnings.' },
                 { label: 'Salary Negotiation Guide', href: '/salary-negotiation', desc: 'For new job offers — counter-offer strategies and scripts.' },
                 { label: 'AI Career Coach (Sarah)', href: '/ai-career-coach', desc: 'Get coached through your raise conversation, personalized to your situation.' },
+                { label: 'Scripts That Work', href: '/blog/how-to-ask-for-a-raise-scripts-that-work', desc: 'Detailed scripts for every raise scenario.' },
                 { label: 'Salary Calculator', href: '/salary-calculator', desc: 'All Hayven salary tools in one place.' },
                 { label: 'Salary Guides by Role', href: '/tools/salaries', desc: 'See p25–p90 salary ranges for your role before your conversation.' },
                 { label: 'Paycheck Calculator', href: '/paycheck-calculator', desc: 'See exactly what your raise means for your take-home pay.' },
