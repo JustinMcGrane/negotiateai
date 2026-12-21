@@ -110,7 +110,7 @@ export default function Article() {
         </ul>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>Get your resume scored</h2>
-        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>AI resume builder</Link>. It checks ATS compatibility, outcome vs. activity ratio, PM-specific keyword coverage, and cross-functional framing — then gives you a prioritized fix list.</p>
+        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder/product-manager" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Product Manager Resume Analyzer</Link>. It checks ATS compatibility, outcome vs. activity ratio, PM-specific keyword coverage, and cross-functional framing — then gives you a prioritized fix list.</p>
         <p style={{ marginBottom: 24 }}>Once your resume lands interviews, make sure the offers you receive reflect what PMs at your level and product type actually earn. Hayven&apos;s <Link href="/compensation-analyzer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Compensation Analyzer</Link> gives you real-time market data by role, company stage, and city so you&apos;re never negotiating blind.</p>
       </div>
 
