@@ -101,7 +101,7 @@ export default function Article() {
         </ul>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>Get your resume scored</h2>
-        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder/data-scientist" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Data Scientist Resume Analyzer</Link>. It checks ATS keyword coverage for DS-specific terms, production vs. prototype framing, business impact language, and structure — then gives you a prioritized fix list.</p>
+        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>AI resume builder</Link>. It checks ATS keyword coverage for DS-specific terms, production vs. prototype framing, business impact language, and structure — then gives you a prioritized fix list.</p>
         <p style={{ marginBottom: 24 }}>Once your resume is in shape, make sure the comp reflects what data scientists at your level and domain actually earn. Hayven&apos;s <Link href="/compensation-analyzer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Compensation Analyzer</Link> shows you market rate by role, city, and experience level. When you get an offer, use the <Link href="/offer-evaluator" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Offer Evaluator</Link> to score it against benchmarks before you respond.</p>
       </div>
 
