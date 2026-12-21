@@ -81,7 +81,7 @@ export default function Article() {
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>When the offer arrives</h2>
         <p style={{ marginBottom: 24 }}>Everything you did during the interview — deflecting the salary question, demonstrating your value, signaling competing interest — pays off when the offer lands. You&apos;ve protected your leverage and given yourself room to negotiate from a position of strength.</p>
-        <p style={{ marginBottom: 24 }}>For a complete guide to what happens next, read <Link href="/blog/how-to-negotiate-salary-offer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>how to negotiate salary after a job offer</Link>.</p>
+        <p style={{ marginBottom: 24 }}>For a complete guide to what happens next, read <Link href="/blog/how-to-negotiate-salary-after-job-offer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>how to negotiate salary after a job offer</Link>.</p>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>Practice before your next interview</h2>
         <p style={{ marginBottom: 24 }}>The salary question catches most people off guard because they haven&apos;t practiced answering it. The first time you say &ldquo;I&apos;d prefer to understand the full scope of the role before discussing numbers&rdquo; out loud should not be in a real interview.</p>
