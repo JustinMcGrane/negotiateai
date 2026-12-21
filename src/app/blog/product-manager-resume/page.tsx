@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Product Manager Resume Examples & Tips | Hayven',
-  description: 'Write a product manager resume that gets callbacks. Real examples, the right metrics to include, and how to frame your PM experience so hiring managers immediately see your impact.',
+  description: 'Product manager resume examples that show ARR impact, activation, engagement and launch context, plus a summary example and outcome-focused bullets.',
   alternates: { canonical: 'https://www.gethayven.com/blog/product-manager-resume' },
   openGraph: {
     type: 'article',

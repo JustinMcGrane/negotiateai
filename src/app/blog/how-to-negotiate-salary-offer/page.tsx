@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'How to Negotiate a Salary Offer: Scripts & Strategy | Hayven',
-  description: 'Got a salary offer? Here\'s exactly how to negotiate it — what to say, how much to counter, how to handle pushback, and what to do if they say no.',
+  description: 'Salary offer negotiation examples: the exact words to counter, how much to ask for, how to handle pushback, and a confirmation email template.',
   alternates: { canonical: 'https://www.gethayven.com/blog/how-to-negotiate-salary-offer' },
   openGraph: {
     type: 'article',
@@ -45,7 +45,7 @@ export default function Article() {
 
       <div style={{ fontSize: 16, lineHeight: 1.85, color: '#334155' }}>
         <p style={{ marginBottom: 24 }}>When a company makes you a salary offer, they&apos;re not giving you their best number. They&apos;re giving you their opening number — the one designed to leave room for negotiation. Most candidates don&apos;t know this, so they accept it and move on. The ones who do negotiate almost always get more. A 2022 Fidelity survey found that 85% of Americans who countered a job offer got at least some of what they asked for (<a href="https://www.cnbc.com/2022/05/13/85-percent-of-americans-who-negtiated-a-job-offer-were-successful.html" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline' }}>source</a>), yet most people never ask.</p>
-        <p style={{ marginBottom: 24 }}>The reason most people don&apos;t negotiate isn&apos;t that they don&apos;t want more money — it&apos;s that they don&apos;t know exactly what to say, and they&apos;re afraid of what happens if they ask. This guide solves both problems. You&apos;ll know the exact words, the right sequence, and what to do at every step — including when they say no.</p>
+        <p style={{ marginBottom: 24 }}>The reason most people don&apos;t negotiate isn&apos;t that they don&apos;t want more money — it&apos;s that they don&apos;t know exactly what to say, and they&apos;re afraid of what happens if they ask. This guide solves both problems. You&apos;ll know the exact words, the right sequence, and what to do at every step — including when they say no. (Negotiating a raise or a different situation? Start with the full <Link href="/salary-negotiation" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>salary negotiation guide</Link>.)</p>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>Step 1: Don&apos;t respond to the offer immediately</h2>
         <p style={{ marginBottom: 24 }}>Whether the offer comes by phone or email, your first move is always to buy time. Thank them enthusiastically and ask for 24–48 hours to review the full details. This is standard practice — no company will penalize you for it, and any recruiter who pressures you to decide on the spot is using a tactic, not stating a real deadline.</p>
@@ -91,7 +91,7 @@ export default function Article() {
         <p style={{ marginBottom: 24 }}>Always give a <strong>specific number</strong>, not a range. If you say &ldquo;somewhere between $120K and $130K,&rdquo; they will hear $120K. Say $128,000 — the specificity signals that you&apos;ve done your research.</p>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>Step 5: Make your counter-offer</h2>
-        <p style={{ marginBottom: 24 }}>Counter by phone when possible — it&apos;s faster, more personal, and gives you more room to read the conversation. Follow up any verbal agreement with a confirmation email the same day.</p>
+        <p style={{ marginBottom: 24 }}>Counter by phone when possible — it&apos;s faster, more personal, and gives you more room to read the conversation. Follow up any verbal agreement with a confirmation email the same day. If you&apos;d rather start from a draft, Hayven&apos;s <Link href="/counter-offer-builder" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>counter offer letter generator</Link> writes one from your numbers.</p>
         <p style={{ marginBottom: 16 }}>Lead with genuine enthusiasm. Make it clear you want the role — you&apos;re not threatening to walk, you just want fair compensation. Then make your ask clearly and confidently.</p>
         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '20px 24px', marginBottom: 24 }}>
           <p style={{ margin: '0 0 8px', fontWeight: 600, color: '#0f172a' }}>Counter-offer script:</p>

@@ -3,11 +3,11 @@ import Link from 'next/link'
 import { ArrowRight, CheckCircle } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'How to Ask for a Raise (The Complete 2026 Guide) | Hayven',
-  description: 'Learn how to ask for a raise at work with scripts that actually work. Covers when to ask, how much to request, documenting your case, the conversation itself, and handling rejection.',
+  title: 'How to Ask for a Raise (2026): Scripts & Steps | Hayven',
+  description: 'How to ask for a raise at work: when to ask, how much to request, how to build your case, word-for-word scripts, and what to do if the answer is no.',
   alternates: { canonical: 'https://www.gethayven.com/how-to-ask-for-a-raise' },
   openGraph: {
-    title: 'How to Ask for a Raise (The Complete 2026 Guide) | Hayven',
+    title: 'How to Ask for a Raise (2026): Scripts & Steps | Hayven',
     description: 'Step-by-step guide to asking for a raise — when to ask, how much, what to say, and how to handle every response from your manager.',
     url: 'https://www.gethayven.com/how-to-ask-for-a-raise',
     type: 'article',
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'How to Ask for a Raise: Complete Guide | Hayven',
+    title: 'How to Ask for a Raise (2026): Scripts & Steps | Hayven',
     description: 'When to ask, how much to request, scripts that work, and how to handle rejection — the complete guide to getting a raise.',
     images: ['/opengraph-image'],
   },

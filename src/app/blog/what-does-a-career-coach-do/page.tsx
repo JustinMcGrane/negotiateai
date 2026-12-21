@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'What Does a Career Coach Do? | Hayven',
-  description: 'Career coaches cost $200–$500/hr. Here\'s what they actually do, when it\'s worth it, and how AI tools give you the same help for free.',
+  title: 'What Does a Career Coach Do? Cost & What to Expect | Hayven',
+  description: 'What a career coach does, what coaching costs ($100–$500/hr), when it\'s worth paying for, and when an AI career coach can do the job for less.',
   alternates: { canonical: 'https://www.gethayven.com/blog/what-does-a-career-coach-do' },
   openGraph: {
     type: 'article',
@@ -82,7 +82,7 @@ export default function Article() {
         <p style={{ marginBottom: 24 }}>The irony is that the people who can least afford a career coach are often the ones who would benefit most from one. Someone making $60,000 who successfully negotiates $70,000 has gotten a 17% raise — but they had to pay $500 to get there.</p>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>How to get career coaching without paying $500/hour</h2>
-        <p style={{ marginBottom: 24 }}>Hayven built Sarah to solve this problem. Sarah is a personalized AI career coach that does everything a human career coach does — salary research, resume feedback, negotiation coaching, interview prep, job search strategy — available 24/7 at a fraction of the cost.</p>
+        <p style={{ marginBottom: 24 }}>Hayven built Sarah to solve this problem. Sarah is a personalized <Link href="/ai-career-coach" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>AI career coach</Link> that does everything a human career coach does — salary research, resume feedback, negotiation coaching, interview prep, job search strategy — available 24/7 at a fraction of the cost.</p>
         <p style={{ marginBottom: 24 }}>Unlike generic AI tools, Sarah is specifically built for career and compensation coaching. She knows what hiring managers actually think, what kills resumes before a human reads them, what&apos;s actually negotiable in an offer, and how to position you to win.</p>
         <p style={{ marginBottom: 24 }}>And because she&apos;s available anytime, you can get coaching the night before an interview, the morning of a negotiation call, or any other moment when you need it most — not just when you can schedule a session.</p>
         <Link href="/signup" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', padding: '12px 24px', borderRadius: 9, fontSize: 14, fontWeight: 700, textDecoration: 'none', marginBottom: 24, boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>Get Started Free</Link>

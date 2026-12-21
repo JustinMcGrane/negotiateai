@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Account Executive Resume Examples & Tips | Hayven',
-  description: 'Write an account executive resume that gets callbacks. Real examples, the right metrics to include, and how to structure your sales experience to stand out.',
+  description: 'Account executive resume examples built on quota attainment, ACV, pipeline and win rate, plus a summary example and the mistakes that kill AE resumes.',
   alternates: { canonical: 'https://www.gethayven.com/blog/account-executive-resume' },
   openGraph: {
     type: 'article',

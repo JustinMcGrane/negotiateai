@@ -3,11 +3,11 @@ import Link from 'next/link'
 import { ArrowRight, CheckCircle } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'Salary Negotiation: The Complete Guide | Hayven',
-  description: 'Learn how to negotiate salary with confidence. Step-by-step guide covering market research, counter-offer strategies, negotiation scripts, email templates, and how to handle pushback.',
+  title: 'Salary Negotiation Guide: How to Negotiate Salary | Hayven',
+  description: 'How to negotiate salary step by step: research your market rate, set your number, counter the offer, and handle pushback. Scripts and email templates.',
   alternates: { canonical: 'https://www.gethayven.com/salary-negotiation' },
   openGraph: {
-    title: 'Salary Negotiation: The Complete Guide | Hayven',
+    title: 'Salary Negotiation Guide: How to Negotiate Salary | Hayven',
     description: 'Step-by-step guide to negotiating your salary. Market research, counter-offer strategies, negotiation scripts, and email templates.',
     url: 'https://www.gethayven.com/salary-negotiation',
     type: 'article',
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Salary Negotiation: The Complete Guide | Hayven',
+    title: 'Salary Negotiation Guide: How to Negotiate Salary | Hayven',
     description: 'Learn how to negotiate salary with confidence — market research, counter-offer scripts, email templates, and objection handling.',
     images: ['/opengraph-image'],
   },
@@ -453,7 +453,7 @@ export default function SalaryNegotiationPage() {
               Ready to negotiate? Let Sarah coach you.
             </h2>
             <p style={{ fontSize: 16, color: '#475569', lineHeight: 1.7, marginBottom: 36 }}>
-              Sarah gives you your market rate, writes your counter-offer, and walks you through every objection — personalized to your role and situation.
+              Sarah gives you your market rate, writes your counter-offer, and walks you through every objection — personalized to your role and situation. See how Hayven&apos;s AI <Link href="/ai-career-coach" style={{ color: '#1a4fa0', textDecoration: 'none', fontWeight: 600 }}>career coaching</Link> works.
             </p>
             <Link href="/signup" style={{
               display: 'inline-flex', alignItems: 'center', gap: 8,

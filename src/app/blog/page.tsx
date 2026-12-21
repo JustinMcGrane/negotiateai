@@ -190,7 +190,7 @@ export default function BlogIndex() {
             Salary Negotiation Guides
           </h1>
           <p style={{ fontSize: 17, color: '#475569', lineHeight: 1.7, maxWidth: 560 }}>
-            Practical guides, scripts, and strategies for negotiating your salary, evaluating job offers, and building a career you're paid well for.
+            Practical guides, scripts, and strategies for negotiating your salary, evaluating job offers, and building a career you're paid well for. Want help with your own situation? Talk it through with Hayven&apos;s <Link href="/ai-career-coach" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>AI career coach</Link>.
           </p>
         </div>
 

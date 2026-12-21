@@ -3,12 +3,12 @@ import Link from 'next/link'
 import { ArrowRight, CheckCircle } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'AI Career Coach — Salary, Resume & Career Advice | Hayven',
-  description: 'Get the coaching $300/hr career advisors charge — for free. Personalized salary benchmarking, negotiation scripts, resume feedback, and career strategy available 24/7.',
+  title: 'AI Career Coach & Career Coaching Services 24/7 | Hayven',
+  description: 'Career coaching without the $300/hr price tag. An AI career coach for salary negotiation, resume feedback and job offers, available 24/7. Start free.',
   alternates: { canonical: 'https://www.gethayven.com/ai-career-coach' },
   openGraph: {
-    title: 'AI Career Coach — Salary, Resume & Career Advice | Hayven',
-    description: 'The coaching $300/hr advisors charge — for free. Salary benchmarking, negotiation strategy, and resume feedback 24/7.',
+    title: 'AI Career Coach & Career Coaching Services 24/7 | Hayven',
+    description: 'Career coaching without the $300/hr price tag. Salary benchmarking, negotiation strategy, and resume feedback 24/7. Start free.',
     url: 'https://www.gethayven.com/ai-career-coach',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hayven' }],
@@ -43,6 +43,10 @@ const FAQ_ITEMS = [
     a: 'Salary negotiation coaching is one of the highest-value things a career coach does. Knowing your market rate is step one — but actually asking for more, handling pushback, and knowing when to walk away requires a different skill set. Hayven\'s Sarah walks you through exactly what to say, scripts your counter-offer, and helps you practice the conversation before you have it.',
   },
   {
+    q: 'Is an AI career coach the same as a professional job coach?',
+    a: 'Not exactly. A professional job coach is a person who works with you over several sessions, usually at an hourly rate, and can offer accountability and personal support. An AI career coach covers the practical work — salary benchmarking, resume feedback, interview prep and negotiation scripts — instantly and at any hour. Many people use AI coaching for day-to-day questions and book a human coach for bigger decisions. (If you need a supported-employment job coach who helps on the job site, that is a different service.)',
+  },
+  {
     q: 'How is Hayven different from other career coaching platforms?',
     a: 'Most career coaching platforms offer templates, videos, or human coaching at high cost. Hayven is built around a single AI coach — Sarah — who combines real-time compensation data with personalized coaching in one conversation. You don\'t get a generic salary range from a database; you get a specific number for your role, level, and city, plus a strategy to get there.',
   },
@@ -67,7 +71,7 @@ const jsonLd = {
         { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         { '@type': 'Offer', price: '20', priceCurrency: 'USD' },
       ],
-      description: 'AI career coach for salary negotiation, resume feedback, and career strategy. Available 24/7 for free.',
+      description: 'AI career coach for salary negotiation, resume feedback, and career strategy. Available 24/7, free to start.',
     },
     {
       '@type': 'FAQPage',
@@ -156,7 +160,7 @@ export default function AICareerCoachPage() {
               What does an AI career coach actually do?
             </h2>
             <p style={{ fontSize: 16, color: '#475569', lineHeight: 1.8, marginBottom: 20 }}>
-              Career coaching used to mean paying someone $200/hour to tell you to &ldquo;know your worth&rdquo; and &ldquo;network more.&rdquo; Hayven&apos;s AI career coaching is different — it&apos;s specific, data-backed, and available the moment you need it.
+              Career coaching used to mean paying someone $200/hour to tell you to &ldquo;know your worth&rdquo; and &ldquo;network more.&rdquo; Hayven&apos;s AI career coaching is different — it&apos;s specific, data-backed, and available the moment you need it. (New to coaching? Here&apos;s <Link href="/blog/what-does-a-career-coach-do" style={{ color: '#1a4fa0', textDecoration: 'none', fontWeight: 600 }}>what a career coach does</Link> and what it usually costs.)
             </p>
             <p style={{ fontSize: 16, color: '#475569', lineHeight: 1.8, marginBottom: 20 }}>
               Sarah, Hayven&apos;s AI career coach, pulls from real compensation data across thousands of roles, locations, and experience levels. When you tell her your job title and current salary, she doesn&apos;t give you a generic range — she tells you your exact market percentile, the gap between what you&apos;re making and what you should be making, and what to do about it.

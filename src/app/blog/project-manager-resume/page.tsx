@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Project Manager Resume Examples & Tips | Hayven',
-  description: 'Write a project manager resume that gets callbacks. Real examples, the right metrics to include, and how to structure your PM experience to stand out.',
+  description: 'Project manager resume examples showing budget, team size, on-time delivery and scope variance, plus where to list PMP and Agile certifications.',
   alternates: { canonical: 'https://www.gethayven.com/blog/project-manager-resume' },
   openGraph: {
     type: 'article',

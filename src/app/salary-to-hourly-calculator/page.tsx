@@ -278,7 +278,7 @@ export default function SalaryToHourlyCalculator() {
             ))}
           </div>
           <p className={s.faqNote}>
-            This salary to hourly calculator converts any annual salary to an hourly wage. Whether you want to know how much $100k a year is hourly, how much $120k a year is per hour, or any other annual salary to hourly conversion, enter your salary above for an instant breakdown. Also works as an hourly to annual salary calculator — just use our raise calculator for the reverse.
+            These figures are gross pay, before taxes. To see what lands in your account each payday, use the <Link href="/paycheck-calculator">paycheck calculator by state</Link>.
           </p>
         </div>
       </section>

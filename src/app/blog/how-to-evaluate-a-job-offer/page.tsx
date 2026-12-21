@@ -89,7 +89,7 @@ export default function Article() {
         </ul>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>How to compare two offers</h2>
-        <p style={{ marginBottom: 24 }}>Build a simple spreadsheet. Put both offers side by side with these rows: base salary, target bonus (%), RSU annual value, sign-on (annualized), health premium cost (subtracted), 401k match, and total. Then add a subjective score from 1–10 for role quality, manager, and trajectory. You&apos;ll often find that the offer that seemed lower is actually competitive once you run the numbers.</p>
+        <p style={{ marginBottom: 24 }}>Build a simple spreadsheet. Put both offers side by side with these rows: base salary, target bonus (%), RSU annual value, sign-on (annualized), health premium cost (subtracted), 401k match, and total. Then add a subjective score from 1–10 for role quality, manager, and trajectory. You&apos;ll often find that the offer that seemed lower is actually competitive once you run the numbers. To get a 0–100 score for each offer, run it through Hayven&apos;s <Link href="/offer-evaluator" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>job offer evaluator</Link>.</p>
         <p style={{ marginBottom: 24 }}>If one offer clearly wins on comp and you prefer the other for other reasons, use the better offer as leverage — most companies will move if they know they&apos;re competing.</p>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>What to negotiate</h2>

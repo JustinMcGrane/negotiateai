@@ -7,7 +7,7 @@ import { SALARY_ROLES } from '@/lib/salaries/roles'
 
 export const metadata: Metadata = {
   title: 'Salary Guides by Role — What You Should Be Earning | Hayven',
-  description: 'Explore real salary data for your role. See market percentiles, top-paying cities, and negotiation tips — tailored to your job title.',
+  description: 'Explore estimated salary ranges by role: 25th–90th percentile pay, top-paying cities, and negotiation tips tailored to your job title.',
   alternates: { canonical: 'https://www.gethayven.com/tools/salaries' },
   openGraph: {
     title: 'Salary Guides by Role | Hayven',
@@ -34,7 +34,7 @@ export default function SalariesIndexPage() {
           Know what you should be earning.
         </h1>
         <p style={{ fontSize: 17, color: '#475569', lineHeight: 1.7, maxWidth: 520, marginBottom: 48 }}>
-          Real salary ranges, top-paying cities, and negotiation tips for the roles people actually work.
+          Estimated salary ranges, top-paying cities, and negotiation tips for the roles people actually work.
         </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
@@ -50,7 +50,7 @@ export default function SalariesIndexPage() {
 
       <section style={{ background: '#0f172a', padding: '72px 24px', textAlign: 'center', marginTop: 80 }}>
         <h2 style={{ fontSize: 'clamp(22px, 3.5vw, 34px)', fontWeight: 800, color: '#fff', letterSpacing: '-0.02em', marginBottom: 16 }}>Know your number. Then negotiate it.</h2>
-        <p style={{ fontSize: 16, color: '#94a3b8', maxWidth: 480, margin: '0 auto 36px' }}>Hayven helps you understand your market value and negotiate with confidence.</p>
+        <p style={{ fontSize: 16, color: '#94a3b8', maxWidth: 480, margin: '0 auto 36px' }}>Hayven helps you understand your market value and negotiate with confidence. <Link href="/ai-career-coach" style={{ color: '#fff', textDecoration: 'underline', fontWeight: 600 }}>Get career coaching on your number</Link>.</p>
         <Link href="/signup" style={{ height: 50, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 32px', background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>Get Started Free <ArrowRight size={15} /></Link>
       </section>
 
