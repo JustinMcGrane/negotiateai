@@ -166,15 +166,15 @@ export default function ResumeTemplatesPage() {
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
             {[
-              { label: 'Software Engineer', href: '/blog/software-engineer-resume' },
-              { label: 'Product Manager', href: '/blog/product-manager-resume' },
-              { label: 'Marketing Manager', href: '/blog/marketing-manager-resume' },
-              { label: 'Account Executive', href: '/blog/account-executive-resume' },
-              { label: 'Data Scientist', href: '/blog/data-scientist-resume' },
-              { label: 'UX Designer', href: '/blog/ux-designer-resume' },
-              { label: 'Project Manager', href: '/blog/project-manager-resume' },
-              { label: 'Financial Analyst', href: '/blog/financial-analyst-resume' },
-              { label: 'Operations Manager', href: '/blog/operations-manager-resume' },
+              { label: 'Software Engineer', href: '/resume-builder/software-engineer' },
+              { label: 'Product Manager', href: '/resume-builder/product-manager' },
+              { label: 'Marketing Manager', href: '/resume-builder/marketing-manager' },
+              { label: 'Account Executive', href: '/resume-builder/account-executive' },
+              { label: 'Data Scientist', href: '/resume-builder/data-scientist' },
+              { label: 'UX Designer', href: '/resume-builder/ux-designer' },
+              { label: 'Project Manager', href: '/resume-builder/project-manager' },
+              { label: 'Financial Analyst', href: '/resume-builder/financial-analyst' },
+              { label: 'Operations Manager', href: '/resume-builder/operations-manager' },
             ].map(r => (
               <Link key={r.label} href={r.href} style={{ display: 'block', padding: '12px 16px', background: '#fff', border: '0.5px solid #e2e8f0', borderRadius: 10, fontSize: 14, fontWeight: 600, color: '#334155', textDecoration: 'none' }}>
                 {r.label} →
