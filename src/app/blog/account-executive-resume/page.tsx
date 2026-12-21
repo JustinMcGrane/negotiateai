@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Account Executive Resume Examples & Tips | Hayven',
-  description: 'Write an account executive resume that gets callbacks. Real examples, the right metrics to include, and how to structure your sales experience to stand out.',
+  description: 'Account executive resume examples built on quota attainment, ACV, pipeline and win rate, plus a summary example and the mistakes that kill AE resumes.',
   alternates: { canonical: 'https://www.gethayven.com/blog/account-executive-resume' },
   openGraph: {
     type: 'article',
@@ -113,7 +113,7 @@ export default function Article() {
         </ul>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>Get your resume scored</h2>
-        <p style={{ marginBottom: 24 }}>Before you send your resume anywhere, run it through Hayven&apos;s <Link href="/resume-builder/account-executive" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Account Executive Resume Analyzer</Link>. It checks ATS compatibility, impact language, keyword coverage, and structure — and gives you a prioritized list of changes. Most users improve their score significantly in under 30 minutes.</p>
+        <p style={{ marginBottom: 24 }}>Before you send your resume anywhere, run it through Hayven&apos;s <Link href="/resume-builder" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>AI resume builder</Link>. It checks ATS compatibility, impact language, keyword coverage, and structure — and gives you a prioritized list of changes. Most users improve their score significantly in under 30 minutes.</p>
         <p style={{ marginBottom: 24 }}>Once your resume is strong, make sure the offer you get reflects what top AEs in your market actually make. Hayven&apos;s <Link href="/compensation-analyzer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Compensation Analyzer</Link> gives you real-time data on AE comp by segment, deal size, and location.</p>
       </div>
 
