@@ -347,11 +347,8 @@ function RecruiterPageInner() {
       const res = await fetch('/api/negotiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [{ role: 'user', content: `Based on this career coaching response, suggest 3 short follow-up questions the user might want to ask. Return ONLY a JSON array of 3 strings, each under 10 words.\n\nResponse:\n${lastReply.slice(0, 1000)}` }],
-          systemPrompt: 'You generate short follow-up question suggestions. Return only a JSON array of 3 strings.',
-          mode: 'followup',
-        }),
+        // The server owns the prompt for suggestions; only the coach's reply is sent.
+        body: JSON.stringify({ mode: 'suggestions', lastReply: lastReply.slice(0, 1000) }),
       })
       const data = await readStream(res)
       const match = (data.reply as string | undefined)?.match(/\[[\s\S]*?\]/)

@@ -290,7 +290,7 @@ export default function RoleplayPage() {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({
-                        systemPrompt: 'You are a negotiation coach giving feedback on a practice session. Return ONLY valid JSON, no markdown.',
+                        mode: 'debrief',
                         messages: [{
                           role: 'user',
                           content: `Review this negotiation practice transcript and give feedback.\n\nScenario: ${scenario}\nCharacter: ${character?.name} (${character?.role})\n\nTranscript:\n${transcript}\n\nReturn JSON: {"strengths": "2-3 sentences on what they did well", "improvements": "2-3 sentences on specific things to improve", "verdict": "one sentence overall assessment"}`
