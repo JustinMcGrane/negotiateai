@@ -12,6 +12,9 @@ export async function resolve(specifier, context, nextResolve) {
   }
   // next/server is CommonJS without an "exports" map, so ESM needs the explicit file name.
   if (specifier === 'next/server') return nextResolve('next/server.js', context)
+  if (specifier === '@anthropic-ai/sdk') {
+    return { url: pathToFileURL(path.join(root, 'tests/stubs/anthropic.mjs')).href, shortCircuit: true }
+  }
   if (specifier === 'stripe') {
     return { url: pathToFileURL(path.join(root, 'tests/stubs/stripe.mjs')).href, shortCircuit: true }
   }

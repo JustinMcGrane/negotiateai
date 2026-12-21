@@ -4,11 +4,13 @@ function db() { return globalThis.__db }
 
 class Query {
   constructor(table) { this.table = table; this.filters = []; this.op = 'select'; this.payload = null }
-  select() { if (this.op === 'select') this.op = 'select'; this.returning = true; return this }
+  select(_cols, opts) { if (this.op === 'select') this.op = 'select'; this.returning = true; if (opts?.count) this.countOnly = true; return this }
   eq(col, val) { this.filters.push([col, val]); return this }
+  // SQL LIKE with % wildcards only, enough for the request_id prefix lookups the routes make.
+  like(col, pattern) { const rx = new RegExp('^' + pattern.split('%').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$'); this.likes = [...(this.likes ?? []), [col, rx]]; return this }
   update(p) { this.op = 'update'; this.payload = p; return this }
   insert(p) { this.op = 'insert'; this.payload = p; return this }
-  rows() { return (db().tables[this.table] ??= []).filter(r => this.filters.every(([c, v]) => r[c] === v)) }
+  rows() { return (db().tables[this.table] ??= []).filter(r => this.filters.every(([c, v]) => r[c] === v) && (this.likes ?? []).every(([c, rx]) => rx.test(String(r[c] ?? '')))) }
   async single() { const r = this.rows()[0]; return { data: r ?? null, error: r ? null : { message: 'not found' } } }
   async maybeSingle() {
     if (db().failUsageLookup && this.table === 'usage_tracking') return { data: null, error: { message: 'lookup failed' } }
@@ -25,6 +27,7 @@ class Query {
       const rows = this.rows(); rows.forEach(r => Object.assign(r, this.payload))
       return { data: this.returning ? rows : null, error: null }
     }
+    if (this.countOnly) return { data: null, count: this.rows().length, error: null }
     return { data: this.rows(), error: null }
   }
 }
