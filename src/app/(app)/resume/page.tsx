@@ -351,18 +351,18 @@ export default function ResumePage() {
   // results they already earned never disappear.
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser()
-      .then(({ data: { user } }) => user
-        ? supabase.from('tool_results').select('data').eq('user_id', user.id).eq('tool', 'resume').maybeSingle()
-        : { data: null })
-      .then(({ data }) => {
-        const saved = data?.data as Analysis | undefined
-        if (saved && typeof saved.overallScore === 'number' && Array.isArray(saved.sections)) {
-          setAnalysis(prev => prev ?? saved)
-          setEarnedResult(true)
-          track('saved_result_reopened', { feature: 'resume_analysis' }, { dedupeKey: 'resume' })
-        }
-      }, () => {})
+    const loadSaved = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      const { data } = await supabase.from('tool_results').select('data').eq('user_id', user.id).eq('tool', 'resume').maybeSingle()
+      const saved = data?.data as Analysis | undefined
+      if (saved && typeof saved.overallScore === 'number' && Array.isArray(saved.sections)) {
+        setAnalysis(prev => prev ?? saved)
+        setEarnedResult(true)
+        track('saved_result_reopened', { feature: 'resume_analysis' }, { dedupeKey: 'resume' })
+      }
+    }
+    loadSaved().catch(() => {})
   }, [])
 
   // Onboarding can deep-link here to open the job description box.
