@@ -110,7 +110,7 @@ export default function Article() {
         </ul>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>Get your resume scored</h2>
-        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder/ux-designer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>UX Designer Resume Analyzer</Link>. It checks ATS compatibility, impact language, keyword coverage for UX-specific terms, and structure — then gives you a prioritized fix list in under 60 seconds.</p>
+        <p style={{ marginBottom: 24 }}>Before you apply anywhere, run your resume through Hayven&apos;s <Link href="/resume-builder" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>AI resume builder</Link>. It checks ATS compatibility, impact language, keyword coverage for UX-specific terms, and structure — then gives you a prioritized fix list in under 60 seconds.</p>
         <p style={{ marginBottom: 24 }}>Once your resume is strong, make sure the offer reflects what UX designers at your level and company type actually earn. Hayven&apos;s <Link href="/compensation-analyzer" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Compensation Analyzer</Link> shows you market rate data by role, city, and experience level so you can walk into any negotiation with a defensible number. When you&apos;re ready to counter, the <Link href="/counter-offer-builder" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Counter Offer Builder</Link> generates your response with the right framing.</p>
       </div>
 
