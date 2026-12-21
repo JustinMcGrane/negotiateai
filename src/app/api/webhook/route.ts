@@ -23,7 +23,15 @@ export async function POST(req: NextRequest) {
     event.type === 'customer.subscription.updated' ||
     event.type === 'customer.subscription.deleted'
   ) {
-    const sub = event.data.object as Stripe.Subscription
+    const eventSub = event.data.object as Stripe.Subscription
+    // Stripe events can arrive out of order: act on the subscription's current state, not the event's snapshot.
+    let sub: Stripe.Subscription
+    try {
+      sub = await getStripe().subscriptions.retrieve(eventSub.id)
+    } catch (e) {
+      console.error('[webhook] Failed to retrieve subscription', eventSub.id, e)
+      return NextResponse.json({ error: 'Subscription lookup failed' }, { status: 500 })
+    }
     const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id
     const supabase = createServiceClient()
 
@@ -35,13 +43,21 @@ export async function POST(req: NextRequest) {
     if (sub.status === 'active' || sub.status === 'trialing') {
       const priceId = sub.items.data[0]?.price.id
       const plan = priceId === process.env.STRIPE_ELITE_PRICE_ID ? 'elite' : 'pro'
-      await supabase.from('profiles').update({ plan }).eq('stripe_customer_id', customerId)
+      const { error } = await supabase.from('profiles').update({ plan }).eq('stripe_customer_id', customerId)
+      if (error) {
+        console.error('[webhook] Failed to upgrade profile for customer', customerId, error)
+        return NextResponse.json({ error: 'Profile update failed' }, { status: 500 })
+      }
       // Count the conversion once: only when the account actually moves from free to paid.
       if (!wasPro) await serverTrack('subscription_activated', profileCheck?.id, { plan, trial: sub.status === 'trialing' }, event.id)
     } else if (!isOwner && (sub.status === 'canceled' || sub.status === 'unpaid' || sub.status === 'incomplete_expired')) {
       // past_due is intentionally NOT downgraded: Stripe keeps retrying the card for several days,
       // and a temporary card failure should not instantly lock out a paying customer.
-      await supabase.from('profiles').update({ plan: 'free' }).eq('stripe_customer_id', customerId)
+      const { error } = await supabase.from('profiles').update({ plan: 'free' }).eq('stripe_customer_id', customerId)
+      if (error) {
+        console.error('[webhook] Failed to downgrade profile for customer', customerId, error)
+        return NextResponse.json({ error: 'Profile update failed' }, { status: 500 })
+      }
       if (wasPro) await serverTrack('subscription_cancelled', profileCheck?.id, { status: sub.status }, event.id)
     }
   }
@@ -69,8 +85,10 @@ export async function POST(req: NextRequest) {
         .from('profiles')
         .update({ plan: nextPlan, ...(customerId ? { stripe_customer_id: customerId } : {}) })
         .eq('id', userId)
-      if (error) console.error('[webhook] Failed to update profile for user', userId, error)
-      else if (!isReport && !isProPlan(before?.plan)) {
+      if (error) {
+        console.error('[webhook] Failed to update profile for user', userId, error)
+        return NextResponse.json({ error: 'Profile update failed' }, { status: 500 })
+      } else if (!isReport && !isProPlan(before?.plan)) {
         await serverTrack('subscription_activated', userId, {
           plan,
           source_feature: session.metadata?.source ?? null,
