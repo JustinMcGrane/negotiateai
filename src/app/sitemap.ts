@@ -46,6 +46,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/resume-builder`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/resume-templates`, lastModified: D('2026-12-08'), priority: 0.9 },
     { url: `${base}/resume-skills`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/resume-builder/software-engineer`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/resume-builder/product-manager`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/resume-builder/marketing-manager`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/resume-builder/account-executive`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/resume-builder/data-scientist`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/resume-builder/ux-designer`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/resume-builder/project-manager`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/resume-builder/financial-analyst`, lastModified: D('2026-12-08'), priority: 0.9 },
+    { url: `${base}/resume-builder/operations-manager`, lastModified: D('2026-12-08'), priority: 0.9 },
 
     // Salary guides
     { url: `${base}/tools/salaries`, lastModified: D('2026-12-08'), priority: 0.8 },
@@ -60,10 +69,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
     // Blog — negotiation
     { url: `${base}/blog/how-to-negotiate-salary-offer`, lastModified: D('2026-12-08'), priority: 0.8 },
+    { url: `${base}/blog/how-to-negotiate-salary-after-job-offer`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/blog/how-to-negotiate-salary-in-an-interview`, lastModified: D('2026-12-08'), priority: 0.8 },
+    { url: `${base}/blog/how-to-negotiate-a-salary`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/blog/how-to-negotiate-saas-job-offer`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/blog/how-to-negotiate-remote-job-offer`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/blog/how-to-negotiate-signing-bonus`, lastModified: D('2026-12-08'), priority: 0.8 },
+    { url: `${base}/blog/how-to-ask-for-a-raise-scripts-that-work`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/blog/salary-negotiation-email-template`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/blog/what-to-say-when-recruiter-asks-current-salary`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/blog/how-to-evaluate-a-job-offer`, lastModified: D('2026-12-08'), priority: 0.8 },
