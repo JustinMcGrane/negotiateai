@@ -4,6 +4,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Unsubscribe | Hayven',
   description: 'Unsubscribe from Hayven emails.',
+  robots: { index: false, follow: false },
 }
 
 export default function UnsubscribePage() {
