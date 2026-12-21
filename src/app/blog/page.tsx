@@ -18,18 +18,6 @@ export const metadata: Metadata = {
 
 const posts = [
   {
-    slug: 'how-to-negotiate-salary-after-job-offer',
-    title: 'How to Negotiate Salary After a Job Offer: Scripts & Steps',
-    description: 'Step-by-step guide to negotiating your salary after receiving a job offer, with real scripts for email and phone.',
-    category: 'Negotiation',
-  },
-  {
-    slug: 'how-to-negotiate-a-salary',
-    title: 'How to Negotiate a Salary: The Complete Guide',
-    description: 'Everything you need to know to negotiate your salary confidently, from research to the final handshake.',
-    category: 'Negotiation',
-  },
-  {
     slug: 'how-to-negotiate-salary-offer',
     title: 'How to Negotiate a Salary Offer: Scripts & Strategy',
     description: 'Proven scripts and strategies for negotiating a salary offer without awkwardness or risk.',
@@ -40,12 +28,6 @@ const posts = [
     title: 'How to Negotiate Salary in an Interview',
     description: 'What to say when salary comes up during the interview — before you have an offer in hand.',
     category: 'Negotiation',
-  },
-  {
-    slug: 'how-to-ask-for-a-raise-scripts-that-work',
-    title: 'How to Ask for a Raise: Scripts That Actually Work',
-    description: 'Word-for-word scripts and timing strategies for asking your manager for a raise.',
-    category: 'Raises',
   },
   {
     slug: 'salary-negotiation-email-template',
@@ -190,7 +172,7 @@ export default function BlogIndex() {
             Salary Negotiation Guides
           </h1>
           <p style={{ fontSize: 17, color: '#475569', lineHeight: 1.7, maxWidth: 560 }}>
-            Practical guides, scripts, and strategies for negotiating your salary, evaluating job offers, and building a career you're paid well for.
+            Practical guides, scripts, and strategies for negotiating your salary, evaluating job offers, and building a career you're paid well for. Want help with your own situation? Talk it through with Hayven&apos;s <Link href="/ai-career-coach" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>AI career coach</Link>.
           </p>
         </div>
 
