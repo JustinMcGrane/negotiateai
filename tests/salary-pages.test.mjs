@@ -1,8 +1,12 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { SALARY_ROLES, getRoleBySlug } from '../src/lib/salaries/roles.ts'
-import { fetchSalaryData, parseSalaryData } from '../src/lib/salaries/data.ts'
+import { register } from 'node:module'
+
+register('./loader.mjs', import.meta.url)
+
+const { SALARY_ROLES, getRoleBySlug } = await import('../src/lib/salaries/roles.ts')
+const { fetchSalaryData, parseSalaryData } = await import('../src/lib/salaries/data.ts')
 
 const LIVE_DATA = {
   p25: 180000,
@@ -42,6 +46,19 @@ test('unknown salary slugs use notFound metadata and never a role title', async 
   assert.equal(getRoleBySlug('not-a-real-role-xyz'), undefined)
 })
 
+test('salary role pages use on-demand ISR and check known roles before notFound', () => {
+  const pageSource = readFileSync(new URL('../src/app/tools/salaries/[slug]/page.tsx', import.meta.url), 'utf8')
+  assert.match(pageSource, /export const revalidate = 86400/)
+  assert.match(pageSource, /export async function generateStaticParams\(\) \{\s*\/\/[\s\S]*?return \[\]\s*\}/)
+  assert.doesNotMatch(pageSource, /SALARY_ROLES\.map/)
+  assert.doesNotMatch(pageSource, /dynamicParams\s*=\s*false/)
+
+  const roleCheck = pageSource.indexOf('const role = getRoleBySlug(slug)')
+  const notFoundCall = pageSource.indexOf('if (!role) notFound()')
+  const fetchCall = pageSource.indexOf('await fetchSalaryData(role.title, role.context)')
+  assert.ok(roleCheck >= 0 && notFoundCall > roleCheck && fetchCall > notFoundCall)
+})
+
 test('known salary pages rethrow fetch failures instead of calling notFound', () => {
   const pageSource = readFileSync(new URL('../src/app/tools/salaries/[slug]/page.tsx', import.meta.url), 'utf8')
   const errorSource = readFileSync(new URL('../src/app/tools/salaries/[slug]/error.tsx', import.meta.url), 'utf8')
@@ -52,7 +69,6 @@ test('known salary pages rethrow fetch failures instead of calling notFound', ()
   assert.doesNotMatch(pageSource, /fallbackSalaryData/)
   assert.match(errorSource, /Salary guide temporarily unavailable/)
   assert.doesNotMatch(errorSource, /notFound|noindex|Page not found/)
-  assert.match(pageSource, /return \[\]/)
 })
 
 test('valid slug retries a transient failure and then succeeds', async () => {
