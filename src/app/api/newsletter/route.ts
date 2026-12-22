@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { allowRequest, clientIp } from '@/lib/rate-limit'
+import { normalizeEmail } from '@/lib/email-validation'
 
 const EARLY_ACCESS_LIMIT = 1000
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!allowRequest(`newsletter-get:${clientIp(req)}`, 30, 60_000)) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+  }
   const supabase = createServiceClient()
   const { count } = await supabase
     .from('early_access')
@@ -13,13 +18,16 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const { email } = await req.json()
-    if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 })
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'Invalid email' }, { status: 400 })
+    if (!allowRequest(`newsletter:${clientIp(req)}`, 5, 10 * 60_000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+
+    const body = await req.json().catch(() => ({}))
+    const email = normalizeEmail(body?.email)
+    if (!email) return NextResponse.json({ error: 'Invalid email' }, { status: 400 })
 
     const supabase = createServiceClient()
 
-    // Check if we've hit the limit
     const { count } = await supabase
       .from('early_access')
       .select('*', { count: 'exact', head: true })
@@ -28,18 +36,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'sold_out' }, { status: 410 })
     }
 
-    // Check for duplicate
     const { data: existing } = await supabase
       .from('early_access')
       .select('id')
       .eq('email', email)
       .maybeSingle()
 
-    if (!existing) {
-      await supabase.from('early_access').insert({ email })
+    // Duplicate signups succeed without inserting again or sending another welcome email.
+    if (existing) {
+      return NextResponse.json({ ok: true, duplicate: true })
     }
 
-    // Subscribe to Beehiiv
+    const { error: insertError } = await supabase.from('early_access').insert({ email })
+    if (insertError) {
+      const { data: raced } = await supabase.from('early_access').select('id').eq('email', email).maybeSingle()
+      if (raced) return NextResponse.json({ ok: true, duplicate: true })
+      console.error('[newsletter] insert failed:', insertError)
+      return NextResponse.json({ error: 'Failed' }, { status: 500 })
+    }
+
     const beehiivKey = process.env.BEEHIIV_API_KEY
     const pubId = process.env.BEEHIIV_PUBLICATION_ID
     if (beehiivKey && pubId) {
@@ -59,7 +74,6 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    // Send welcome email via Resend
     const resendKey = process.env.RESEND_API_KEY
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.gethayven.com'
     if (resendKey) {
@@ -83,11 +97,11 @@ export async function POST(req: NextRequest) {
           <p style="margin:0 0 20px;display:inline-block;font-size:11px;font-weight:700;color:#16a34a;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:20px;padding:4px 12px;letter-spacing:0.05em;text-transform:uppercase;">Early access confirmed</p>
 
           <!-- Heading -->
-          <h1 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#0f172a;line-height:1.3;letter-spacing:-0.02em;">Welcome to Hayven — your $40/month rate is reserved.</h1>
+          <h1 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#0f172a;line-height:1.3;letter-spacing:-0.02em;">Welcome to Hayven — your early access spot is reserved.</h1>
 
           <!-- Body -->
-          <p style="margin:0 0 12px;font-size:15px;color:#475569;line-height:1.75;">You're one of the first 1,000 members to claim early access. When you create your account, you'll be subscribed at $40/month — that's $9 less than the standard Pro rate.</p>
-          <p style="margin:0 0 32px;font-size:15px;color:#475569;line-height:1.75;">Create your account below to lock it in.</p>
+          <p style="margin:0 0 12px;font-size:15px;color:#475569;line-height:1.75;">You're one of the first 1,000 members to claim early access. Hayven Pro is $20/month. Create your account to get started.</p>
+          <p style="margin:0 0 32px;font-size:15px;color:#475569;line-height:1.75;">Create your account below to lock in your spot.</p>
 
           <!-- Button -->
           <table cellpadding="0" cellspacing="0">

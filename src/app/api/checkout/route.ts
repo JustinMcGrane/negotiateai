@@ -5,6 +5,7 @@ import { safeInternalPath } from '@/lib/acquisition'
 import { isProPlan } from '@/lib/entitlements/policy'
 import { isAllowedPrice } from '@/lib/checkout-plan'
 import { PRO_TRIAL_DAYS, trialDaysForPrice } from '@/lib/entitlements/server'
+import { allowRequest, clientIp } from '@/lib/rate-limit'
 
 function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
 
@@ -29,6 +30,14 @@ export async function POST(req: NextRequest) {
 
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
+
+    // Guest checkout creates a Stripe session with no account attached, so cap unauthenticated starts.
+    if (!user && !allowRequest(`checkout-guest:${clientIp(req)}`, 8, 10 * 60_000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+    if (user && !allowRequest(`checkout-user:${user.id}`, 20, 10 * 60_000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
     const isOneTime = priceId === process.env.STRIPE_REPORT_PRICE_ID

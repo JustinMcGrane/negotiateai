@@ -33,12 +33,6 @@ export default function InterviewCoach() {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight
   }, [messages, loading])
 
-  const systemPrompt = `You are a recruiter conducting a real interview for a ${setup.role} role. The candidate's target salary range is ${setup.target}. Interview stage: ${setup.stage}.
-
-For the first ${MAX_TURNS - 1} turns, ask realistic salary-related interview questions that recruiters actually ask. Be conversational. After the candidate's ${MAX_TURNS}th response, switch to coach mode: give 3 specific, actionable tips numbered 1-3 for how they handled salary questions in this conversation. Label this section clearly with "COACHING FEEDBACK:" on its own line.
-
-Keep responses to 2-3 sentences. No stage directions. No quotes around your speech.`
-
   async function start() {
     if (!setup.role || !setup.target || !setup.stage) return
     if (locked) { setShowPaywall(true); return }
@@ -52,7 +46,14 @@ Keep responses to 2-3 sentences. No stage directions. No quotes around your spee
       const res = await fetch('/api/negotiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: [{ role: 'user', content: 'Start the interview.' }], systemPrompt, mode: 'interview', sessionId: nextSession }),
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: 'Start the interview.' }],
+          mode: 'interview',
+          sessionId: nextSession,
+          role: setup.role,
+          target: setup.target,
+          stage: setup.stage,
+        }),
       })
       const pw = await readPaywall(res)
       if (pw) { setStarted(false); setShowPaywall(true); return }
@@ -101,7 +102,15 @@ Keep responses to 2-3 sentences. No stage directions. No quotes around your spee
       const res = await fetch('/api/negotiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: trimmed, systemPrompt: systemPrompt + (isLast ? '\n\nThis is the final turn. Now give COACHING FEEDBACK: with 3 numbered tips.' : ''), mode: 'interview', sessionId }),
+        body: JSON.stringify({
+          messages: trimmed,
+          mode: 'interview',
+          sessionId,
+          role: setup.role,
+          target: setup.target,
+          stage: setup.stage,
+          finalTurn: isLast,
+        }),
       })
       const pw = await readPaywall(res)
       if (pw) { restore(); setShowPaywall(true); return }

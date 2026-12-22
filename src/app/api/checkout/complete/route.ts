@@ -60,7 +60,8 @@ export async function POST(req: NextRequest) {
           code: 'account_exists',
         }, { status: 409 })
       }
-      return NextResponse.json({ error: createError.message }, { status: 400 })
+      console.error('[checkout/complete] createUser failed:', createError.message)
+      return NextResponse.json({ error: 'Could not create the account' }, { status: 400 })
     }
 
     const userId = created?.user?.id

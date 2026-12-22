@@ -6,8 +6,7 @@ import superjson from 'superjson'
 export const createTRPCContext = async () => {
   const [supabase, cookieStore] = await Promise.all([createClient(), cookies()])
 
-  const { data: { session } } = await supabase.auth.getSession()
-  const user = session?.user ?? null
+  const { data: { user } } = await supabase.auth.getUser()
 
   let workspaceId: string | null = null
   let userName: string | null = null

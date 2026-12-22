@@ -13,11 +13,11 @@ const { planForSession, canClaimGuestPurchase } = await import('../src/lib/check
 const VERIFIED = '2026-12-01T00:00:00Z'
 const req = (body) => new Request('http://localhost/x', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 const calls = (name) => (globalThis.__stripe.calls ?? []).filter(([n]) => n === name)
-const paidSession = (over = {}) => ({ id: 'cs_test_1', status: 'complete', payment_status: 'paid', mode: 'subscription', customer: 'cus_payer', customer_details: { email: 'victim@example.test' }, metadata: { priceId: 'price_pro' }, ...over })
+const paidSession = (over = {}) => ({ id: 'cs_test_1', status: 'complete', payment_status: 'paid', mode: 'subscription', customer: 'cus_payer', subscription: 'sub_guest', customer_details: { email: 'victim@example.test' }, metadata: { priceId: 'price_pro' }, ...over })
 
 beforeEach(() => {
   globalThis.__db = { tables: { profiles: [] }, rpc: null }
-  globalThis.__stripe = { sessions: {}, customers: {}, subscriptions: [], calls: [] }
+  globalThis.__stripe = { sessions: {}, customers: {}, subscriptions: [{ id: 'sub_guest', customer: 'cus_payer', status: 'active' }], calls: [] }
 })
 
 // ---------- H1: account deletion ----------

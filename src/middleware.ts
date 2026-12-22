@@ -26,6 +26,14 @@ function needsAuthCheck(pathname: string): boolean {
     pathname.startsWith('/onboarding') ||
     pathname.startsWith('/analyze') ||
     pathname.startsWith('/recruiter') ||
+    pathname.startsWith('/settings') ||
+    pathname.startsWith('/goals') ||
+    pathname.startsWith('/calendar') ||
+    pathname.startsWith('/team') ||
+    pathname.startsWith('/tasks') ||
+    pathname.startsWith('/payments') ||
+    pathname.startsWith('/brand-deals') ||
+    pathname.startsWith('/development') ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/signup')
   )
@@ -46,7 +54,15 @@ function isProtected(pathname: string): boolean {
     pathname.startsWith('/live-coach') ||
     pathname.startsWith('/onboarding') ||
     pathname.startsWith('/analyze') ||
-    pathname.startsWith('/recruiter')
+    pathname.startsWith('/recruiter') ||
+    pathname.startsWith('/settings') ||
+    pathname.startsWith('/goals') ||
+    pathname.startsWith('/calendar') ||
+    pathname.startsWith('/team') ||
+    pathname.startsWith('/tasks') ||
+    pathname.startsWith('/payments') ||
+    pathname.startsWith('/brand-deals') ||
+    pathname.startsWith('/development')
   )
 }
 

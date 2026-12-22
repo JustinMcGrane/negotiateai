@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { allowRequest } from '@/lib/rate-limit'
+import { escapeHtml } from '@/lib/escape-html'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -20,7 +21,9 @@ export async function POST(req: NextRequest) {
     const contentType = req.headers.get('content-type') ?? ''
     const body = contentType.includes('application/json') ? await req.json() : JSON.parse(await req.text())
     const { messages, sendEmail } = body
-    if (!messages?.length) return NextResponse.json({ error: 'No messages' }, { status: 400 })
+    if (!Array.isArray(messages) || messages.length === 0 || messages.length > 40) {
+      return NextResponse.json({ error: 'No messages' }, { status: 400 })
+    }
 
     const transcript = messages
       .filter((m: { role: string }) => m.role !== 'system')
@@ -75,13 +78,16 @@ Return:
             const { data: profile } = await svc.from('profiles').select('email, name').eq('id', user.id).single()
             const resendKey = process.env.RESEND_API_KEY
             if (resendKey && profile?.email) {
-              const name = profile.name?.split(' ')[0] ?? 'there'
-              const actionItemsHtml = summary.actionItems
-                .map((item: string) => `<li style="margin:0 0 8px;font-size:15px;color:#334155;line-height:1.6;">${item}</li>`)
+              const name = escapeHtml(profile.name?.split(' ')[0] ?? 'there')
+              const actionItems = Array.isArray(summary.actionItems) ? summary.actionItems : []
+              const insights = Array.isArray(summary.keyInsights) ? summary.keyInsights : []
+              const actionItemsHtml = actionItems
+                .map((item: unknown) => `<li style="margin:0 0 8px;font-size:15px;color:#334155;line-height:1.6;">${escapeHtml(item)}</li>`)
                 .join('')
-              const insightsHtml = summary.keyInsights
-                .map((item: string) => `<li style="margin:0 0 8px;font-size:15px;color:#334155;line-height:1.6;">${item}</li>`)
+              const insightsHtml = insights
+                .map((item: unknown) => `<li style="margin:0 0 8px;font-size:15px;color:#334155;line-height:1.6;">${escapeHtml(item)}</li>`)
                 .join('')
+              const summaryText = escapeHtml(summary.summary)
 
               await fetch('https://api.resend.com/emails', {
                 method: 'POST',
@@ -92,13 +98,13 @@ Return:
                   subject: `Your coaching session summary`,
                   html: `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:40px 24px;background:#fff;">
-  <img src="https://www.gethayven.com/logo-dark.svg" alt="Hayven" style="height:28px;margin-bottom:32px;" />
+  <img src="https://www.gethayven.com/logo.png" alt="Hayven" style="height:28px;margin-bottom:32px;" />
   <p style="font-size:16px;color:#0f172a;margin:0 0 8px;font-weight:600;">Hey ${name},</p>
   <p style="font-size:15px;color:#475569;margin:0 0 24px;line-height:1.7;">Here's a summary of what we covered in your coaching session today.</p>
 
   <div style="background:#f8fafc;border-radius:12px;padding:20px 24px;margin-bottom:24px;">
     <p style="font-size:13px;font-weight:600;color:#94a3b8;letter-spacing:.05em;text-transform:uppercase;margin:0 0 10px;">Session Summary</p>
-    <p style="font-size:15px;color:#334155;line-height:1.7;margin:0;">${summary.summary}</p>
+    <p style="font-size:15px;color:#334155;line-height:1.7;margin:0;">${summaryText}</p>
   </div>
 
   <div style="margin-bottom:24px;">

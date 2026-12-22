@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
-import { canUseFeature, getEntitlementContext, paywallResponseBody } from '@/lib/entitlements/server'
+import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -19,11 +19,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(paywallResponseBody('resume_analysis', decision), { status: 403 })
     }
 
-    const { resumeText, jobDescription } = await req.json()
-    if (!resumeText) return NextResponse.json({ error: 'No resume text provided' }, { status: 400 })
+    const body = await req.json().catch(() => ({}))
+    const resumeText = typeof body.resumeText === 'string' ? body.resumeText : ''
+    const jobDescription = typeof body.jobDescription === 'string' ? body.jobDescription : ''
+    if (!resumeText.trim()) return NextResponse.json({ error: 'No resume text provided' }, { status: 400 })
 
     const jobSection = jobDescription
-      ? `\n\nJOB DESCRIPTION TO MATCH AGAINST:\n---\n${jobDescription}\n---\nScore keyword match based on how well the resume matches this specific job.`
+      ? `\n\nJOB DESCRIPTION TO MATCH AGAINST:\n---\n${jobDescription.slice(0, 4000)}\n---\nScore keyword match based on how well the resume matches this specific job.`
       : '\n\nNo job description provided — score based on general ATS best practices.'
 
     const prompt = `You are an ATS (Applicant Tracking System) expert. Analyze this resume and return ONLY valid JSON.${jobSection}
@@ -63,7 +65,14 @@ Return this exact JSON:
           }
           const match = fullText.match(/\{[\s\S]*\}/)
           if (!match) throw new Error('No JSON in response')
-          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify(JSON.parse(match[0]))))
+          const parsed = JSON.parse(match[0])
+          const recorded = await recordSuccessfulUsage(ctx, 'resume_analysis', { requestId: crypto.randomUUID() })
+          if (!recorded.ok) {
+            controller.enqueue(new TextEncoder().encode('\n\nPAYWALL:' + JSON.stringify(paywallResponseBody('resume_analysis', { reason: 'resume_analysis_limit_reached', used: recorded.used, limit: recorded.limit, remaining: 0 }))))
+            controller.close()
+            return
+          }
+          controller.enqueue(new TextEncoder().encode('\n\nRESULT:' + JSON.stringify(parsed)))
           controller.close()
         } catch (err) {
           console.error('[ats-score] error:', err)

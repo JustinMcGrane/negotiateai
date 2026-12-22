@@ -14,21 +14,21 @@ export async function GET(req: NextRequest) {
   const supabase = createServiceClient()
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString()
 
-  const { data: allUsers, error } = await supabase
+  const { data: users, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select('id, email, plan, created_at, last_session_at, re_engagement_sent_at')
+    .eq('plan', 'free')
+    .lt('created_at', fourteenDaysAgo)
+    .is('re_engagement_sent_at', null)
+    .or(`last_session_at.is.null,last_session_at.lte.${fourteenDaysAgo}`)
 
-  const users = (allUsers || []).filter(u =>
-    u.plan === 'free' &&
-    u.created_at < fourteenDaysAgo &&
-    !u.re_engagement_sent_at &&
-    (!u.last_session_at || u.last_session_at <= fourteenDaysAgo)
-  )
-
-  if (error) return NextResponse.json({ error: (error as any).message }, { status: 500 })
+  if (error) {
+    console.error('[cron/re-engagement]', error)
+    return NextResponse.json({ error: 'Failed' }, { status: 500 })
+  }
 
   let sent = 0
-  for (const u of users) {
+  for (const u of users || []) {
     if (!u.email) continue
     try {
       const firstName = (u.email as string).split('@')[0]

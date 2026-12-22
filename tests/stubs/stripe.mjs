@@ -16,6 +16,7 @@ export default class Stripe {
         update: async (id, body) => { log('customers.update', [id, body]); const c = (s().customers ??= {})[id] ??= { id, metadata: {} }; Object.assign(c.metadata, body.metadata ?? {}); return c },
       },
       subscriptions: {
+        retrieve: async (id) => { log('subscriptions.retrieve', id); const v = (s().subscriptions ?? []).find(x => x.id === id) ?? s().subscription; if (!v) throw missing('subscription'); return v },
         list: async (args) => { log('subscriptions.list', args); if (s().listError) throw s().listError; return { data: (s().subscriptions ?? []).filter(x => x.customer === args.customer) } },
         cancel: async (id) => { log('subscriptions.cancel', id); const x = (s().subscriptions ?? []).find(y => y.id === id); if (x) x.status = 'canceled'; return x },
       },
