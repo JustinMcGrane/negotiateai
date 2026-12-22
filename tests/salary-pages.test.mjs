@@ -2,12 +2,7 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { SALARY_ROLES, getRoleBySlug } from '../src/lib/salaries/roles.ts'
-import { fetchSalaryData } from '../src/lib/salaries/data.ts'
-import {
-  fallbackSalaryData,
-  isUsableSalaryData,
-  resolveSalaryPage,
-} from '../src/lib/salaries/page-data.ts'
+import { fetchSalaryData, parseSalaryData } from '../src/lib/salaries/data.ts'
 
 const LIVE_DATA = {
   p25: 180000,
@@ -38,48 +33,67 @@ test('sitemap still lists every salary role, including allergist', () => {
   assert.ok(SALARY_ROLES.some(role => role.slug === 'allergist'))
 })
 
-test('unknown salary slugs stay not found', async () => {
-  const resolved = await resolveSalaryPage('not-a-real-role-xyz', async () => LIVE_DATA)
-  assert.deepEqual(resolved, { status: 'not_found' })
+test('unknown salary slugs use notFound metadata and never a role title', async () => {
+  const pageSource = readFileSync(new URL('../src/app/tools/salaries/[slug]/page.tsx', import.meta.url), 'utf8')
+  assert.match(pageSource, /if \(!role\) notFound\(\)/)
+  assert.match(pageSource, /title: 'Page not found \| Hayven'/)
+  assert.match(pageSource, /robots: \{ index: false, follow: false \}/)
+  assert.match(pageSource, /if \(!role\) \{\s*return \{\s*title: 'Page not found \| Hayven'/s)
+  assert.equal(getRoleBySlug('not-a-real-role-xyz'), undefined)
 })
 
-test('valid salary slugs render fetched data when generation succeeds', async () => {
-  const resolved = await resolveSalaryPage('allergist', async () => LIVE_DATA)
-  assert.equal(resolved.status, 'ok')
-  if (resolved.status !== 'ok') return
-  assert.equal(resolved.role.slug, 'allergist')
-  assert.equal(resolved.usedFallback, false)
-  assert.deepEqual(resolved.data, LIVE_DATA)
+test('known salary pages rethrow fetch failures instead of calling notFound', () => {
+  const pageSource = readFileSync(new URL('../src/app/tools/salaries/[slug]/page.tsx', import.meta.url), 'utf8')
+  const errorSource = readFileSync(new URL('../src/app/tools/salaries/[slug]/error.tsx', import.meta.url), 'utf8')
+  assert.match(pageSource, /const role = getRoleBySlug\(slug\)/)
+  assert.match(pageSource, /Salary data fetch failed for known role/)
+  assert.match(pageSource, /throw error/)
+  assert.doesNotMatch(pageSource, /catch \{\s*notFound\(\)/)
+  assert.doesNotMatch(pageSource, /fallbackSalaryData/)
+  assert.match(errorSource, /Salary guide temporarily unavailable/)
+  assert.doesNotMatch(errorSource, /notFound|noindex|Page not found/)
 })
 
-test('valid salary slugs stay available when salary generation throws', async () => {
-  const resolved = await resolveSalaryPage('allergist', async () => {
-    throw new Error('AI regeneration failed')
-  })
-  assert.equal(resolved.status, 'ok')
-  if (resolved.status !== 'ok') return
-  assert.equal(resolved.role.slug, 'allergist')
-  assert.equal(resolved.usedFallback, true)
-  assert.equal(isUsableSalaryData(resolved.data), true)
-  assert.deepEqual(resolved.data, fallbackSalaryData(resolved.role))
+test('valid slug retries a transient failure and then succeeds', async () => {
+  globalThis.__ai.createQueue = [
+    { fail: 'rate limited', status: 429 },
+    { reply: JSON.stringify(LIVE_DATA) },
+  ]
+  const data = await fetchSalaryData('Allergist', 'allergy context')
+  assert.deepEqual(data, LIVE_DATA)
+  assert.equal(globalThis.__ai.calls.length, 2)
 })
 
-test('valid salary slugs stay available when generated salary data is incomplete', async () => {
-  const resolved = await resolveSalaryPage('allergist', async () => ({
+test('valid slug retries malformed JSON and then succeeds', async () => {
+  globalThis.__ai.createQueue = [
+    { reply: 'sorry, I cannot help with that' },
+    { reply: JSON.stringify(LIVE_DATA) },
+  ]
+  const data = await fetchSalaryData('Allergist', 'allergy context')
+  assert.deepEqual(data, LIVE_DATA)
+  assert.equal(globalThis.__ai.calls.length, 2)
+})
+
+test('malformed, $0, and empty-city salary JSON is rejected', async () => {
+  assert.throws(() => parseSalaryData({ ...LIVE_DATA, p50: 0 }), /positive percentile/)
+  assert.throws(() => parseSalaryData({ ...LIVE_DATA, topPayingCities: [] }), /city pay rows/)
+  assert.throws(() => parseSalaryData({ p25: 180000 }), /positive percentile/)
+
+  globalThis.__ai.createReply = JSON.stringify({
     ...LIVE_DATA,
+    p25: 0,
     p50: 0,
-    insight: '',
     topPayingCities: [],
-  }))
-  assert.equal(resolved.status, 'ok')
-  if (resolved.status !== 'ok') return
-  assert.equal(resolved.usedFallback, true)
-  assert.equal(isUsableSalaryData(resolved.data), true)
+  })
+  await assert.rejects(() => fetchSalaryData('Allergist', 'allergy context'), /Salary data/)
+  assert.equal(globalThis.__ai.calls.length, 2)
 })
 
-test('fetchSalaryData throws when the model returns no JSON', async () => {
-  globalThis.__ai.createReply = 'sorry, I cannot help with that'
-  await assert.rejects(() => fetchSalaryData('Allergist', 'allergy context'), /No JSON in response/)
+test('persistent salary generation failure throws and never returns synthetic city numbers', async () => {
+  globalThis.__ai.fail = 'upstream unavailable'
+  globalThis.__ai.status = 503
+  await assert.rejects(() => fetchSalaryData('Allergist', 'allergy context'), /upstream unavailable/)
+  assert.equal(globalThis.__ai.calls.length, 2)
 })
 
 test('fetchSalaryData parses a successful model payload', async () => {
@@ -87,4 +101,6 @@ test('fetchSalaryData parses a successful model payload', async () => {
   const data = await fetchSalaryData('Allergist', 'allergy context')
   assert.deepEqual(data, LIVE_DATA)
   assert.equal(globalThis.__ai.calls.length, 1)
+  assert.equal(globalThis.__ai.calls[0].options.timeout, 8000)
+  assert.equal(globalThis.__ai.calls[0].options.maxRetries, 0)
 })

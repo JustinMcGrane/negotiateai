@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { ArrowRight, TrendingUp, MapPin, Briefcase, DollarSign } from 'lucide-react'
 import { LandingNav } from '@/components/negotiate/LandingNav'
 import { SALARY_ROLES, getRoleBySlug } from '@/lib/salaries/roles'
-import { resolveSalaryPage } from '@/lib/salaries/page-data'
+import { fetchSalaryData, type SalaryData } from '@/lib/salaries/data'
 
 export const revalidate = 86400
 
@@ -16,7 +16,12 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const role = getRoleBySlug(slug)
-  if (!role) return {}
+  if (!role) {
+    return {
+      title: 'Page not found | Hayven',
+      robots: { index: false, follow: false },
+    }
+  }
   return {
     // Keep the rendered title within 60 characters; long role names drop the "Pay by City" suffix.
     title: `${role.title} Salary 2026: Pay by City | Hayven`.length <= 60
@@ -38,9 +43,16 @@ function fmt(n: number) {
 
 export default async function SalaryRolePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const resolved = await resolveSalaryPage(slug)
-  if (resolved.status === 'not_found') notFound()
-  const { role, data } = resolved
+  const role = getRoleBySlug(slug)
+  if (!role) notFound()
+
+  let data: SalaryData
+  try {
+    data = await fetchSalaryData(role.title, role.context)
+  } catch (error) {
+    console.error(`Salary data fetch failed for known role ${role.slug}`, error)
+    throw error
+  }
 
   const percentiles = [
     { label: '25th percentile', value: data.p25, desc: 'Entry-level or lower cost-of-living markets' },
