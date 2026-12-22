@@ -52,6 +52,7 @@ test('known salary pages rethrow fetch failures instead of calling notFound', ()
   assert.doesNotMatch(pageSource, /fallbackSalaryData/)
   assert.match(errorSource, /Salary guide temporarily unavailable/)
   assert.doesNotMatch(errorSource, /notFound|noindex|Page not found/)
+  assert.match(pageSource, /return \[\]/)
 })
 
 test('valid slug retries a transient failure and then succeeds', async () => {

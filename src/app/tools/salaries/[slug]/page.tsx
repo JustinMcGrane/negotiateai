@@ -4,13 +4,15 @@ import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { ArrowRight, TrendingUp, MapPin, Briefcase, DollarSign } from 'lucide-react'
 import { LandingNav } from '@/components/negotiate/LandingNav'
-import { SALARY_ROLES, getRoleBySlug } from '@/lib/salaries/roles'
+import { getRoleBySlug } from '@/lib/salaries/roles'
 import { fetchSalaryData, type SalaryData } from '@/lib/salaries/data'
 
 export const revalidate = 86400
 
 export async function generateStaticParams() {
-  return SALARY_ROLES.map(r => ({ slug: r.slug }))
+  // Render salary pages on first request so one transient AI failure cannot fail the whole build.
+  // Successful responses are still cached and revalidated by `revalidate`.
+  return []
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
