@@ -27,7 +27,7 @@ export default function UpgradePage() {
   ]
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-background-secondary)', padding: '96px 24px 80px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--color-background-secondary)', padding: '96px 24px 80px', paddingTop: 'calc(96px + var(--checkout-banner-height, 0px))' }}>
       <CheckoutReturnBanner />
       <div style={{ maxWidth: 480, margin: '0 auto' }}>
         <Link href="/dashboard" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-text-secondary)', textDecoration: 'none', marginBottom: 32 }}>

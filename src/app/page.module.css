@@ -72,7 +72,7 @@
 .heroSection {
   max-width: 1140px;
   margin: 0 auto;
-  padding: 72px 40px 80px;
+  padding: 72px 40px calc(80px + var(--cookie-banner-height, 0px));
 }
 .heroHeadline {
   text-align: center;

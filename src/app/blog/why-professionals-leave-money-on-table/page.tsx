@@ -60,7 +60,7 @@ export default function Article() {
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>The compounding cost you don&apos;t see</h2>
         <p style={{ marginBottom: 24 }}>The true cost of not negotiating isn&apos;t just this year&apos;s salary. It&apos;s every raise, promotion, and job change that uses your current number as a baseline. A $10,000 gap compounded over a career — with annual raises applied to a lower starting point — adds up to far more than most people realise. Not negotiating once is rarely a single event. It&apos;s a pattern.</p>
-        <p style={{ marginBottom: 24 }}>Use Hayven&apos;s <Link href="/raise-calculator" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Cost of Not Negotiating calculator</Link> to see the exact dollar amount you&apos;re leaving behind over 5, 10, and 20 years based on your current salary gap.</p>
+        <p style={{ marginBottom: 24 }}>Use Hayven&apos;s <Link href="/tools/cost-calculator" style={{ color: '#4169E1', textDecoration: 'none', fontWeight: 600 }}>Cost of Not Negotiating calculator</Link> to see the exact dollar amount you&apos;re leaving behind over 5, 10, and 20 years based on your current salary gap.</p>
 
         <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 14, marginTop: 48 }}>The preparation gap</h2>
         <p style={{ marginBottom: 24 }}>Most people walk into salary conversations unprepared. They don&apos;t know their market rate. They haven&apos;t practiced what to say. They don&apos;t have a target number or a plan for getting there. When the moment arrives, anxiety takes over and they accept the first offer.</p>

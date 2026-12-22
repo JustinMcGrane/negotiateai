@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { startCheckout } from '@/lib/checkout'
 import { CheckoutReturnBanner } from '@/components/negotiate/CheckoutReturnBanner'
 
@@ -250,13 +251,16 @@ function AnalysisResults({ result, isUnlocked, onUnlock }: {
 }
 
 export default function AnalyzePage() {
+  const router = useRouter()
   const [offerText, setOfferText] = useState('')
   const [loading, setLoading] = useState(false)
   const [stepIndex, setStepIndex] = useState(-1)
   const [result, setResult] = useState<OfferAnalysis | null>(null)
   const [error, setError] = useState('')
   const [isUnlocked, setIsUnlocked] = useState(false)
+  const [canAnalyze, setCanAnalyze] = useState(false)
   const [subChecked, setSubChecked] = useState(false)
+  const [paywall, setPaywall] = useState(false)
 
   // Check subscription status on load
   useEffect(() => {
@@ -269,7 +273,13 @@ export default function AnalyzePage() {
         }
         const res = await fetch('/api/subscription-status')
         const data = await res.json()
-        if (data.subscribed) setIsUnlocked(true)
+        const allowed = data.canAnalyze === true || data.isPro === true
+        if (allowed) {
+          setIsUnlocked(true)
+          setCanAnalyze(true)
+        } else {
+          setPaywall(true)
+        }
       } finally {
         setSubChecked(true)
       }
@@ -288,6 +298,10 @@ export default function AnalyzePage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!offerText.trim()) return
+    if (!canAnalyze) {
+      setPaywall(true)
+      return
+    }
     setLoading(true)
     setError('')
     setResult(null)
@@ -297,6 +311,15 @@ export default function AnalyzePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ offerText }),
       })
+      if (res.status === 401) {
+        router.push('/login?redirect=/analyze')
+        return
+      }
+      if (res.status === 403) {
+        setPaywall(true)
+        setCanAnalyze(false)
+        return
+      }
       if (!res.ok) throw new Error('Analysis failed')
       const reader = res.body?.getReader()
       const decoder = new TextDecoder()
@@ -325,7 +348,7 @@ export default function AnalyzePage() {
   }
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen bg-white flex flex-col" style={{ paddingTop: 'var(--checkout-banner-height, 0px)' }}>
       <CheckoutReturnBanner />
       <header className="border-b border-gray-100 px-6 py-4 flex items-center justify-between">
         <Link href="/" className="text-sm font-semibold text-gray-900 tracking-tight">Hayven</Link>
@@ -341,6 +364,22 @@ export default function AnalyzePage() {
                 <h1 className="text-4xl font-bold text-gray-900 tracking-tight mb-3">Analyze your offer</h1>
                 <p className="text-gray-500 text-base">Paste your offer details below — salary, equity, bonus, role, location. The more detail, the better.</p>
               </div>
+              {subChecked && paywall && (
+                <div className="mb-6 p-5 bg-amber-50 border border-amber-100 rounded-2xl text-center">
+                  <p className="text-sm font-semibold text-gray-900 mb-2">Offer analysis is included with Pro</p>
+                  <p className="text-sm text-gray-600 mb-4 leading-relaxed">
+                    Free accounts cannot run this analysis. Upgrade to Pro to paste an offer and get a market score, playbook, and red flags.
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                    <Link href="/upgrade" className="inline-flex items-center justify-center px-5 py-3 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-700 transition-colors">
+                      Upgrade to Pro
+                    </Link>
+                    <Link href="/pricing" className="inline-flex items-center justify-center px-5 py-3 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors">
+                      See pricing
+                    </Link>
+                  </div>
+                </div>
+              )}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <textarea
                   value={offerText}
@@ -350,10 +389,17 @@ export default function AnalyzePage() {
                   rows={12}
                   className="w-full px-5 py-4 rounded-2xl border border-gray-200 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent resize-none leading-relaxed"
                 />
-                <button type="submit" disabled={!offerText.trim()}
-                  className="w-full py-4 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-                  Analyze Offer
-                </button>
+                {paywall ? (
+                  <Link href="/upgrade"
+                    className="w-full py-4 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-700 transition-colors text-center">
+                    Upgrade to analyze this offer
+                  </Link>
+                ) : (
+                  <button type="submit" disabled={!offerText.trim() || !subChecked}
+                    className="w-full py-4 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                    Analyze Offer
+                  </button>
+                )}
               </form>
             </>
           )}

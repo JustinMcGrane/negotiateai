@@ -66,7 +66,7 @@ export function GlobalSearch() {
         type: 'task' as const,
         title: t.title,
         subtitle: `${t.status} · ${t.priority} priority`,
-        link: '/tasks',
+        link: '/tracker',
         icon: '◈',
       })),
     ...posts
@@ -77,7 +77,7 @@ export function GlobalSearch() {
         type: 'post' as const,
         title: p.title,
         subtitle: `${p.platform ?? 'No platform'} · ${p.status}`,
-        link: '/calendar',
+        link: '/jobs',
         icon: '◫',
       })),
     ...team
@@ -88,7 +88,7 @@ export function GlobalSearch() {
         type: 'member' as const,
         title: m.name,
         subtitle: `${m.role} · ${m.email}`,
-        link: '/team',
+        link: '/account',
         icon: '◉',
       })),
     ...payments
@@ -99,7 +99,7 @@ export function GlobalSearch() {
         type: 'payment' as const,
         title: p.description,
         subtitle: `$${p.amount} · ${p.status}`,
-        link: '/payments',
+        link: '/account/billing',
         icon: '◆',
       })),
   ]
@@ -143,7 +143,7 @@ export function GlobalSearch() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search tasks, posts, team members, payments…"
+            placeholder="Search tracker, jobs, account, billing…"
             className="flex-1 bg-transparent text-[14px] text-c-text placeholder-c-text3 outline-none"
           />
           <kbd className="text-[11px] text-c-text3 bg-c-surface2 border border-c-border rounded-[6px] px-[6px] py-[2px] font-mono shrink-0">ESC</kbd>

@@ -12,6 +12,8 @@
   font-size: 18px;
   color: #0f172a;
   text-decoration: none;
+  display: flex;
+  align-items: center;
 }
 .navActions {
   display: flex;

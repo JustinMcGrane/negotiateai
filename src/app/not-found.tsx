@@ -3,6 +3,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 import { LandingNav } from '@/components/negotiate/LandingNav'
+import { NotFoundActions } from '@/components/negotiate/NotFoundActions'
 
 export const metadata: Metadata = {
   title: 'Page not found | Hayven',
@@ -75,43 +76,7 @@ export default function NotFound() {
         <p style={{ fontSize: 14, color: '#64748b', marginBottom: 32, maxWidth: 360, lineHeight: 1.6 }}>
           The page you are looking for does not exist or has been moved.
         </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
-          <Link
-            href="/"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              background: '#2D6EA8',
-              color: '#fff',
-              padding: '11px 22px',
-              borderRadius: 9,
-              fontSize: 14,
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            Back to homepage
-          </Link>
-          <Link
-            href="/dashboard"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              background: '#fff',
-              color: '#0f172a',
-              padding: '11px 22px',
-              borderRadius: 9,
-              fontSize: 14,
-              fontWeight: 600,
-              textDecoration: 'none',
-              border: '1px solid #cbd5e1',
-            }}
-          >
-            Go to dashboard
-          </Link>
-        </div>
+        <NotFoundActions />
       </main>
     </div>
   )

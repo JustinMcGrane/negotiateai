@@ -168,6 +168,7 @@ export function HeroWidget() {
             : 'none',
           opacity: visible ? 1 : 0,
           position: 'relative',
+          marginBottom: 'var(--cookie-banner-height, 0px)',
         }}
       >
         {/* Top accent line */}
@@ -247,9 +248,16 @@ export function HeroWidget() {
 
               {error && <div style={{ fontSize: 12, color: '#f87171', marginBottom: 12 }}>{error}</div>}
 
+              {!ready && (
+                <p id="hero-widget-hint" style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 10px', lineHeight: 1.5 }}>
+                  Enter a job title and current salary to continue. Location is optional.
+                </p>
+              )}
+
               <button
                 onClick={analyze}
                 disabled={!ready}
+                aria-describedby={!ready ? 'hero-widget-hint' : undefined}
                 onMouseEnter={() => setBtnHover(true)}
                 onMouseLeave={() => setBtnHover(false)}
                 style={{

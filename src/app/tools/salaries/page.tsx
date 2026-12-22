@@ -16,7 +16,21 @@ export const metadata: Metadata = {
   },
 }
 
-export default function SalariesIndexPage() {
+function matchesQuery(role: { slug: string; title: string; category: string }, query: string) {
+  const haystack = `${role.title} ${role.slug.replace(/-/g, ' ')} ${role.category}`.toLowerCase()
+  return query.split(/\s+/).filter(Boolean).every(part => haystack.includes(part))
+}
+
+export default async function SalariesIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>
+}) {
+  const raw = (await searchParams).q
+  const query = (Array.isArray(raw) ? raw[0] : raw ?? '').trim()
+  const normalized = query.toLowerCase()
+  const roles = normalized ? SALARY_ROLES.filter(role => matchesQuery(role, normalized)) : SALARY_ROLES
+
   return (
     <div style={{ background: '#fff', minHeight: '100vh' }}>
       <header style={{ borderBottom: '0.5px solid #e5e7eb', padding: '0 32px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, background: '#fff', zIndex: 50 }}>
@@ -33,19 +47,50 @@ export default function SalariesIndexPage() {
         <h1 style={{ fontSize: 'clamp(28px, 5vw, 52px)', fontWeight: 800, lineHeight: 1.12, letterSpacing: '-0.03em', marginBottom: 16, color: '#0f172a' }}>
           Know what you should be earning.
         </h1>
-        <p style={{ fontSize: 17, color: '#475569', lineHeight: 1.7, maxWidth: 520, marginBottom: 48 }}>
+        <p style={{ fontSize: 17, color: '#475569', lineHeight: 1.7, maxWidth: 520, marginBottom: 24 }}>
           Estimated salary ranges, top-paying cities, and negotiation tips for the roles people actually work.
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
-          {SALARY_ROLES.map(role => (
-            <Link key={role.slug} href={`/tools/salaries/${role.slug}`} style={{ textDecoration: 'none', border: '0.5px solid #e5e7eb', borderRadius: 12, padding: '20px 20px', background: '#fff', display: 'block', transition: 'border-color 0.15s' }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', letterSpacing: '0.06em', marginBottom: 8 }}>{role.category.toUpperCase()}</div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>{role.title}</div>
-              <div style={{ fontSize: 13, color: '#4169E1', display: 'flex', alignItems: 'center', gap: 4, marginTop: 12 }}>View salary data <ArrowRight size={12} /></div>
-            </Link>
-          ))}
-        </div>
+        <form action="/tools/salaries" method="get" style={{ display: 'flex', gap: 8, marginBottom: 32, flexWrap: 'wrap' }}>
+          <label htmlFor="salary-role-search" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Search salary guides</label>
+          <input
+            id="salary-role-search"
+            type="search"
+            name="q"
+            defaultValue={query}
+            placeholder="Search roles, e.g. engineer"
+            style={{ flex: 1, minWidth: 200, height: 44, padding: '0 14px', border: '1px solid #e5e7eb', borderRadius: 10, fontSize: 14 }}
+          />
+          <button type="submit" style={{ height: 44, padding: '0 16px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600 }}>
+            Search
+          </button>
+        </form>
+
+        {query && (
+          <p style={{ fontSize: 14, color: '#64748b', marginBottom: 20 }}>
+            {roles.length === 0
+              ? <>No salary guides match “{query}”. <Link href="/tools/salaries" style={{ color: '#4169E1', fontWeight: 600, textDecoration: 'none' }}>Show all roles</Link></>
+              : <>Showing {roles.length} {roles.length === 1 ? 'role' : 'roles'} for “{query}”. <Link href="/tools/salaries" style={{ color: '#4169E1', fontWeight: 600, textDecoration: 'none' }}>Clear search</Link></>}
+          </p>
+        )}
+
+        {roles.length === 0 ? (
+          <div style={{ border: '1px solid #e5e7eb', borderRadius: 12, padding: 28, textAlign: 'center', color: '#64748b' }}>
+            <p style={{ margin: '0 0 12px', fontSize: 15, color: '#0f172a', fontWeight: 600 }}>No matching salary guides</p>
+            <p style={{ margin: '0 0 16px', fontSize: 14 }}>Try a broader job title, or browse the full list.</p>
+            <Link href="/tools/salaries" style={{ color: '#4169E1', fontWeight: 600, textDecoration: 'none' }}>Reset search</Link>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
+            {roles.map(role => (
+              <Link key={role.slug} href={`/tools/salaries/${role.slug}`} style={{ textDecoration: 'none', border: '0.5px solid #e5e7eb', borderRadius: 12, padding: '20px 20px', background: '#fff', display: 'block', transition: 'border-color 0.15s' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', letterSpacing: '0.06em', marginBottom: 8 }}>{role.category.toUpperCase()}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>{role.title}</div>
+                <div style={{ fontSize: 13, color: '#4169E1', display: 'flex', alignItems: 'center', gap: 4, marginTop: 12 }}>View salary data <ArrowRight size={12} /></div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       <section style={{ background: '#0f172a', padding: '72px 24px', textAlign: 'center', marginTop: 80 }}>
