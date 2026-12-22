@@ -3,12 +3,18 @@ import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage } from '@/lib/entitlements/server'
+import { RESUME_WRITING_RULES } from '@/lib/resume-writing'
 import { FACTUAL_ACCURACY_RULES, buildCorrectionInstruction, findUnsupportedClaims, formatVerificationNote, looksLikeFullResume, resumePreview } from '@/lib/resume-accuracy'
 import { formatCareerContext } from '@/lib/career-profile'
 import { loadCareerProfile } from '@/lib/career-profile-server'
 import { getToolResults, formatToolResultsForSarah } from '@/lib/tool-results'
 
-export const maxDuration = 60
+// Pro resumes from the largest model can take most of a minute, plus an optional accuracy pass.
+export const maxDuration = 120
+
+// Time budget inside maxDuration: the accuracy-repair pass only runs if it can finish well before the limit.
+const REPAIR_START_DEADLINE_MS = 55_000
+const REPAIR_TIMEOUT_MS = 45_000
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -37,6 +43,8 @@ ${funnelGuidance}
 ${upgradeGuidance}
 
 ${FACTUAL_ACCURACY_RULES}
+
+${RESUME_WRITING_RULES}
 
 Be direct and honest. If something is wrong with their approach, say so — kindly but clearly. Match the length of your response to what the situation needs. A simple question deserves a direct answer, not five paragraphs.
 
@@ -67,10 +75,12 @@ function buildProSystemPrompt(memory: Record<string, string>, profileContext: st
 This person has Pro access. Give them everything — no teasing, no upsells, no hedging.
 
 Platform capabilities:
-- PDF export: a "Download PDF" button appears automatically below the message where you output the full resume. Only mention this in that same message — never in a follow-up or separate message, because the button only appears where the resume content is.
+- PDF export: a "Download PDF" button appears automatically below the message where you output the full resume, and the PDF uses Hayven's resume design. Only mention this in that same message, in the note before the resume — never in a follow-up or separate message, because the button only appears where the resume content is.
 - Resume Vault: resumes you write are saved to their Resume Vault when the app shows a "Saved" indicator under the message. Do not say a resume is saved until that indicator confirms it.
 
 ${FACTUAL_ACCURACY_RULES}
+
+${RESUME_WRITING_RULES}
 
 You are genuinely expert at all of this:
 
@@ -300,10 +310,12 @@ export async function POST(req: NextRequest) {
     const stream = new ReadableStream({
       async start(controller) {
         try {
+          const startedAt = Date.now()
           let rawContent = ''
           const anthropicStream = await client.messages.stream({
             model: isPro ? 'claude-opus-4-8' : 'claude-sonnet-4-6',
-            max_tokens: isPro ? 4096 : 1024,
+            // Room for a complete long resume plus a short note, so it is not silently cut off.
+            max_tokens: isPro ? 8192 : 1024,
             system: systemPrompt,
             messages: anthropicMessages,
           })
@@ -315,6 +327,10 @@ export async function POST(req: NextRequest) {
           }
 
           if (!rawContent.trim()) throw new Error('empty reply')
+          const finalMessage = typeof (anthropicStream as { finalMessage?: unknown }).finalMessage === 'function'
+            ? await anthropicStream.finalMessage().catch(() => null)
+            : null
+          const truncated = finalMessage?.stop_reason === 'max_tokens'
 
           // Parse assessment completion signal for free users
           let assessment = null
@@ -334,22 +350,25 @@ export async function POST(req: NextRequest) {
           const sourceFacts = [resumeContext, ...messages.filter((m: { role: string }) => m.role === 'user').map((m: { content: string }) => m.content), memory.resumeText].filter(Boolean).join('\n')
           const bulletText = content.split('\n').filter((l: string) => /^\s*[-•*▪]\s+/.test(l)).join('\n')
           let unsupported = findUnsupportedClaims(sourceFacts, bulletText)
-          if (unsupported.length > 0) {
+          // The repair pass is a second full generation. Only start it when it can finish inside the function's
+          // time limit; otherwise keep the draft and flag the numbers, rather than time out and lose the reply.
+          if (unsupported.length > 0 && !truncated && Date.now() - startedAt < REPAIR_START_DEADLINE_MS) {
             try {
               const repaired = await client.messages.create({
                 model: isPro ? 'claude-opus-4-8' : 'claude-sonnet-4-6',
-                max_tokens: isPro ? 4096 : 1024,
+                max_tokens: isPro ? 8192 : 1024,
                 system: systemPrompt,
                 messages: [...anthropicMessages, { role: 'assistant', content }, { role: 'user', content: buildCorrectionInstruction(unsupported) }],
-              })
+              }, { timeout: REPAIR_TIMEOUT_MS, maxRetries: 0 })
               const fixed = repaired.content[0]?.type === 'text' ? repaired.content[0].text.trim() : ''
               if (fixed) {
                 content = fixed
                 unsupported = findUnsupportedClaims(sourceFacts, content.split('\n').filter((l: string) => /^\s*[-•*▪]\s+/.test(l)).join('\n'))
               }
             } catch { /* keep the original draft; the note below still warns the user */ }
-            if (unsupported.length > 0) content += formatVerificationNote(unsupported)
           }
+          if (unsupported.length > 0) content += formatVerificationNote(unsupported)
+          if (truncated) content += '\n\n_This reply hit the length limit and may be cut off. Ask me to "continue the resume" and I will finish it._'
 
           // Free users get a preview of a full resume; the complete document is Pro. Enforced here, not just in the prompt.
           let locked: { reason: string } | null = null

@@ -8,7 +8,7 @@ export const FACTUAL_ACCURACY_RULES = `FACTUAL ACCURACY (non-negotiable):
 - Copy every number EXACTLY as written. Never turn "35" into "35+", "about 30" into "30", or round, inflate, or add qualifiers such as "over", "consistently", or "+".
 - Do not turn occasional work into consistent performance, or collaboration into ownership.
 - You MAY improve grammar, clarity, structure, action verbs, tone, relevance, and how transferable skills are positioned, and add keywords ONLY when they are supported by the user's actual experience.
-- If an important metric or qualification is missing, ask the user for it or label it clearly as "[Add your real number here]" or as an opportunity. Never fill it in yourself.
+- If an important metric or qualification is missing, ask the user for it. Only in example bullets during coaching (never in a complete resume) may you mark it as "[Add your real number here]". Never fill it in yourself.
 - Keep what is verified (from the user) separate from suggestions that need the user's confirmation.`
 
 export interface UnsupportedClaim {
@@ -76,11 +76,16 @@ export function formatVerificationNote(claims: UnsupportedClaim[]): string {
 // Rough check for "this reply is a complete resume document" (used to gate full rewrites for free users).
 const SECTION_WORDS = /^(?:\*\*|#+\s*)?(summary|professional summary|experience|work experience|professional experience|education|skills|certifications|projects|core competencies)\b/gim
 
+// A dated role or school line: "Deel | Associate CSM | Aug 2025 – Present", "Title — Company   2019 – 2022".
+const ENTRY_LINE = /^(?!\s*[-•*▪]).*(?:\||—|\s{2,}).*\b(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}|\d{4}\s*[–—-]\s*(?:\d{4}|present|current))\b/i
+
 export function looksLikeFullResume(text: string): boolean {
   const sections = new Set<string>()
   for (const m of text.matchAll(SECTION_WORDS)) sections.add(m[1].toLowerCase())
   const bullets = (text.match(/^\s*[-•*▪]\s+\S/gm) ?? []).length
-  return sections.size >= 3 && bullets >= 4
+  const entries = text.split('\n').filter(l => ENTRY_LINE.test(l.trim())).length
+  // A short resume (few bullets) is still a complete resume when it has dated roles.
+  return sections.size >= 3 && (bullets >= 4 || (entries >= 1 && bullets + entries >= 3))
 }
 
 // What a free user may see of a full resume: the header, the summary and the first role.
@@ -88,10 +93,16 @@ export function resumePreview(text: string, maxLines = 14): string {
   const lines = text.split('\n')
   const out: string[] = []
   let sectionsSeen = 0
+  let rolesSeen = 0
   for (const line of lines) {
     if (/^(?:\*\*|#+\s*)?(experience|work experience|professional experience|education|skills|certifications|projects|core competencies)\b/i.test(line.trim())) {
       sectionsSeen++
       if (sectionsSeen >= 2) break
+    }
+    // Only the first role: stop at the second dated role line.
+    if (ENTRY_LINE.test(line.trim())) {
+      rolesSeen++
+      if (rolesSeen >= 2) break
     }
     out.push(line)
     if (out.length >= maxLines) break

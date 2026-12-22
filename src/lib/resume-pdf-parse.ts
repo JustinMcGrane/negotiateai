@@ -32,7 +32,7 @@ export function isSectionHeading(c: string): boolean {
 }
 
 // AI preamble lines: full sentences, verb openers, or end with colon/punctuation
-const PREAMBLE_RE = /^(here|i've|i have|i've|below|this|the following|please|note|as requested|sure|absolutely|great|of course)/i
+const PREAMBLE_RE = /^(here|i've|i have|i’ve|below|this|the following|please|note|as requested|sure|absolutely|great|of course|okay|ok[,!. ]|alright|perfect|got it|done[,!. ]|thanks|your (updated|new|revised|rewritten|resume))/i
 
 export function isPreambleLine(s: string): boolean {
   if (!s) return false
@@ -47,11 +47,13 @@ export function findResumeStart(lines: string[]): number {
   for (let i = 0; i < lines.length; i++) {
     const c = clean(lines[i])
     if (!isSectionHeading(c)) continue
+    // Walk back over the header and summary. A long summary sentence is resume text, so stop only at real chat:
+    // a lead-in ("Here's your updated resume:"), Sarah speaking ("I've tightened…"), or a "---" separator.
     let start = i
     for (let j = i - 1; j >= 0; j--) {
       const c2 = clean(lines[j])
       if (!c2) continue
-      if (isPreambleLine(c2)) break
+      if (PREAMBLE_RE.test(c2) || isChatLine(c2) || c2 === '---' || c2 === '—') break
       start = j
     }
     return start
@@ -65,6 +67,8 @@ export const CHAT_TAIL_RE = /^(download|you'?ll|you'?ve|you now|grab it|you're|w
 // Returns true if a line is clearly resume content (not AI chat).
 // Sarah speaking in her own voice, or a long lead-in that ends in a colon, is chat — not resume text.
 export function isChatLine(c: string): boolean {
+  // App notes appended to a reply are italic markdown ("_This reply hit the length limit…_"), never resume text.
+  if (/^_[^_].*_$/.test(c)) return true
   if (/^(I|I'm|I've|I'll|I'd|I’m|I’ve|I’ll|I’d|We|We've|We’ve|Let's|Let’s)\b/.test(c)) return true
   if (/:\s*$/.test(c) && c.length > 40 && !isSectionHeading(c)) return true
   return false
@@ -121,32 +125,87 @@ export function findResumeEnd(input: string[]): number {
 
 export const CONTACT_RE = /[@·•]|linkedin|github|http|\.com|\+?[\d\s\-().]{7,}/i
 const HEADER_DATE_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i
+// "Austin, TX" or "Denver, Colorado" on its own line is part of the contact block.
+const CITY_RE = /^[A-Z][A-Za-z .'-]+,\s*[A-Z][A-Za-z]{1,}\b/
+// Section kinds that render without a heading, as the paragraph under the contact line.
+const SUMMARY_HEADING_RE = /^(PROFESSIONAL |CAREER |EXECUTIVE )?(SUMMARY|PROFILE|OBJECTIVE|ABOUT( ME)?)$/
 
 export type ResumeSection = { heading: string; lines: string[] }
-export type ParsedResume = { lines: string[]; nameLines: string[]; contactLines: string[]; sections: ResumeSection[] }
+export type ResumeHeader = { name: string | null; role: string | null; contacts: string[] }
+export type ParsedResume = {
+  lines: string[]
+  nameLines: string[]
+  contactLines: string[]
+  header: ResumeHeader
+  summary: string[]
+  sections: ResumeSection[]
+}
 
-// Splits the resume part of an AI reply into header (name, contact) and sections.
+function isContactLine(c: string): boolean {
+  return CONTACT_RE.test(c) || CITY_RE.test(c) || (HEADER_DATE_RE.test(c) && c.length < 40)
+}
+
+// A short line that reads like a name or a headline, not a sentence.
+function isShortLabel(c: string, max: number): boolean {
+  return c.length <= max && !/[.!?:]$/.test(c) && c.split(/\s+/).length <= 10
+}
+
+// Splits the resume part of an AI reply into header (name, role, contact), summary paragraph and sections.
 export function parseResume(content: string): ParsedResume {
   const allLines = content.split('\n')
   const lines = allLines.slice(findResumeStart(allLines), findResumeEnd(allLines))
   const nameLines: string[] = []
   const contactLines: string[] = []
+  const header: ResumeHeader = { name: null, role: null, contacts: [] }
+  const summary: string[] = []
   const sections: ResumeSection[] = []
   let cur: ResumeSection | null = null
   for (const rawLine of lines) {
     const c = clean(rawLine)
     if (!c || c === '---' || c === '—') continue
     if (isSectionHeading(c)) {
-      cur = { heading: c.toUpperCase().replace(/:$/, ''), lines: [] }
+      const heading = c.toUpperCase().replace(/:$/, '')
+      if (SUMMARY_HEADING_RE.test(heading)) { cur = { heading, lines: summary }; continue }
+      cur = { heading, lines: [] }
       sections.push(cur)
       continue
     }
-    if (!cur) {
-      if (CONTACT_RE.test(c) || HEADER_DATE_RE.test(c)) contactLines.push(c)
-      else nameLines.push(c)
-      continue
-    }
-    cur.lines.push(rawLine)
+    if (cur) { cur.lines.push(rawLine); continue }
+    // Before the first section: name, then an optional role/headline, contact details, and a summary paragraph.
+    if (isContactLine(c)) { contactLines.push(c); header.contacts.push(...c.split(/\s*[|·•]\s*|\s{2,}/).map(s => s.trim()).filter(Boolean)); continue }
+    if (!header.name && isShortLabel(c, 50)) { header.name = c; nameLines.push(c); continue }
+    if (header.name && !header.role && summary.length === 0 && isShortLabel(c, 80)) { header.role = c; nameLines.push(c); continue }
+    summary.push(rawLine)
   }
-  return { lines, nameLines, contactLines, sections }
+  return { lines, nameLines, contactLines, header, summary, sections }
+}
+
+const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?'
+const DATE_TOKEN = `(?:${MONTH}\\s+\\d{4}|\\d{1,2}/\\d{4}|\\d{4}|present|current|now)`
+const DATE_ONLY_RE = new RegExp(`^${DATE_TOKEN}(?:\\s*[–—-]\\s*${DATE_TOKEN})?$`, 'i')
+const TRAILING_DATE_RE = new RegExp(`^(.+?)(?:\\s{2,}|,\\s*|\\s+)(${DATE_TOKEN}\\s*[–—-]\\s*${DATE_TOKEN}|${MONTH}\\s+\\d{4})$`, 'i')
+
+export type EntryHeader = { left: string; date: string | null }
+
+// Job and education lines, in any of the forms the AI writes:
+//   "Deel | Associate CSM | Aug 2025 – Present"   (preferred)
+//   "Associate CSM — Deel | Aug 2025 – Present"   (title first: turned into "Deel | Associate CSM")
+//   "Associate CSM, Deel   Aug 2025 – Present"
+// Returns null for lines that are not entry headers (bullets, sentences, plain lists).
+export function parseEntryHeader(c: string): EntryHeader | null {
+  if (/^[-•*▪‣]/.test(c) || /[.!?]$/.test(c) || c.length > 160) return null
+  let parts = c.split(/\s*\|\s*/).map(s => s.trim()).filter(Boolean)
+  let date: string | null = null
+  if (parts.length > 1 && DATE_ONLY_RE.test(parts[parts.length - 1])) {
+    date = parts.pop()!
+  } else if (parts.length === 1) {
+    const m = TRAILING_DATE_RE.exec(parts[0])
+    if (m && !/[.!?]$/.test(m[1])) { parts = [m[1].replace(/[,–—-]\s*$/, '').trim()]; date = m[2] }
+  }
+  if (parts.length === 1) {
+    const dash = parts[0].split(/\s+[—–]\s+/)
+    if (dash.length === 2) parts = [dash[1], dash[0]] // "Title — Company" -> "Company | Title"
+  }
+  if (!date && parts.length < 2) return null
+  return { left: parts.join('  |  '), date }
 }
