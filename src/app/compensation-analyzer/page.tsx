@@ -36,33 +36,6 @@ const softwareSchema = {
   description: 'Find out if you\'re underpaid in 60 seconds. Get your p25–p90 salary range by role, level, and city.',
 }
 
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'How do I know what salary to ask for?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Look up the 75th percentile for your role, level, and city — that\'s the number to anchor your ask to. Hayven\'s Compensation Analyzer gives you the full p25–p90 range so you know exactly where you stand and what to target in a negotiation.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'Are national salary averages accurate?',
-      acceptedAnswer: { '@type': 'Answer', text: 'National averages are often misleading because compensation varies dramatically by city. A software engineer in San Francisco earns significantly more than the same role in Austin or Chicago. Always use location-adjusted salary data when preparing for a negotiation.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'What is a good salary for my role?',
-      acceptedAnswer: { '@type': 'Answer', text: 'A competitive salary is one at or above the 50th percentile (median) for your role, experience level, and city. The 75th percentile is a strong target for negotiation. Hayven\'s Compensation Analyzer shows you all four percentiles — p25, p50, p75, and p90 — so you can see the full market range.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'How much can I negotiate above the initial offer?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Most initial offers come in at or below the 50th percentile. Candidates who counter at the 75th percentile typically receive 5–20% more than the original offer. The exact amount depends on the role, company size, and how far below market the initial offer is.' },
-    },
-  ],
-}
-
 const benefits = [
   { icon: BarChart2, title: 'Percentile breakdown', desc: 'See what the 25th, 50th, 75th, and 90th percentile looks like for your role — so you know exactly where you stand.' },
   { icon: MapPin, title: 'Location-adjusted', desc: 'Market rates vary dramatically by city. Get numbers specific to your market, not national averages that mislead.' },
@@ -79,7 +52,6 @@ export default function CompensationAnalyzerPage() {
   return (
     <div style={{ background: '#fff', minHeight: '100vh' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <header className="tool-landing-header" style={{ borderBottom: '0.5px solid #e5e7eb', padding: '0 32px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, background: '#fff', zIndex: 50 }}>
         <Link href="/" style={{ display: 'flex', alignItems: 'center' }}><Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority /></Link>
         <LandingNav />

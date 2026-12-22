@@ -424,3 +424,18 @@
     background-attachment: local, local, scroll, scroll;
   }
 }
+
+@media (max-width: 480px) {
+  .nav {
+    height: auto;
+    min-height: 60px;
+    padding-block: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .navActions {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}

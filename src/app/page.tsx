@@ -134,45 +134,12 @@ const softwareSchema = {
   url: 'https://www.gethayven.com',
 }
 
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'How do I know if my job offer is competitive?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Enter your offer details into Hayven\'s Offer Evaluator to get a 0–100 score comparing your offer against market benchmarks for your role, level, and city. It breaks down salary, equity, bonus, and benefits so you know exactly what\'s below market and what to push on before you sign.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'How much should I negotiate my salary by?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Most candidates should counter at the 75th percentile for their role and market, which typically means asking for 10–20% more than the initial offer. Use Hayven\'s Compensation Analyzer to get the exact market rate for your role and city, then anchor your counter to that number.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'Will negotiating my salary hurt my chances of getting the offer?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Almost never. A 2022 Fidelity survey found that 85% of Americans who countered a job offer got at least some of what they asked for, and employers rarely rescind offers because a candidate negotiated professionally. Companies build negotiation room into their initial offers — accepting without countering means leaving money the company already budgeted for you on the table.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'What do I say when a recruiter asks my current salary?',
-      acceptedAnswer: { '@type': 'Answer', text: 'You are not required to share your current salary in most US states. A safe response: "I\'d prefer to focus on what the role is worth and what I can bring to it — what\'s the budgeted range for this position?" Sharing your current salary anchors the negotiation to your past pay rather than your market value.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'How do I ask my manager for a raise?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Come prepared with three things: your market rate compared to your current salary, a list of concrete contributions since your last review, and a specific dollar ask. Hayven\'s Raise Request Builder generates a ready-to-present document covering all three, including talking points for common manager objections.' },
-    },
-  ],
-}
-
 export default function LandingPage() {
   return (
     <div className={s.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
 
       {/* Top announcement bar */}
       <div className={s.announcementBar}>

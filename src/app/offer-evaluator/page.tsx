@@ -32,33 +32,6 @@ const softwareSchema = {
   description: 'Score any job offer 0–100 across salary, equity, bonus, and benefits. See what\'s below market and get a clear counter-offer strategy.',
 }
 
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'How do I know if a job offer is competitive?',
-      acceptedAnswer: { '@type': 'Answer', text: 'A competitive offer pays at or above the 50th percentile for your role, level, and city — and includes equity and benefits that add up to a strong total compensation package. Hayven\'s Offer Evaluator scores any offer 0–100 across all components so you know exactly where it stands before you respond.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'Should I negotiate every job offer?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Yes. Employers expect candidates to negotiate and build room into initial offers. A 2022 Fidelity survey found that 85% of Americans who countered a job offer got at least some of what they asked for, and offers are almost never rescinded because a candidate countered professionally. Not negotiating means accepting less than the company already planned to pay you.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'What components of a job offer are negotiable?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Base salary, signing bonus, equity (stock options or RSUs), remote work flexibility, start date, PTO, and professional development budget are all commonly negotiable. When base salary is fixed by a salary band, signing bonuses and equity are often the easiest levers to move.' },
-    },
-    {
-      '@type': 'Question',
-      name: 'How long do I have to respond to a job offer?',
-      acceptedAnswer: { '@type': 'Answer', text: 'Most offers give you 3–7 days to respond. If you need more time, ask for it — a simple "I\'m very excited and want to make sure I review the details carefully; can I have until [date]?" is almost always granted. Never accept or decline under artificial urgency.' },
-    },
-  ],
-}
-
 const benefits = [
   { icon: Scale, title: 'Total comp breakdown', desc: 'Go beyond base salary. See the full picture — equity, bonus, benefits, and perks — in one clear view.' },
   { icon: AlertCircle, title: 'Red flags surfaced', desc: 'Spot the warning signs most candidates miss: vague equity terms, below-market ranges, missing benefits.' },
@@ -75,7 +48,6 @@ export default function OfferEvaluatorPage() {
   return (
     <div style={{ background: '#fff', minHeight: '100vh' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <header className="tool-landing-header" style={{ borderBottom: '0.5px solid #e5e7eb', padding: '0 32px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, background: '#fff', zIndex: 50 }}>
         <Link href="/" style={{ display: 'flex', alignItems: 'center' }}><Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority /></Link>
         <LandingNav />
