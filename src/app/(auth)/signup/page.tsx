@@ -25,6 +25,7 @@ function SignupForm() {
   const searchParams = useSearchParams()
   // Only same-site paths are honored (an attacker-supplied absolute URL here would be an open redirect).
   const redirectTo = safeInternalPath(searchParams.get('redirect'), '/onboarding')
+  const earlyAccess = searchParams.get('early') === '1'
   const [intent, setIntentState] = useState<Intent | null>(parseIntent(searchParams.get('intent')))
 
   // Intent comes from the link that brought them here, or from the page they first landed on.
@@ -98,7 +99,7 @@ function SignupForm() {
   const lbl: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6, display: 'block' }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', width: '100%' }}>
       <style>{`
         @media (max-width: 768px) {
           .signup-form-panel { flex: 1 !important; padding: 40px 24px !important; }
@@ -107,7 +108,7 @@ function SignupForm() {
       `}</style>
 
       {/* Left — Form */}
-      <div className="signup-form-panel" style={{ flex: '0 0 480px', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '48px 56px', background: '#fff' }}>
+      <div className="signup-form-panel" style={{ flex: '0 0 480px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', padding: '32px 56px calc(88px + var(--cookie-banner-height, 0px))', background: '#fff', minHeight: '100vh', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 44 }}>
           <Link href="/">
             <Image src="/logo.svg" alt="Hayven" width={200} height={56} style={{ objectFit: 'contain' }} priority />
@@ -129,9 +130,14 @@ function SignupForm() {
         <h1 style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', marginBottom: 6 }}>
           {copy.headline}
         </h1>
-        <p style={{ fontSize: 14, color: '#64748b', marginBottom: 28, lineHeight: 1.6 }}>
+        <p style={{ fontSize: 14, color: '#64748b', marginBottom: earlyAccess ? 12 : 28, lineHeight: 1.6 }}>
           {copy.subhead}
         </p>
+        {earlyAccess && (
+          <p style={{ fontSize: 13, color: '#475569', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 12px', marginBottom: 24, lineHeight: 1.55 }}>
+            You reserved early access. Create your account to get started. Pro is $20/month — the same regular price shown on the pricing page.
+          </p>
+        )}
 
         {/* Google OAuth — primary */}
         <button
@@ -160,20 +166,20 @@ function SignupForm() {
 
         <form onSubmit={handleSignup} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <label style={lbl}>NAME</label>
-            <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" required style={inp} autoFocus />
+            <label htmlFor="signup-name" style={lbl}>NAME</label>
+            <input id="signup-name" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" required style={inp} autoFocus />
           </div>
           <div>
-            <label style={lbl}>EMAIL</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required style={inp} />
+            <label htmlFor="signup-email" style={lbl}>EMAIL</label>
+            <input id="signup-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required style={inp} />
           </div>
           <div>
-            <label style={lbl}>PASSWORD</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Min. 8 characters" minLength={8} required style={inp} />
+            <label htmlFor="signup-password" style={lbl}>PASSWORD</label>
+            <input id="signup-password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Min. 8 characters" minLength={8} required style={inp} />
           </div>
 
           {error && (
-            <div style={{ fontSize: 13, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 14px' }}>
+            <div role="alert" style={{ fontSize: 13, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 14px' }}>
               {error}
             </div>
           )}

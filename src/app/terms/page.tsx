@@ -27,7 +27,7 @@ export default function TermsPage() {
 
           <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0f172a', marginBottom: 12, marginTop: 40 }}>4. Payments and Subscriptions</h2>
           <p style={{ marginBottom: 16 }}>Paid plans are billed on a monthly basis. You may cancel at any time. Cancellations take effect at the end of the current billing period. We do not offer refunds for partial months.</p>
-          <p style={{ marginBottom: 16 }}>Early access members who signed up at $40/month will retain that rate for as long as their subscription remains active and in good standing.</p>
+          <p style={{ marginBottom: 16 }}>Hayven Pro is $20/month. Early access signup does not create a separate discounted subscription rate.</p>
 
           <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0f172a', marginBottom: 12, marginTop: 40 }}>5. Acceptable Use</h2>
           <p style={{ marginBottom: 16 }}>You agree not to misuse the Service, including but not limited to: attempting to reverse engineer the Service, using automated tools to scrape content, or using the Service for any unlawful purpose.</p>

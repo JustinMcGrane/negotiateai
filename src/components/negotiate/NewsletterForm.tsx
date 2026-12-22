@@ -59,7 +59,7 @@ export function NewsletterForm() {
       <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 12, padding: '24px', textAlign: 'center' }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: '#15803d', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Spot reserved</div>
         <div style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>Check your inbox.</div>
-        <div style={{ fontSize: 14, color: '#475569' }}>We&apos;ve sent you an activation link for your $40/month early access rate.</div>
+        <div style={{ fontSize: 14, color: '#475569' }}>We&apos;ve sent you an activation link. Pro is $20/month — the same live Pro price.</div>
       </div>
     )
   }

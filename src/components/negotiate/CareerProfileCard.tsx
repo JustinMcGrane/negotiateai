@@ -62,7 +62,7 @@ export function CareerProfileCard() {
   const memoryEntries = Object.entries(memory).filter(([k, v]) => v && MEMORY_LABELS[k])
 
   return (
-    <div id="career" style={{ background: '#fff', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 12, padding: 24, marginBottom: 16 }}>
+    <div style={{ background: '#fff', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 12, padding: 24, marginBottom: 16 }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-tertiary)', marginBottom: 6, letterSpacing: '0.04em' }}>CAREER PROFILE</div>
       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '0 0 18px', lineHeight: 1.6 }}>
         This is what Sarah and your dashboard use to personalize everything. Correct anything that is wrong. You never need to repeat onboarding.

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowRight, Check, Minus } from 'lucide-react'
 import { FREE_JOB_APPLICATION_LIMIT } from '@/lib/entitlements/policy'
+import { LandingNav } from '@/components/negotiate/LandingNav'
 
 const TITLE = 'Hayven Pricing — Free Plan and Pro ($20/month)'
 const DESCRIPTION = 'Start free with a resume analysis, salary calculators and a job tracker. Upgrade to Hayven Pro for $20/month for unlimited coaching, full resume rewrites and every negotiation tool.'
@@ -67,6 +68,7 @@ export default function PricingPage() {
         <Link href="/" style={{ display: 'flex', alignItems: 'center' }}>
           <Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority />
         </Link>
+        <LandingNav />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Link href="/login" style={{ fontSize: 14, color: '#6b7280', textDecoration: 'none', padding: '7px 14px' }}>Sign in</Link>
           <Link href="/signup" style={{ fontSize: 14, fontWeight: 700, background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', textDecoration: 'none', padding: '8px 16px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -110,7 +112,7 @@ export default function PricingPage() {
                 <li key={t} style={{ display: 'flex', gap: 10 }}><Check size={16} color="#4169E1" style={{ flexShrink: 0, marginTop: 2 }} />{t}</li>
               ))}
             </ul>
-            <Link href="/signup?redirect=/account/billing" style={{ marginTop: 'auto', textAlign: 'center', fontSize: 15, fontWeight: 700, color: '#fff', textDecoration: 'none', background: '#4169E1', borderRadius: 10, padding: '12px 16px' }}>
+            <Link href="/upgrade" style={{ marginTop: 'auto', textAlign: 'center', fontSize: 15, fontWeight: 700, color: '#fff', textDecoration: 'none', background: '#4169E1', borderRadius: 10, padding: '12px 16px' }}>
               Get Pro
             </Link>
           </div>

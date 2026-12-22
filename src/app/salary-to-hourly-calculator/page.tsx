@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowRight, CheckCircle } from 'lucide-react'
 import s from './salary-to-hourly-calculator.module.css'
 
@@ -66,10 +67,12 @@ export default function SalaryToHourlyCalculator() {
 
       {/* Nav */}
       <header className={`${s.nav} marketing-header`}>
-        <Link href="/" className={s.navBrand}>Hayven</Link>
+        <Link href="/" className={s.navBrand} style={{ display: 'flex', alignItems: 'center' }}>
+          <Image src="/logo.svg" alt="Hayven" width={190} height={52} style={{ objectFit: 'contain' }} priority />
+        </Link>
         <div className={s.navActions}>
           <Link href="/login" className={s.signIn}>Sign in</Link>
-          <Link href={marketValueHref} className={s.getStarted}>Get Started Free</Link>
+          <Link href={marketValueHref} className={s.getStarted}>Check My Market Value</Link>
         </div>
       </header>
 
@@ -177,7 +180,7 @@ export default function SalaryToHourlyCalculator() {
               <div className={s.ctaBoxDesc}>Sarah will benchmark your pay against your market in minutes.</div>
             </div>
             <Link href={marketValueHref} className={s.ctaBoxBtn}>
-              Get Started Free <ArrowRight size={14} />
+              See what you should earn <ArrowRight size={14} />
             </Link>
           </div>
         </div>
@@ -299,7 +302,7 @@ export default function SalaryToHourlyCalculator() {
             ))}
           </div>
           <Link href={marketValueHref} className={s.bottomCtaBtn}>
-            Get Started Free <ArrowRight size={14} />
+            Check My Market Value <ArrowRight size={14} />
           </Link>
           <div className={s.bottomCtaNote}>Free to start · Cancel anytime.</div>
         </div>

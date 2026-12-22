@@ -110,15 +110,15 @@ function LoginForm() {
 
         <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <label style={lbl}>EMAIL</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required style={inp} autoFocus />
+            <label htmlFor="login-email" style={lbl}>EMAIL</label>
+            <input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required style={inp} autoFocus />
           </div>
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <label style={{ ...lbl, marginBottom: 0 }}>PASSWORD</label>
+              <label htmlFor="login-password" style={{ ...lbl, marginBottom: 0 }}>PASSWORD</label>
               <Link href="/forgot-password" style={{ fontSize: 12, color: '#94a3b8', textDecoration: 'none' }}>Forgot password?</Link>
             </div>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required style={inp} />
+            <input id="login-password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required style={inp} />
           </div>
 
           {(error || oauthError) && (

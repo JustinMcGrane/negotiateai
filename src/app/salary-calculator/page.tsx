@@ -28,7 +28,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How do I calculate what raise to ask for?',
-    a: 'Start by finding your market rate (see above). Then compare it to your current salary. The gap between your current pay and the market median is your business case. Use the Raise Calculator to see exactly how much to ask for and what it means for your total earnings over time.',
+    a: 'Start by finding your market rate (see above). Then compare it to your current salary. The gap between your current pay and the market median is your business case. Use the Raise Calculator to convert a percent or dollar raise into your new salary and monthly increase. For the compounding cost of a pay gap over time, use the Cost of Not Negotiating calculator.',
   },
   {
     q: 'How do you convert a salary to an hourly rate?',
@@ -44,7 +44,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What salary calculators does Hayven offer?',
-    a: 'Hayven offers a Raise Calculator (how much to ask for and lifetime earnings impact), Salary-to-Hourly Calculator (annual ↔ hourly conversion), Paycheck Calculator (gross to net pay), and Equity Calculator (RSUs and stock options value). All are free to use.',
+    a: 'Hayven offers a Raise Calculator (percent or dollar raise math and your new salary), Salary-to-Hourly Calculator (annual ↔ hourly conversion), Paycheck Calculator (gross to net pay), and Equity Calculator (RSUs and stock options value). All are free to use.',
   },
 ]
 
@@ -90,8 +90,8 @@ const CALCULATORS = [
     href: '/raise-calculator',
     badge: 'MOST POPULAR',
     badgeColor: '#ef4444',
-    description: 'See exactly how much to ask for — and what getting it means for your lifetime earnings. Enter your current salary and role; get a market-backed target and a year-by-year projection.',
-    features: ['Market rate comparison', 'Year-by-year earnings projection', 'Lifetime earnings impact', 'Raise percentage calculator'],
+    description: 'Enter your current salary and a percent or dollar raise. See your new pay, the raise amount, and the monthly and weekly increase.',
+    features: ['Percent raise calculator', 'Dollar raise calculator', 'New salary after the raise', 'Monthly and weekly increase'],
   },
   {
     title: 'Salary-to-Hourly Calculator',

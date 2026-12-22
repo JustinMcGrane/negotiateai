@@ -38,6 +38,12 @@ export default function AccountPage() {
     load()
   }, [])
 
+  useEffect(() => {
+    if (loading) return
+    if (window.location.hash !== '#career') return
+    document.getElementById('career')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [loading])
+
   async function saveName() {
     if (!user || !name.trim()) return
     setSaving(true)
@@ -194,7 +200,9 @@ export default function AccountPage() {
         </div>
       </div>
 
-      <CareerProfileCard />
+      <div id="career">
+        <CareerProfileCard />
+      </div>
 
       {/* Usage */}
       <div style={{

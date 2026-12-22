@@ -89,7 +89,7 @@ export default function CompensationAnalyzerPage() {
         </div>
       </header>
 
-      <section style={{ maxWidth: 900, margin: '0 auto', padding: '56px 24px 72px', textAlign: 'center' }}>
+      <section style={{ maxWidth: 900, margin: '0 auto', padding: '56px 24px calc(72px + var(--cookie-banner-height, 0px))', textAlign: 'center' }}>
         <h1 style={{ fontSize: 'clamp(36px, 6.5vw, 76px)', fontWeight: 800, lineHeight: 1.12, letterSpacing: '-0.03em', marginBottom: 24, color: '#0f172a' }}>
           Find out what you<br /><span style={{ color: '#4169E1' }}>should actually be earning.</span>
         </h1>
@@ -99,11 +99,14 @@ export default function CompensationAnalyzerPage() {
         <div style={{ maxWidth: 420, margin: '0 auto 28px', textAlign: 'left' }}>
           <HeroWidget />
         </div>
+        <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.6, maxWidth: 520, margin: '0 auto 28px' }}>
+          The checker above is a public market-value preview and does not require an account. Signed-in free accounts get 3 compensation analyzer runs per month in the app. Pro is unlimited.
+        </p>
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 48 }}>
           <Link href="/worth" style={{ height: 48, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 28px', background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)', color: '#fff', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 3px 10px rgba(239,68,68,0.3)' }}>Check my market value <ArrowRight size={15} /></Link>
         </div>
         <div style={{ display: 'flex', gap: 24, justifyContent: 'center', flexWrap: 'wrap' }}>
-          {['Role-specific ranges', 'Location-adjusted data', '3 free runs per month'].map(t => (
+          {['Role-specific ranges', 'Location-adjusted data', 'Public preview, no account required'].map(t => (
             <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#64748b' }}><CheckCircle size={14} color="#16a34a" />{t}</div>
           ))}
         </div>

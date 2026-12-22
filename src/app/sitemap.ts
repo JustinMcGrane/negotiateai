@@ -14,6 +14,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/about`, lastModified: D('2026-12-08'), priority: 0.8 },
     { url: `${base}/pricing`, lastModified: D('2026-12-18'), priority: 0.8 },
     { url: `${base}/contact`, lastModified: D('2026-12-19'), priority: 0.5 },
+    { url: `${base}/privacy`, lastModified: D('2026-12-22'), priority: 0.4 },
+    { url: `${base}/terms`, lastModified: D('2026-12-22'), priority: 0.4 },
 
     // AI coach
     { url: `${base}/ai-career-coach`, lastModified: D('2026-12-08'), priority: 0.9 },
