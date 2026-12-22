@@ -5,18 +5,11 @@ import { useSearchParams } from 'next/navigation'
 import { Paywall } from '@/components/negotiate/Paywall'
 import posthog from 'posthog-js'
 import { readStream, readPaywall, PaywallError } from '@/lib/readStream'
+import { looksLikeResume } from '@/lib/resume-detect'
 import { track } from '@/lib/analytics'
 import type { PaywallReason } from '@/lib/entitlements/policy'
 
 type Message = { role: 'user' | 'assistant'; content: string; locked?: boolean }
-
-function looksLikeResume(text: string) {
-  // Must contain actual resume section headings as standalone lines (not just mentioned in prose)
-  const lines = text.split('\n').map(l => l.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim().toLowerCase())
-  const SECTION_HEADINGS = ['experience', 'education', 'skills', 'summary', 'work history', 'professional experience', 'technical skills', 'professional summary', 'work experience', 'projects', 'certifications']
-  const headingLines = lines.filter(l => SECTION_HEADINGS.some(h => l === h || l === h + ':'))
-  return headingLines.length >= 2 && text.length > 400
-}
 
 function getFreeIntro(firstName?: string | null) {
   const hey = firstName ? `Hey ${firstName}!` : `Hey!`
