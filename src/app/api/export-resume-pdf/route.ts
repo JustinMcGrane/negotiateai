@@ -3,93 +3,22 @@ import PDFDocument from 'pdfkit'
 import { Writable } from 'stream'
 import fs from 'fs'
 import path from 'path'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { proGateResponse } from '@/lib/entitlements/server'
+import { clean, isSectionHeading, parseResume, findResumeStart, findResumeEnd } from '@/lib/resume-pdf-parse'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
-const SECTION_RE = /^(EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|ADDITIONAL EXPERIENCE|PROFESSIONAL EXPERIENCE|RELEVANT EXPERIENCE|EDUCATION|EDUCATION & CERTIFICATIONS|EDUCATION AND CERTIFICATIONS|SKILLS|TECHNICAL SKILLS|CORE COMPETENCIES|SUMMARY|PROFESSIONAL SUMMARY|CAREER SUMMARY|EXECUTIVE SUMMARY|OBJECTIVE|CAREER OBJECTIVE|PROJECTS|NOTABLE PROJECTS|CERTIFICATIONS|LICENSES|LICENSES & CERTIFICATIONS|AWARDS|AWARDS & RECOGNITION|VOLUNTEER|VOLUNTEER EXPERIENCE|COMMUNITY INVOLVEMENT|LANGUAGES|INTERESTS|CONTACT|PUBLICATIONS|REFERENCES|AFFILIATIONS|PROFESSIONAL AFFILIATIONS)\s*:?\s*$/i
-
 const W = 612 - 52 - 52
 
-function clean(s: string) {
-  return s.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim()
-}
+type FallbackHeader = { name?: string | null; email?: string | null }
 
-// AI preamble lines: full sentences, verb openers, or end with colon/punctuation
-const PREAMBLE_RE = /^(here|i've|i have|i've|below|this|the following|please|note|as requested|sure|absolutely|great|of course)/i
+// Ligatures ("fi", "ti", "fl") are drawn as single glyphs; some ATS text extractors then drop those letters
+// ("Marketng"). Plain letters read the same everywhere and look identical at resume sizes.
+const NO_LIGATURES = { liga: false, clig: false, dlig: false }
 
-function isPreambleLine(s: string): boolean {
-  if (!s) return false
-  if (PREAMBLE_RE.test(s)) return true
-  if (/[.!?]\s*$/.test(s) && s.length > 50) return true
-  if (s === '---' || s === '—') return true
-  return false
-}
-
-// Find where the actual resume starts — skip AI preamble lines.
-function findResumeStart(lines: string[]): number {
-  for (let i = 0; i < lines.length; i++) {
-    const c = clean(lines[i])
-    if (!SECTION_RE.test(c)) continue
-    let start = i
-    for (let j = i - 1; j >= 0; j--) {
-      const c2 = clean(lines[j])
-      if (!c2) continue
-      if (isPreambleLine(c2)) break
-      start = j
-    }
-    return start
-  }
-  return 0
-}
-
-// AI conversational lines that follow the resume
-const CHAT_TAIL_RE = /^(download|you'?ll|you'?ve|you now|grab it|you're|when you'?re|that resume|that'?s your|the pdf|here's where|give me \d|want to run|say the word|on your plate|worth far|every year|the real money|i'll play|ready when|what changed|here'?s what|changes made|why i|i made|i updated|i rewrote|i restructured|key changes|here are the|what i changed|the changes|now —|now,|two things|before you start|it'?s also|right below|so you can|your export|resume vault|this resume|your resume is|feel free|let me know|want me to|should i |if you want|if you'?d like|next step|from here|moving forward|any questions|questions\?|good luck|best of luck|ready to|this version|your updated|i recommend|i suggest|my recommendation|one more|a few more|couple more|worth noting|important to|keep in mind|don't forget|make sure to|be sure to|when applying|as you apply|before sending|tailored for|optimized for|designed to|this should|this will)/i
-
-// Returns true if a line is clearly resume content (not AI chat).
-function looksLikeResumeContent(c: string): boolean {
-  if (/^[•\-*▪‣]/.test(c)) return true       // bullet point
-  // Skill list: requires 3+ items separated by · (not just any line with ·)
-  if (/\S.*·.*\S.*·.*\S/.test(c)) return true
-  if (/^[A-Za-z][A-Za-z &/]{0,30}:\s*[^.!?]+,[^.!?]+$/.test(c)) return true // "Category: a, b, c" skills
-  if (/ — /.test(c) && !/[.!?]\s*$/.test(c)) return true // "Degree — School"
-  if (/\$|%|\d+[KkMm]/.test(c)) return true   // metrics
-  if (/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i.test(c)) return true // dates
-  // Short lines without sentence-ending punctuation = likely job titles / company names
-  // But exclude lines with conversational trigger words (I, you, your, here, there, it's, that's)
-  if (
-    c.length < 70 &&
-    !/[.!?:]\s*$/.test(c) &&
-    !/\b(you|your|i |we |it'?s|that'?s|here'?s|there'?s|now|when|before|after|so |if |and |also|saved|button|export|session|message|vault|below|above|see |look|feel)\b/i.test(c)
-  ) return true
-  return false
-}
-
-// Find where the resume ends — anchored to the last section heading.
-function findResumeEnd(lines: string[]): number {
-  // Find the last recognized section heading
-  let lastSectionIdx = -1
-  for (let i = 0; i < lines.length; i++) {
-    if (SECTION_RE.test(clean(lines[i]))) lastSectionIdx = i
-  }
-
-  // Scan backward from end, stopping at the last line that looks like resume content
-  const scanFrom = lastSectionIdx >= 0 ? lastSectionIdx : 0
-  for (let i = lines.length - 1; i > scanFrom; i--) {
-    const c = clean(lines[i])
-    if (!c) continue
-    if (isPreambleLine(c) || CHAT_TAIL_RE.test(c)) continue
-    if (looksLikeResumeContent(c)) return i + 1
-    // Line doesn't look like resume content — keep scanning backward
-  }
-
-  // Fall back: include up through the last section heading itself
-  return lastSectionIdx >= 0 ? lastSectionIdx + 1 : lines.length
-}
-
-function renderOnce(content: string, sc: number): Promise<{ buffer: Buffer; pages: number }> {
+function renderOnce(content: string, sc: number, fallback: FallbackHeader = {}): Promise<{ buffer: Buffer; pages: number }> {
   return new Promise((resolve, reject) => {
     let pages = 1
     const doc = new PDFDocument({
@@ -113,49 +42,27 @@ function renderOnce(content: string, sc: number): Promise<{ buffer: Buffer; page
       FR = 'CarlitoR'
       FB = 'CarlitoB'
     } catch {}
+    // Apply NO_LIGATURES to every text call: text(str, options) and text(str, x, y, options).
+    const rawText = doc.text.bind(doc) as (...args: unknown[]) => typeof doc
+    ;(doc as unknown as { text: (...args: unknown[]) => typeof doc }).text = (...args: unknown[]) => {
+      const last = args[args.length - 1]
+      if (args.length > 1 && last && typeof last === 'object') args[args.length - 1] = { features: NO_LIGATURES, ...(last as object) }
+      else args.push({ features: NO_LIGATURES })
+      return rawText(...args)
+    }
     doc.pipe(sink)
     doc.on('pageAdded', () => { pages++ })
     sink.on('finish', () => resolve({ buffer: Buffer.concat(chunks), pages }))
     sink.on('error', reject)
     doc.on('error', reject)
 
-    const allLines = content.split('\n')
-    const startIdx = findResumeStart(allLines)
-    const endIdx = findResumeEnd(allLines)
-    const lines = allLines.slice(startIdx, endIdx)
-
-    const CONTACT_RE = /[@·•]|linkedin|github|http|\.com|\+?[\d\s\-().]{7,}/i
-    const DATE_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i
-
-    type Section = { heading: string; lines: string[] }
-    const nameLines: string[] = []
-    const contactLines: string[] = []
-    const sections: Section[] = []
-    let cur: Section | null = null
-    let headerDone = false
-
-    for (const rawLine of lines) {
-      const c = clean(rawLine)
-      if (!c || c === '---' || c === '—') continue
-
-      if (!headerDone) {
-        if (SECTION_RE.test(c)) {
-          headerDone = true
-          cur = { heading: c.toUpperCase().replace(/:$/, ''), lines: [] }
-          sections.push(cur)
-          continue
-        }
-        if (CONTACT_RE.test(c) || DATE_RE.test(c)) contactLines.push(c)
-        else nameLines.push(c)
-        continue
-      }
-
-      if (SECTION_RE.test(c)) {
-        cur = { heading: c.toUpperCase().replace(/:$/, ''), lines: [] }
-        sections.push(cur)
-        continue
-      }
-      cur?.lines.push(rawLine)
+    const { lines, nameLines, contactLines, sections } = parseResume(content)
+    // The AI sometimes leaves out the name and contact block (or strips its placeholders). The account's own
+    // name and email are a safe header, so the PDF never starts with a bare section.
+    if (nameLines.length === 0 && contactLines.length === 0) {
+      const name = fallback.name?.trim()
+      if (name) nameLines.push(name)
+      if (fallback.email) contactLines.push(fallback.email)
     }
 
     // ── Render header ──────────────────────────────────────────────────────────
@@ -275,7 +182,7 @@ function renderOnce(content: string, sc: number): Promise<{ buffer: Buffer; page
           // Look ahead for subtitle
           if (i + 1 < section.lines.length) {
             const next = clean(section.lines[i + 1])
-            if (next && !/^[-•*▪‣]/.test(next) && !SECTION_RE.test(next) && !DATE_RANGE_RE.test(next) && !next.startsWith('**')) {
+            if (next && !/^[-•*▪‣]/.test(next) && !isSectionHeading(next) && !DATE_RANGE_RE.test(next) && !next.startsWith('**')) {
               i++
               doc.font(FR).fontSize(9.5 * sc).fillColor('#444').text(clean(section.lines[i]), { width: W, lineGap: 1 })
             }
@@ -301,10 +208,10 @@ function renderOnce(content: string, sc: number): Promise<{ buffer: Buffer; page
 
 
 // Shrink spacing/type a little at a time until the resume fits on one page.
-async function renderToPDFBuffer(content: string): Promise<Buffer> {
+async function renderToPDFBuffer(content: string, fallback: FallbackHeader = {}): Promise<Buffer> {
   let last: { buffer: Buffer; pages: number } | null = null
   for (const sc of [1, 0.96, 0.92, 0.88, 0.84]) {
-    last = await renderOnce(content, sc)
+    last = await renderOnce(content, sc, fallback)
     if (last.pages <= 1) break
   }
   return last!.buffer
@@ -335,26 +242,15 @@ export async function POST(req: NextRequest) {
       const allLines = content.split('\n')
       const startIdx = findResumeStart(allLines)
       const endIdx = findResumeEnd(allLines)
-      const lines = allLines.slice(startIdx, endIdx)
-      const CONTACT_RE = /[@·•]|linkedin|github|http|\.com|\+?[\d\s\-().]{7,}/i
-      const DATE_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{4}|present|current)\b/i
-      const nameLines: string[] = [], contactLines: string[] = [], sections: string[] = []
-      let cur: string | null = null, headerDone = false
-      for (const rawLine of lines) {
-        const c = clean(rawLine)
-        if (!c || c === '---' || c === '—') continue
-        if (!headerDone) {
-          if (SECTION_RE.test(c)) { headerDone = true; cur = c.toUpperCase(); sections.push(cur + '(0L)'); continue }
-          if (CONTACT_RE.test(c) || DATE_RE.test(c)) contactLines.push(c)
-          else nameLines.push(c)
-          continue
-        }
-        if (SECTION_RE.test(c)) { cur = c.toUpperCase(); sections.push(cur); continue }
-      }
-      return NextResponse.json({ startIdx, endIdx, firstLine: clean(allLines[startIdx] ?? ''), lastLine: clean(allLines[endIdx - 1] ?? ''), nameLines, contactLines, sections, preview: content.slice(0, 800) })
+      const parsed = parseResume(content)
+      return NextResponse.json({ startIdx, endIdx, firstLine: clean(allLines[startIdx] ?? ''), lastLine: clean(allLines[endIdx - 1] ?? ''), nameLines: parsed.nameLines, contactLines: parsed.contactLines, sections: parsed.sections.map(s => s.heading) })
     }
 
-    const buffer = await renderToPDFBuffer(content)
+    // The signed-in user's own name and email, used only when the resume has no header of its own.
+    const { data: profile } = await createServiceClient().from('profiles').select('name').eq('id', user.id).maybeSingle()
+    const fallback: FallbackHeader = { name: profile?.name || (user.user_metadata?.full_name as string | undefined) || null, email: user.email ?? null }
+
+    const buffer = await renderToPDFBuffer(content, fallback)
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
