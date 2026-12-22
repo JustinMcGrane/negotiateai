@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { ArrowRight, TrendingUp, MapPin, Briefcase, DollarSign } from 'lucide-react'
 import { LandingNav } from '@/components/negotiate/LandingNav'
 import { SALARY_ROLES, getRoleBySlug } from '@/lib/salaries/roles'
-import { fetchSalaryData, type SalaryData } from '@/lib/salaries/data'
+import { resolveSalaryPage } from '@/lib/salaries/page-data'
 
 export const revalidate = 86400
 
@@ -38,15 +38,9 @@ function fmt(n: number) {
 
 export default async function SalaryRolePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const role = getRoleBySlug(slug)
-  if (!role) notFound()
-
-  let data: SalaryData
-  try {
-    data = await fetchSalaryData(role.title, role.context)
-  } catch {
-    notFound()
-  }
+  const resolved = await resolveSalaryPage(slug)
+  if (resolved.status === 'not_found') notFound()
+  const { role, data } = resolved
 
   const percentiles = [
     { label: '25th percentile', value: data.p25, desc: 'Entry-level or lower cost-of-living markets' },
