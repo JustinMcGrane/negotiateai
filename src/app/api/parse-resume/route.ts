@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
 import { allowRequest, clientIp } from '@/lib/rate-limit'
+import { getEntitlementContext } from '@/lib/entitlements/server'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -15,6 +16,11 @@ export async function POST(req: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     if (!allowRequest(`parse-resume:${user.id}:${clientIp(req)}`, 10, 60_000)) {
       return NextResponse.json({ error: 'Too many requests. Please wait a minute.' }, { status: 429 })
+    }
+    const ctx = await getEntitlementContext(user.id)
+    // Free accounts get a small hourly cap so Claude PDF parsing cannot run unbounded.
+    if (ctx.plan !== 'pro' && !allowRequest(`parse-resume-free:${user.id}`, 5, 60 * 60_000)) {
+      return NextResponse.json({ error: 'Too many requests. Please wait and try again.' }, { status: 429 })
     }
     const formData = await req.formData()
     const file = formData.get('file') as File | null

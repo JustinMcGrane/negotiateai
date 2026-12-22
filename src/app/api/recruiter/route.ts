@@ -178,12 +178,32 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    const body = await req.json()
+    const body = await req.json().catch(() => ({}))
     const { messages, contextNote, resumeContext } = body
 
     // Signed-out visitors must create a free account. Guest chat is no longer offered.
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized', message: 'Create a free account to talk to Sarah.' }, { status: 401 })
+    }
+
+    if (!Array.isArray(messages) || messages.length === 0 || messages.length > 40) {
+      return NextResponse.json({ error: 'invalid_input', message: 'Invalid messages.' }, { status: 400 })
+    }
+    if (!messages.every((m: unknown) => {
+      if (!m || typeof m !== 'object') return false
+      const msg = m as { role?: unknown; content?: unknown }
+      return (msg.role === 'user' || msg.role === 'assistant' || msg.role === 'system')
+        && typeof msg.content === 'string'
+        && msg.content.length > 0
+        && msg.content.length <= 20_000
+    })) {
+      return NextResponse.json({ error: 'invalid_input', message: 'Invalid messages.' }, { status: 400 })
+    }
+    if (contextNote != null && (typeof contextNote !== 'string' || contextNote.length > 4000)) {
+      return NextResponse.json({ error: 'invalid_input', message: 'Invalid request.' }, { status: 400 })
+    }
+    if (resumeContext != null && (typeof resumeContext !== 'string' || resumeContext.length > 20_000)) {
+      return NextResponse.json({ error: 'invalid_input', message: 'Invalid request.' }, { status: 400 })
     }
 
     const { data: profile } = await supabase

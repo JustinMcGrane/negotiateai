@@ -35,9 +35,12 @@ export async function POST(req: NextRequest) {
     const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id
     const supabase = createServiceClient()
 
-    // Never downgrade owner account
+    // Optional owner bypass: set OWNER_EMAIL in the server environment to keep that
+    // account from being downgraded when Stripe reports a cancelled subscription.
+    // Unset OWNER_EMAIL disables the bypass.
     const { data: profileCheck } = await supabase.from('profiles').select('id, email, plan').eq('stripe_customer_id', customerId).single()
-    const isOwner = profileCheck?.email === 'jmcgrane6@gmail.com'
+    const ownerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase()
+    const isOwner = Boolean(ownerEmail && profileCheck?.email?.trim().toLowerCase() === ownerEmail)
     const wasPro = isProPlan(profileCheck?.plan)
 
     if (sub.status === 'active' || sub.status === 'trialing') {

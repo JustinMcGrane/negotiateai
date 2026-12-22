@@ -14,6 +14,7 @@ class Query {
   async single() { const r = this.rows()[0]; return { data: r ?? null, error: r ? null : { message: 'not found' } } }
   async maybeSingle() {
     if (db().failUsageLookup && this.table === 'usage_tracking') return { data: null, error: { message: 'lookup failed' } }
+    if (db().failUsageEventsLookup && this.table === 'usage_events') return { data: null, error: { message: 'lookup failed' } }
     return { data: this.rows()[0] ?? null, error: null }
   }
   then(resolve, reject) { return this.run().then(resolve, reject) }
@@ -36,6 +37,7 @@ class Query {
 function auth() {
   return {
     getUser: async () => ({ data: { user: db().user ?? null }, error: null }),
+    signOut: async () => { db().user = null; return { error: null } },
     admin: {
       createUser: async (args) => {
         db().createUserCalls = (db().createUserCalls ?? 0) + 1

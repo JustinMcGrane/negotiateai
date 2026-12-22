@@ -64,15 +64,6 @@ export default function Simulator() {
 
   async function startSimulation() {
     if (!persona || !form.role || !form.offer || !form.target) return
-    const systemPrompt = `${persona.systemPrompt}
-
-The candidate is applying for: ${form.role}
-The initial offer is: $${form.offer}
-The candidate's target is: $${form.target}
-${form.leverage ? `Candidate's leverage: ${form.leverage}` : ''}
-
-Open the negotiation by extending the offer warmly and stating the base salary. Keep it to 2-3 sentences.`
-
     const openMsg: Message = { role: 'system', content: `Simulation started with ${persona.name} (${persona.company})` }
     setMessages([openMsg])
     setTurn(0)
@@ -84,7 +75,16 @@ Open the negotiation by extending the offer warmly and stating the base salary. 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // The provider requires at least one user message, so the opening turn is seeded explicitly.
-        body: JSON.stringify({ messages: [{ role: 'user', content: 'Begin the negotiation.' }], systemPrompt, mode: 'simulator' }),
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: 'Begin the negotiation.' }],
+          mode: 'simulator',
+          personaId: persona.id,
+          role: form.role,
+          offer: form.offer,
+          target: form.target,
+          leverage: form.leverage,
+          opening: true,
+        }),
       })
       if (!res.ok) throw new Error('request failed')
       const data = await readStream(res)
@@ -110,11 +110,6 @@ Open the negotiation by extending the offer warmly and stating the base salary. 
     }
 
     setChatLoading(true)
-    const systemPrompt = `${persona!.systemPrompt}
-
-Role: ${form.role}. Initial offer: $${form.offer}. Candidate target: $${form.target}.
-This is turn ${newTurn} of ${MAX_TURNS}. ${newTurn === MAX_TURNS - 1 ? 'This is nearly the end — make a final decision or clear counteroffer.' : ''}`
-
     const apiMessages = next
       .filter((m) => m.role !== 'system')
       .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }))
@@ -123,7 +118,16 @@ This is turn ${newTurn} of ${MAX_TURNS}. ${newTurn === MAX_TURNS - 1 ? 'This is 
       const res = await fetch('/api/negotiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: apiMessages, systemPrompt, mode: 'simulator' }),
+        body: JSON.stringify({
+          messages: apiMessages,
+          mode: 'simulator',
+          personaId: persona!.id,
+          role: form.role,
+          offer: form.offer,
+          target: form.target,
+          leverage: form.leverage,
+          turn: newTurn,
+        }),
       })
       if (!res.ok) throw new Error('request failed')
       const data = await readStream(res)

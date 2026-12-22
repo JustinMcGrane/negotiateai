@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { getEntitlementContext, requirePro } from '@/lib/entitlements/server'
+import { allowRequest } from '@/lib/rate-limit'
 
 export const maxDuration = 60
 
@@ -13,6 +15,12 @@ export async function GET(req: NextRequest) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!allowRequest(`market-alert:${user.id}`, 6, 60_000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+    const ctx = await getEntitlementContext(user.id)
+    const gate = await requirePro(ctx, 'negotiation_tools')
+    if (!gate.ok) return NextResponse.json({ error: 'paywall', feature: 'negotiation_tools', reason: gate.reason }, { status: 403 })
 
     const { data: profile } = await supabase
       .from('profiles')

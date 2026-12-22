@@ -19,7 +19,7 @@ function SuccessForm() {
     if (!sessionId) { setFetching(false); return }
     fetch(`/api/checkout/session?id=${sessionId}`)
       .then(r => r.json())
-      .then(d => { if (d.email) setEmail(d.email) })
+      .then(d => { if (typeof d.email === 'string' && d.email) setEmail(d.email) })
       .finally(() => setFetching(false))
   }, [sessionId])
 
@@ -92,11 +92,13 @@ function SuccessForm() {
             <input
               type="email"
               value={email}
-              readOnly
+              readOnly={Boolean(email)}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="Email used at checkout"
               style={{
                 width: '100%', height: 44, padding: '0 14px',
                 background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: 8, fontSize: 14, color: '#64748b',
+                borderRadius: 8, fontSize: 14, color: email ? '#64748b' : '#fff',
                 boxSizing: 'border-box',
               }}
             />

@@ -4,6 +4,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { canUseFeature, getEntitlementContext, paywallResponseBody, recordSuccessfulUsage, requirePro } from '@/lib/entitlements/server'
 import { FEATURES, getAllowance } from '@/lib/entitlements/policy'
 import { allowRequest } from '@/lib/rate-limit'
+import { buildInterviewSystemPrompt, buildSimulatorSystemPrompt } from '@/lib/negotiate-prompts'
 
 export const maxDuration = 60
 
@@ -30,6 +31,13 @@ function parseMode(value: unknown): Mode | null {
   return value === 'simulator' || value === 'interview' || value === 'suggestions' || value === 'debrief' ? value : null
 }
 
+class UsageLookupError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'UsageLookupError'
+  }
+}
+
 async function continuationTurnsUsed(userId: string, sessionId: string): Promise<number> {
   const svc = createServiceClient()
   const { count, error } = await svc
@@ -39,7 +47,7 @@ async function continuationTurnsUsed(userId: string, sessionId: string): Promise
     .eq('feature', TURN_FEATURE)
     .like('request_id', `turn:${sessionId}:%`)
   // A failed lookup must not look like unused turns.
-  if (error) throw new Error(`turn lookup failed: ${error.message}`)
+  if (error) throw new UsageLookupError(`turn lookup failed: ${error.message}`)
   return count ?? 0
 }
 
@@ -57,7 +65,8 @@ async function sessionAlreadyCharged(userId: string, sessionId: string): Promise
     .eq('feature', FEATURES.interview_practice.usageKey)
     .eq('request_id', `session:${sessionId}`)
     .maybeSingle()
-  if (error) return false
+  // Fail closed: a lookup error must not be treated as "not charged".
+  if (error) throw new UsageLookupError(`session lookup failed: ${error.message}`)
   return !!data
 }
 
@@ -68,7 +77,23 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   try {
-    let body: { messages?: unknown; systemPrompt?: unknown; mode?: unknown; sessionId?: unknown; lastReply?: unknown }
+    let body: {
+      messages?: unknown
+      systemPrompt?: unknown
+      mode?: unknown
+      sessionId?: unknown
+      lastReply?: unknown
+      role?: unknown
+      target?: unknown
+      stage?: unknown
+      maxTurns?: unknown
+      finalTurn?: unknown
+      personaId?: unknown
+      offer?: unknown
+      leverage?: unknown
+      turn?: unknown
+      opening?: unknown
+    }
     try { body = await req.json() } catch { return NextResponse.json({ error: 'invalid_input' }, { status: 400 }) }
     // Every call must name a known mode. There is no unmetered default.
     const mode = parseMode(body.mode)
@@ -117,11 +142,28 @@ export async function POST(req: NextRequest) {
       messages = body.messages
       if (mode === 'debrief') {
         systemPrompt = DEBRIEF_SYSTEM
+      } else if (mode === 'interview') {
+        const built = buildInterviewSystemPrompt({
+          role: body.role,
+          target: body.target,
+          stage: body.stage,
+          maxTurns: isPro ? 5 : 1,
+          finalTurn: body.finalTurn,
+        })
+        if (!built) return NextResponse.json({ error: 'invalid_input', message: 'Invalid request.' }, { status: 400 })
+        systemPrompt = built
       } else {
-        if (typeof body.systemPrompt !== 'string' || body.systemPrompt.length > 4000) {
-          return NextResponse.json({ error: 'invalid_input', message: 'Invalid request.' }, { status: 400 })
-        }
-        systemPrompt = body.systemPrompt
+        const built = buildSimulatorSystemPrompt({
+          personaId: body.personaId,
+          role: body.role,
+          offer: body.offer,
+          target: body.target,
+          leverage: body.leverage,
+          turn: body.turn,
+          opening: body.opening,
+        })
+        if (!built) return NextResponse.json({ error: 'invalid_input', message: 'Invalid request.' }, { status: 400 })
+        systemPrompt = built
       }
     }
     const maxTokens = mode === 'suggestions' ? 150 : mode === 'debrief' ? 600 : 300
@@ -173,6 +215,10 @@ export async function POST(req: NextRequest) {
     })
     return new Response(stream, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no' } })
   } catch (e) {
+    if (e instanceof UsageLookupError) {
+      console.error('[negotiate] usage lookup failed:', e)
+      return NextResponse.json({ error: 'unavailable', message: 'Could not verify usage. Please try again.' }, { status: 503 })
+    }
     console.error(e)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })
   }
