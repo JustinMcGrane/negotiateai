@@ -1,8 +1,9 @@
+import { billingOrigin, billingKey } from "@/lib/billing-guard";
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
-function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
+function getStripe() { return new Stripe(billingKey(), { apiVersion: '2026-06-24.dahlia' }) }
 
 // Opens the Stripe Customer Portal so a subscriber can cancel, update their card or see invoices.
 // The customer id is read server-side from the signed-in user's own profile: it is never taken from the request.
@@ -18,7 +19,7 @@ export async function POST() {
       return NextResponse.json({ error: 'no_customer' }, { status: 404 })
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+    const baseUrl = billingOrigin(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000')
     const session = await getStripe().billingPortal.sessions.create({
       customer: profile.stripe_customer_id,
       return_url: `${baseUrl}/account/billing`,

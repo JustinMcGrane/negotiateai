@@ -1,3 +1,4 @@
+import { billingKey } from "@/lib/billing-guard";
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
@@ -5,7 +6,7 @@ import { isProPlan } from '@/lib/entitlements/policy'
 import { serverTrack } from '@/lib/analytics-server'
 import { canClaimGuestPurchase, planForSession } from '@/lib/checkout-plan'
 
-function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
+function getStripe() { return new Stripe(billingKey(), { apiVersion: '2026-06-24.dahlia' }) }
 
 // Called when a user returns from Stripe checkout. It confirms the payment with Stripe and activates Pro right away,
 // so the user does not have to wait for the webhook. Idempotent, and it only ever upgrades (never downgrades).

@@ -1,3 +1,4 @@
+import { subscriptionCheckout, billingOrigin, billingKey } from "@/lib/billing-guard";
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
@@ -7,7 +8,7 @@ import { isAllowedPrice } from '@/lib/checkout-plan'
 import { PRO_TRIAL_DAYS, trialDaysForPrice } from '@/lib/entitlements/server'
 import { allowRequest, clientIp } from '@/lib/rate-limit'
 
-function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
+function getStripe() { return new Stripe(billingKey(), { apiVersion: '2026-06-24.dahlia' }) }
 
 // Adds a query flag to an internal path without disturbing existing query parameters.
 function withFlag(path: string, key: string, value: string) {
@@ -39,15 +40,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+    const baseUrl = billingOrigin(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000')
     const isOneTime = priceId === process.env.STRIPE_REPORT_PRICE_ID
     const isGuest = !user
 
     // Prevent duplicate subscriptions and reuse the existing Stripe customer.
     let stripeCustomerId: string | null = null
     if (user) {
-      const { data: profile } = await createServiceClient()
+      const { data: profile, error: lookupError } = await createServiceClient()
         .from('profiles').select('plan, stripe_customer_id').eq('id', user.id).single()
+      if (lookupError) throw lookupError
       if (!isOneTime && isProPlan(profile?.plan)) {
         return NextResponse.json({ error: 'already_subscribed' }, { status: 409 })
       }
@@ -87,11 +89,17 @@ export async function POST(req: NextRequest) {
 
     let session: Stripe.Checkout.Session
     try {
-      session = await getStripe().checkout.sessions.create(sessionParams)
+      if (user && !isOneTime) {
+        const subscription = await subscriptionCheckout(getStripe(), user.id, sessionParams)
+        if (!subscription) return NextResponse.json({ error: 'already_subscribed' }, { status: 409 })
+        session = subscription
+      } else {
+        session = await getStripe().checkout.sessions.create(sessionParams)
+      }
     } catch (e) {
       const err = e as { code?: string; param?: string }
       // A saved customer id that Stripe no longer knows (for example created in another mode) must not block a purchase.
-      if (stripeCustomerId && (err.code === 'resource_missing' || err.param === 'customer')) {
+      if (isOneTime && stripeCustomerId && (err.code === 'resource_missing' || err.param === 'customer')) {
         const { customer: _stale, ...rest } = sessionParams
         void _stale
         session = await getStripe().checkout.sessions.create({ ...rest, ...(user?.email ? { customer_email: user.email } : {}) })
