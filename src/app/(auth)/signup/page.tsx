@@ -121,7 +121,7 @@ function SignupForm() {
             <p style={{ fontSize: 14, color: '#64748b', marginBottom: 28, lineHeight: 1.6 }}>
               We sent a confirmation link to <strong style={{ color: '#0f172a' }}>{email}</strong>. Open it to finish creating your account.
             </p>
-            <p style={{ fontSize: 13, color: '#94a3b8', textAlign: 'center' }}>
+            <p style={{ fontSize: 13, color: '#52647c', textAlign: 'center' }}>
               Already confirmed? <Link href="/login" style={{ color: '#0f172a', fontWeight: 600, textDecoration: 'none' }}>Sign in</Link>
             </p>
           </>
@@ -160,7 +160,7 @@ function SignupForm() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
           <div style={{ flex: 1, height: 1, background: '#e2e8f0' }} />
-          <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 500 }}>or sign up with email</span>
+          <span style={{ fontSize: 12, color: '#52647c', fontWeight: 500 }}>or sign up with email</span>
           <div style={{ flex: 1, height: 1, background: '#e2e8f0' }} />
         </div>
 
@@ -193,16 +193,16 @@ function SignupForm() {
           </button>
         </form>
 
-        <p style={{ marginTop: 24, fontSize: 13, color: '#94a3b8', textAlign: 'center' }}>
+        <p style={{ marginTop: 24, fontSize: 13, color: '#52647c', textAlign: 'center' }}>
           Already have an account?{' '}
           <Link href="/login" style={{ color: '#0f172a', fontWeight: 600, textDecoration: 'none' }}>Sign in</Link>
         </p>
 
-        <p style={{ marginTop: 28, fontSize: 11, color: '#cbd5e1', textAlign: 'center', lineHeight: 1.6 }}>
+        <p style={{ marginTop: 28, fontSize: 11, color: '#52647c', textAlign: 'center', lineHeight: 1.6 }}>
           By creating an account you agree to our{' '}
-          <Link href="/terms" style={{ color: '#94a3b8', textDecoration: 'underline' }}>Terms of Service</Link>
+          <Link href="/terms" style={{ color: '#52647c', textDecoration: 'underline' }}>Terms of Service</Link>
           {' '}and{' '}
-          <Link href="/privacy" style={{ color: '#94a3b8', textDecoration: 'underline' }}>Privacy Policy</Link>.
+          <Link href="/privacy" style={{ color: '#52647c', textDecoration: 'underline' }}>Privacy Policy</Link>.
         </p>
         </>
         )}

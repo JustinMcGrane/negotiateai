@@ -76,14 +76,14 @@ const TICKER_ITEMS = [
 ]
 
 const LOGOS = [
-  { name: 'Google', color: '#4285F4' },
+  { name: 'Google', color: '#245fc1' },
   { name: 'Meta', color: '#0866FF' },
-  { name: 'Amazon', color: '#FF9900' },
-  { name: 'Salesforce', color: '#00A1E0' },
-  { name: 'Microsoft', color: '#00A4EF' },
+  { name: 'Amazon', color: '#995000' },
+  { name: 'Salesforce', color: '#006d99' },
+  { name: 'Microsoft', color: '#006d9f' },
   { name: 'Apple', color: '#555555' },
   { name: 'Stripe', color: '#635BFF' },
-  { name: 'Airbnb', color: '#FF5A5F' },
+  { name: 'Airbnb', color: '#c23440' },
   { name: 'Netflix', color: '#E50914' },
   { name: 'Uber', color: '#000000' },
 ]
@@ -354,13 +354,13 @@ export default function LandingPage() {
                     <div className={s.mockText}>B.S. Computer Science · UC Berkeley · 2020</div>
                   </div>
                 </div>
-                <div className={s.resumeCardBadge} style={{ background: '#6366f1' }}>ATS ✓</div>
+                <div className={s.resumeCardBadge} style={{ background: '#5047c6' }}>ATS ✓</div>
               </div>
               <div className={s.resumeCardBody}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#6366f1', marginBottom: 6 }}>Software Engineer</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#5047c6', marginBottom: 6 }}>Software Engineer</div>
                 <div className={s.resumeCardTitle}>Resume guide &amp; examples</div>
                 <div className={s.resumeCardDesc}>How to structure your tech stack, write impact-driven bullets, and pass ATS screening.</div>
-                <div className={s.resumeCardLink} style={{ color: '#6366f1' }}>Read guide <ArrowRight size={14} /></div>
+                <div className={s.resumeCardLink} style={{ color: '#5047c6' }}>Read guide <ArrowRight size={14} /></div>
               </div>
             </Link>
 
@@ -383,13 +383,13 @@ export default function LandingPage() {
                     <div className={s.mockText}>Salesforce · Outreach · Gong · MEDDIC · LinkedIn SN</div>
                   </div>
                 </div>
-                <div className={s.resumeCardBadge} style={{ background: '#059669' }}>127% ✓</div>
+                <div className={s.resumeCardBadge} style={{ background: '#047857' }}>127% ✓</div>
               </div>
               <div className={s.resumeCardBody}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#059669', marginBottom: 6 }}>Account Executive</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#047857', marginBottom: 6 }}>Account Executive</div>
                 <div className={s.resumeCardTitle}>Resume guide &amp; examples</div>
                 <div className={s.resumeCardDesc}>How to show quota attainment, deal size, and pipeline metrics in a way that lands interviews.</div>
-                <div className={s.resumeCardLink} style={{ color: '#059669' }}>Read guide <ArrowRight size={14} /></div>
+                <div className={s.resumeCardLink} style={{ color: '#047857' }}>Read guide <ArrowRight size={14} /></div>
               </div>
             </Link>
 
@@ -412,13 +412,13 @@ export default function LandingPage() {
                     <div className={s.mockText}>HubSpot · Marketo · GA4 · Semrush · LinkedIn Ads</div>
                   </div>
                 </div>
-                <div className={s.resumeCardBadge} style={{ background: '#d97706' }}>3.4x ROAS ✓</div>
+                <div className={s.resumeCardBadge} style={{ background: '#a34c04' }}>3.4x ROAS ✓</div>
               </div>
               <div className={s.resumeCardBody}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#d97706', marginBottom: 6 }}>Marketing Manager</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#a34c04', marginBottom: 6 }}>Marketing Manager</div>
                 <div className={s.resumeCardTitle}>Resume guide &amp; examples</div>
                 <div className={s.resumeCardDesc}>How to show campaign results, budget ownership, and channel impact — not just buzzwords.</div>
-                <div className={s.resumeCardLink} style={{ color: '#d97706' }}>Read guide <ArrowRight size={14} /></div>
+                <div className={s.resumeCardLink} style={{ color: '#a34c04' }}>Read guide <ArrowRight size={14} /></div>
               </div>
             </Link>
 

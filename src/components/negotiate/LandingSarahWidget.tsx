@@ -136,7 +136,7 @@ export function LandingSarahWidget() {
           }}>
             Talk to Sarah free <ArrowRight size={15} />
           </Link>
-          <div style={{ fontSize: 12, color: '#475569', marginTop: 10 }}>No credit card required</div>
+          <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 10 }}>No credit card required</div>
         </div>
 
         {/* Right: animated chat */}
@@ -148,7 +148,7 @@ export function LandingSarahWidget() {
               <div style={{ fontSize: 13, fontWeight: 700, color: '#e2e8f0', lineHeight: 1 }}>Sarah</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3 }}>
                 <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981' }} />
-                <span style={{ fontSize: 11, color: '#64748b' }}>AI Career Coach · Online now</span>
+                <span style={{ fontSize: 11, color: '#cbd5e1' }}>AI Career Coach · Online now</span>
               </div>
             </div>
           </div>

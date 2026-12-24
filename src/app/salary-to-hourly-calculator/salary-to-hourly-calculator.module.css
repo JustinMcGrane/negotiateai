@@ -122,7 +122,7 @@
 }
 .quickLabel {
   font-size: 12px;
-  color: #94a3b8;
+  color: #52647c;
   margin-bottom: 8px;
 }
 .quickBtns {
@@ -256,6 +256,7 @@
   color: #64748b;
   margin-bottom: 32px;
 }
+.tableWrap:focus-visible { outline: 2px solid #245fa4; outline-offset: 2px; }
 .tableWrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -304,7 +305,7 @@
 .tdGreen {
   padding: 12px 16px;
   font-weight: 700;
-  color: #16a34a;
+  color: #137739;
 }
 .td {
   padding: 12px 16px;
@@ -347,7 +348,7 @@
 }
 .faqNote {
   font-size: 13px;
-  color: #94a3b8;
+  color: #52647c;
   line-height: 1.8;
   margin-top: 40px;
 }
@@ -402,7 +403,7 @@
 }
 .bottomCtaNote {
   font-size: 12px;
-  color: #475569;
+  color: #cbd5e1;
   margin-top: 12px;
 }
 
