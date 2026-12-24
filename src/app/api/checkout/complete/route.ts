@@ -1,9 +1,10 @@
+import { billingKey } from "@/lib/billing-guard";
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createServiceClient } from '@/lib/supabase/server'
 import { planForSession } from '@/lib/checkout-plan'
 
-function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
+function getStripe() { return new Stripe(billingKey(), { apiVersion: '2026-06-24.dahlia' }) }
 
 function sessionSettled(session: Stripe.Checkout.Session) {
   return session.status === 'complete' && (session.payment_status === 'paid' || session.payment_status === 'no_payment_required')
@@ -26,6 +27,12 @@ export async function POST(req: NextRequest) {
     const session = await stripe.checkout.sessions.retrieve(session_id)
     if (!sessionSettled(session)) {
       return NextResponse.json({ error: 'Checkout is not complete' }, { status: 402 })
+    }
+    if (session.mode === 'subscription') {
+      const id = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id
+      if (!id || !['active', 'trialing'].includes((await stripe.subscriptions.retrieve(id)).status)) {
+        return NextResponse.json({ error: 'Subscription is inactive' }, { status: 409 })
+      }
     }
     // Purchases made while signed in are attached by /api/checkout/confirm, not here.
     if (session.metadata?.userId) {

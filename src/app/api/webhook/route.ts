@@ -1,10 +1,11 @@
+import { acceptsEvent, billingKey } from "@/lib/billing-guard";
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createServiceClient } from '@/lib/supabase/server'
 import { isProPlan } from '@/lib/entitlements/policy'
 import { serverTrack } from '@/lib/analytics-server'
 
-function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
+function getStripe() { return new Stripe(billingKey(), { apiVersion: '2026-06-24.dahlia' }) }
 
 
 export async function POST(req: NextRequest) {
@@ -14,6 +15,7 @@ export async function POST(req: NextRequest) {
   let event: Stripe.Event
   try {
     event = getStripe().webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET!)
+    if (!acceptsEvent(event.livemode)) throw new Error("Wrong Stripe environment.");
   } catch (e) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
   }
@@ -53,7 +55,13 @@ export async function POST(req: NextRequest) {
       }
       // Count the conversion once: only when the account actually moves from free to paid.
       if (!wasPro) await serverTrack('subscription_activated', profileCheck?.id, { plan, trial: sub.status === 'trialing' }, event.id)
-    } else if (!isOwner && (sub.status === 'canceled' || sub.status === 'unpaid' || sub.status === 'incomplete_expired')) {
+    } else if (!isOwner && (sub.status === 'canceled' || sub.status === 'unpaid')) {
+      // A canceled older subscription must not revoke an active replacement.
+      const others = await getStripe().subscriptions.list({ customer: customerId, status: 'all', limit: 100 })
+      if (others.has_more) return NextResponse.json({ error: 'Subscription history needs review' }, { status: 500 })
+      if (others.data.some(s => s.id !== sub.id && ['active', 'trialing', 'past_due'].includes(s.status))) {
+        return NextResponse.json({ received: true })
+      }
       // past_due is intentionally NOT downgraded: Stripe keeps retrying the card for several days,
       // and a temporary card failure should not instantly lock out a paying customer.
       const { error } = await supabase.from('profiles').update({ plan: 'free' }).eq('stripe_customer_id', customerId)
@@ -69,11 +77,19 @@ export async function POST(req: NextRequest) {
     const session = event.data.object as Stripe.Checkout.Session
     const userId = session.metadata?.userId
     const supabase = createServiceClient()
+    let currentPrice = session.metadata?.priceId
+    if (session.mode === 'subscription') {
+      const id = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id
+      if (!id) return NextResponse.json({ received: true })
+      const current = await getStripe().subscriptions.retrieve(id)
+      currentPrice = current.items.data[0]?.price.id ?? currentPrice
+      if (!['active', 'trialing'].includes(current.status)) return NextResponse.json({ received: true })
+    }
     const isReport = session.mode === 'payment'
     let plan: string
     if (isReport) {
       plan = 'report'
-    } else if (session.metadata?.priceId === process.env.STRIPE_ELITE_PRICE_ID) {
+    } else if (currentPrice && currentPrice === process.env.STRIPE_ELITE_PRICE_ID) {
       plan = 'elite'
     } else {
       plan = 'pro'
@@ -86,7 +102,7 @@ export async function POST(req: NextRequest) {
       const nextPlan = isReport && isProPlan(before?.plan) ? before?.plan : plan
       const { error } = await supabase
         .from('profiles')
-        .update({ plan: nextPlan, ...(customerId ? { stripe_customer_id: customerId } : {}) })
+        .update({ plan: nextPlan, ...(customerId && !isReport ? { stripe_customer_id: customerId } : {}) })
         .eq('id', userId)
       if (error) {
         console.error('[webhook] Failed to update profile for user', userId, error)

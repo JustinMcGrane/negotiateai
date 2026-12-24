@@ -1,9 +1,10 @@
+import { billingKey } from "@/lib/billing-guard";
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 import { allowRequest, clientIp } from '@/lib/rate-limit'
 
-function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-06-24.dahlia' }) }
+function getStripe() { return new Stripe(billingKey(), { apiVersion: '2026-06-24.dahlia' }) }
 
 export async function GET(req: NextRequest) {
   const sessionId = new URL(req.url).searchParams.get('id')
