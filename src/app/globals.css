@@ -126,8 +126,8 @@ html.cookie-banner-open body {
 }
 
 .cookie-consent-copy a {
-  color: #4A90D9;
-  text-decoration: none;
+  color: #2463a4;
+  text-decoration: underline;
 }
 
 .cookie-consent-actions {

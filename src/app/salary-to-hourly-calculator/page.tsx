@@ -94,10 +94,11 @@ export default function SalaryToHourlyCalculator() {
 
             {/* Annual salary input */}
             <div className={s.fieldGroup}>
-              <label className={s.label}>Annual salary</label>
+              <label htmlFor="annual-salary" className={s.label}>Annual salary</label>
               <div className={s.inputWrap}>
                 <span className={s.prefix}>$</span>
                 <input
+                  id="annual-salary"
                   type="number"
                   value={salary}
                   onChange={e => setSalary(e.target.value)}
@@ -125,8 +126,9 @@ export default function SalaryToHourlyCalculator() {
             {/* Hours/weeks inputs */}
             <div className={s.inputGrid}>
               <div>
-                <label className={s.label}>Hours per week</label>
+                <label htmlFor="hours-per-week" className={s.label}>Hours per week</label>
                 <input
+                  id="hours-per-week"
                   type="number"
                   value={hoursPerWeek}
                   onChange={e => setHoursPerWeek(e.target.value)}
@@ -134,8 +136,9 @@ export default function SalaryToHourlyCalculator() {
                 />
               </div>
               <div>
-                <label className={s.label}>Weeks per year</label>
+                <label htmlFor="weeks-per-year" className={s.label}>Weeks per year</label>
                 <input
+                  id="weeks-per-year"
                   type="number"
                   value={weeksPerYear}
                   onChange={e => setWeeksPerYear(e.target.value)}
@@ -189,10 +192,10 @@ export default function SalaryToHourlyCalculator() {
       {/* Common salary table */}
       <section className={s.tableSection}>
         <div className={s.tableInner}>
-          <h2 className={s.sectionTitle}>Annual salary to hourly rate chart</h2>
+          <h2 id="salary-chart" className={s.sectionTitle}>Annual salary to hourly rate chart</h2>
           <p className={s.sectionDesc}>Based on 40 hours per week, 52 weeks per year.</p>
           <p className={s.tableScrollHint}>Swipe sideways to see Daily and the other columns</p>
-          <div className={`${s.tableWrap} table-scroll`}>
+          <div role="region" tabIndex={0} aria-labelledby="salary-chart" className={`${s.tableWrap} table-scroll`}>
             <table className={s.table}>
               <thead className={s.thead}>
                 <tr>
@@ -226,10 +229,10 @@ export default function SalaryToHourlyCalculator() {
       {/* Hourly to annual table */}
       <section className={s.tableSectionAlt}>
         <div className={s.tableInner}>
-          <h2 className={s.sectionTitle}>Hourly to annual salary chart</h2>
+          <h2 id="hourly-chart" className={s.sectionTitle}>Hourly to annual salary chart</h2>
           <p className={s.sectionDesc}>Based on 40 hours per week, 52 weeks per year.</p>
           <p className={s.tableScrollHint}>Swipe sideways to see Daily and the other columns</p>
-          <div className={`${s.tableWrap} table-scroll`}>
+          <div role="region" tabIndex={0} aria-labelledby="hourly-chart" className={`${s.tableWrap} table-scroll`}>
             <table className={s.table}>
               <thead className={s.theadAlt}>
                 <tr>
