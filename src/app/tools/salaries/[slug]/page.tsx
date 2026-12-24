@@ -58,7 +58,7 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
 
   const percentiles = [
     { label: '25th percentile', value: data.p25, desc: 'Entry-level or lower cost-of-living markets' },
-    { label: '50th percentile', value: data.p50, desc: 'Median — most roles fall here' },
+    { label: '50th percentile', value: data.p50, desc: 'Estimated midpoint' },
     { label: '75th percentile', value: data.p75, desc: 'Experienced, larger market or company' },
     { label: '90th percentile', value: data.p90, desc: 'Top earners, premium markets' },
   ]
@@ -85,16 +85,25 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
           {role.title} Salary Guide
         </h1>
         <p style={{ fontSize: 17, color: '#475569', lineHeight: 1.7, maxWidth: 560, marginBottom: 0 }}>
-          Estimated salary ranges for {role.title}s in the US market — what you should expect, and what you can negotiate.
+          Hayven uses AI to estimate U.S. pay for this role. The figures below are planning estimates and can vary by location, experience and employer.
         </p>
       </section>
+
+      {slug === 'registered-nurse' && (
+        <aside aria-label="Registered nurse wage benchmark" style={{ maxWidth: 800, margin: '0 auto', padding: '0 24px 32px', lineHeight: 1.6 }}>
+          <strong>U.S. benchmark for registered nurses</strong>
+          <p>The <a style={{ textDecoration: 'underline' }} href="https://www.bls.gov/ooh/healthcare/registered-nurses.htm">Bureau of Labor Statistics</a> reported
+            a median annual wage of <strong>$97,550 in May 2025</strong> for registered nurses nationwide.
+            Half earned more and half earned less. Use this dated survey figure as a baseline when comparing an offer with the estimates below.</p>
+        </aside>
+      )}
 
       {/* Salary percentiles */}
       <section style={{ background: '#f8fafc', borderTop: '0.5px solid #e5e7eb', borderBottom: '0.5px solid #e5e7eb', padding: '52px 24px' }}>
         <div style={{ maxWidth: 800, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 32 }}>
             <DollarSign size={18} color="#4169E1" />
-            <h2 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}>Salary Ranges</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}>Estimated Salary Ranges</h2>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginBottom: 32 }}>
             {percentiles.map(p => (

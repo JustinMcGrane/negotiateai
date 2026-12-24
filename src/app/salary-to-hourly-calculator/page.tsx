@@ -281,6 +281,8 @@ export default function SalaryToHourlyCalculator() {
             ))}
           </div>
           <p className={s.faqNote}>
+            A $5,200 raise adds $2.50 per hour at 40 hours a week for 52 weeks.
+            Use that comparison to <Link href="/blog/how-to-negotiate-salary-offer">negotiate a salary offer</Link>.
             These figures are gross pay, before taxes. To see what lands in your account each payday, use the <Link href="/paycheck-calculator">paycheck calculator by state</Link>.
           </p>
         </div>
