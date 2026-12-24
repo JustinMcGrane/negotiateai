@@ -119,7 +119,7 @@ function SavedResumes() {
         <FileText size={36} color="var(--color-text-tertiary)" style={{ marginBottom: 12 }} />
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>No saved resumes yet</div>
         <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          Upload your resume to analyze it and it will be saved here. Resumes that Sarah rewrites for Pro members are saved here too, once the app shows a Saved confirmation.
+          You can revisit your latest feedback in Analyze. Uploading a resume for feedback does not save a copy here. If Sarah rewrites your resume on Pro, look for the Saved confirmation before leaving.
         </p>
       </div>
     )
