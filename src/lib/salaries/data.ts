@@ -55,6 +55,9 @@ export function parseSalaryData(raw: unknown): SalaryData {
   if (!isPositivePay(parsed.p25) || !isPositivePay(parsed.p50) || !isPositivePay(parsed.p75) || !isPositivePay(parsed.p90)) {
     throw new Error('Salary data is missing positive percentile pay fields')
   }
+  if (parsed.p25 > parsed.p50 || parsed.p50 > parsed.p75 || parsed.p75 > parsed.p90) {
+    throw new Error('Salary data percentiles are out of order')
+  }
   if (typeof parsed.insight !== 'string' || !parsed.insight.trim()) {
     throw new Error('Salary data is missing insight text')
   }

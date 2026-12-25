@@ -144,3 +144,16 @@ test('two malformed salary responses propagate the error so ISR retains the prev
   await assert.rejects(fetchSalaryData('Neurosurgeon', 'test context'), /Malformed salary JSON/)
   assert.equal(globalThis.__ai.calls.length, 2)
 })
+
+test('salary percentiles can tie but must never decrease', async () => {
+  for (const change of [{ p25: 260000 }, { p75: 230000 }, { p90: 290000 }]) {
+    assert.throws(() => parseSalaryData({ ...LIVE_DATA, ...change }), /order/)
+  }
+  const tied = { ...LIVE_DATA, p25: LIVE_DATA.p50 }
+  globalThis.__ai.createQueue = [
+    { reply: JSON.stringify({ ...LIVE_DATA, p25: 260000 }) },
+    { reply: JSON.stringify(tied) },
+  ]
+  assert.deepEqual(await fetchSalaryData('Allergist', 'allergy context'), tied)
+  assert.equal(globalThis.__ai.calls.length, 2)
+})

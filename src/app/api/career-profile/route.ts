@@ -34,7 +34,17 @@ export async function PUT(req: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const body = await req.json().catch(() => null)
-    const input = sanitizeCareerProfileInput(body?.profile ?? body)
+    const raw = body?.profile ?? body
+    const input = sanitizeCareerProfileInput(raw)
+    for (const key of ['currentSalaryUsd', 'targetSalaryUsd'] as const) {
+      if (raw && typeof raw === 'object' && key in raw && !(key in input)) {
+        const label = key === 'currentSalaryUsd' ? 'current' : 'target'
+        return NextResponse.json({
+          error: 'invalid_input',
+          message: `Enter a ${label} salary between $10,000 and $5,000,000, or clear the field.`,
+        }, { status: 400 })
+      }
+    }
     if (Object.keys(input).length === 0) return NextResponse.json({ error: 'invalid_input', message: 'Nothing to update.' }, { status: 400 })
 
     // Only the fields that were sent are written. An omitted field is never wiped.
