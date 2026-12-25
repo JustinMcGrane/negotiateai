@@ -150,8 +150,17 @@ export function sanitizeCareerProfileInput(input: unknown): Partial<CareerProfil
   if ('yearsExperience' in i) out.yearsExperience = (EXPERIENCE as readonly string[]).includes(i.yearsExperience as string) ? (i.yearsExperience as string) : undefined
   for (const key of ['currentSalaryUsd', 'targetSalaryUsd'] as const) {
     if (key in i) {
-      const n = typeof i[key] === 'number' ? (i[key] as number) : Number(String(i[key] ?? '').replace(/[^0-9.]/g, ''))
-      out[key] = Number.isFinite(n) && n >= 10000 && n <= 5000000 ? Math.round(n) : undefined
+      const value = i[key]
+      // Only explicit null clears a salary. An invalid field must never reach the row mapper.
+      if (value === null) {
+        out[key] = undefined
+        continue
+      }
+      const amount = typeof value === 'string' ? value.trim() : value
+      const n = typeof amount === 'string' && /^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(amount)
+        ? Number(amount.replace(/[$,]/g, ''))
+        : amount
+      if (typeof n === 'number' && n >= 10000 && n <= 5000000) out[key] = Math.round(n)
     }
   }
   if ('employmentStatus' in i) out.employmentStatus = STATUSES.includes(i.employmentStatus as EmploymentStatus) ? (i.employmentStatus as EmploymentStatus) : undefined

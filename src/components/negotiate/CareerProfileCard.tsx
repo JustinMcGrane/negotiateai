@@ -16,6 +16,8 @@ const MEMORY_LABELS: Record<string, string> = {
 // Lets users review and correct their career information and Sarah's memory without repeating onboarding.
 export function CareerProfileCard() {
   const [form, setForm] = useState<CareerProfile>({})
+  // Keep draft text intact for validation. Untouched pay fields stay out of partial updates.
+  const [salaryEdits, setSalaryEdits] = useState<Partial<Record<'currentSalaryUsd' | 'targetSalaryUsd', string>>>({})
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
@@ -39,12 +41,16 @@ export function CareerProfileCard() {
           currentJobTitle: form.currentJobTitle ?? null, targetJobTitle: form.targetJobTitle ?? null,
           primaryGoal: form.primaryGoal, careerTransition: form.careerTransition ?? null,
           yearsExperience: form.yearsExperience, location: form.location ?? null,
-          jobSearchStage: form.jobSearchStage, currentSalaryUsd: form.currentSalaryUsd ?? null, targetSalaryUsd: form.targetSalaryUsd ?? null,
+          jobSearchStage: form.jobSearchStage,
+          ...Object.fromEntries(Object.entries(salaryEdits).map(([key, value]) => [key, value === '' ? null : value])),
         } }),
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.message)
-      if (d.profile) setForm(d.profile)
+      if (d.profile) {
+        setForm(d.profile)
+        setSalaryEdits({})
+      }
       setMsg({ text: 'Saved. Sarah and your dashboard now use these details.', ok: true })
     } catch (e) {
       setMsg({ text: e instanceof Error && e.message ? e.message : "We couldn't save your changes. Please try again.", ok: false })
@@ -122,11 +128,15 @@ export function CareerProfileCard() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 14 }}>
               <div>
                 <label style={label} htmlFor="cp-cs">Current salary (USD / year)</label>
-                <input id="cp-cs" inputMode="numeric" style={input} value={form.currentSalaryUsd ?? ''} onChange={e => set('currentSalaryUsd', e.target.value ? Number(e.target.value.replace(/[^0-9]/g, '')) : undefined)} placeholder="75000" />
+                <input id="cp-cs" inputMode="numeric" style={input} disabled={saving}
+                  value={salaryEdits.currentSalaryUsd ?? form.currentSalaryUsd ?? ''}
+                  onChange={e => setSalaryEdits({ ...salaryEdits, currentSalaryUsd: e.target.value })} placeholder="75000" />
               </div>
               <div>
                 <label style={label} htmlFor="cp-ts">Target salary (USD / year)</label>
-                <input id="cp-ts" inputMode="numeric" style={input} value={form.targetSalaryUsd ?? ''} onChange={e => set('targetSalaryUsd', e.target.value ? Number(e.target.value.replace(/[^0-9]/g, '')) : undefined)} placeholder="90000" />
+                <input id="cp-ts" inputMode="numeric" style={input} disabled={saving}
+                  value={salaryEdits.targetSalaryUsd ?? form.targetSalaryUsd ?? ''}
+                  onChange={e => setSalaryEdits({ ...salaryEdits, targetSalaryUsd: e.target.value })} placeholder="90000" />
               </div>
             </div>
           </details>
