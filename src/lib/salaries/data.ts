@@ -97,6 +97,29 @@ function isRetryableSalaryError(error: unknown): boolean {
   return /timeout|timed out|aborted|429|malformed|no json|salary data|unexpected token|json/i.test(message)
 }
 
+// Constrain the response shape before validating the pay amounts and text locally.
+function requiredObject(properties: Record<string, unknown>) {
+  return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false }
+}
+
+function payRows(key: 'city' | 'industry') {
+  return {
+    type: 'array',
+    items: requiredObject({ [key]: { type: 'string' }, median: { type: 'integer' } }),
+  }
+}
+
+const salarySchema = requiredObject({
+  p25: { type: 'integer' },
+  p50: { type: 'integer' },
+  p75: { type: 'integer' },
+  p90: { type: 'integer' },
+  insight: { type: 'string' },
+  negotiationTip: { type: 'string' },
+  topPayingCities: payRows('city'),
+  topPayingIndustries: payRows('industry'),
+})
+
 async function requestSalaryPayload(prompt: string): Promise<SalaryData> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), SALARY_FETCH_TIMEOUT_MS)
@@ -105,6 +128,7 @@ async function requestSalaryPayload(prompt: string): Promise<SalaryData> {
     const msg = await getClient().messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 800,
+      output_config: { format: { type: 'json_schema', schema: salarySchema } },
       messages: [{ role: 'user', content: prompt }],
     }, {
       timeout: SALARY_FETCH_TIMEOUT_MS,
