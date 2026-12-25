@@ -121,3 +121,26 @@ test('fetchSalaryData parses a successful model payload', async () => {
   assert.equal(globalThis.__ai.calls[0].options.timeout, 8000)
   assert.equal(globalThis.__ai.calls[0].options.maxRetries, 0)
 })
+
+test('salary requests use a strict schema for both affected roles and their pay rows', async () => {
+  for (const role of ['Neurosurgeon', 'Allergist']) {
+    globalThis.__ai.createReply = JSON.stringify(LIVE_DATA)
+    await fetchSalaryData(role, 'test context')
+    const { format } = globalThis.__ai.calls.at(-1).args.output_config
+    assert.equal(format.type, 'json_schema')
+    assert.deepEqual([...format.schema.required].sort(), Object.keys(LIVE_DATA).sort())
+    assert.equal(format.schema.additionalProperties, false)
+    for (const [list, field] of [['topPayingCities', 'city'], ['topPayingIndustries', 'industry']]) {
+      const row = format.schema.properties[list].items
+      assert.equal(row.additionalProperties, false)
+      assert.deepEqual(row.required, [field, 'median'])
+      assert.equal(row.properties.median.type, 'integer')
+    }
+  }
+})
+
+test('two malformed salary responses propagate the error so ISR retains the previous page', async () => {
+  globalThis.__ai.createReply = '{"p25": 1,}'
+  await assert.rejects(fetchSalaryData('Neurosurgeon', 'test context'), /Malformed salary JSON/)
+  assert.equal(globalThis.__ai.calls.length, 2)
+})
